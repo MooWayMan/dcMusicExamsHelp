@@ -25,10 +25,21 @@ use Carbon\CarbonInterface;
  */
 class AwardWinners
 {
+    /**
+     * How a quarter's card lays the awards out: three columns, each with a
+     * short label per award. Every key here is a PrizeLedger::AWARDS key, and
+     * AwardWinnersTest fails if the two lists ever stop matching.
+     */
+    public const GROUPS = [
+        'Draws' => ['student_draw' => 'Student', 'teacher_draw' => 'Teacher'],
+        'Initial–5' => ['initial_5_distinction' => 'Showstopper', 'initial_5_merit' => 'Centre Stage'],
+        'Grades 6–8' => ['6_8_distinction' => 'Showstopper', '6_8_merit' => 'Centre Stage'],
+    ];
+
     public function __construct(private PrizeLedger $ledger) {}
 
     /**
-     * @return array{columns: list<array{key: string, title: string}>, rows: list<array<string, mixed>>}
+     * @return array{groups: list<array{title: string, awards: list<array{key: string, label: string}>}>, rows: list<array<string, mixed>>}
      */
     public function table(?CarbonInterface $today = null): array
     {
@@ -45,13 +56,16 @@ class AwardWinners
             ->map(fn (array $a) => self::quarterIndex($a['year'], $a['quarter']))
             ->concat($published->keys());
 
-        $columns = collect(PrizeLedger::AWARDS)
-            ->map(fn (string $title, string $key) => ['key' => $key, 'title' => $title])
+        $groups = collect(self::GROUPS)
+            ->map(fn (array $awards, string $title) => [
+                'title' => $title,
+                'awards' => collect($awards)->map(fn (string $label, string $key) => ['key' => $key, 'label' => $label])->values()->all(),
+            ])
             ->values()
             ->all();
 
         if ($recorded->isEmpty()) {
-            return ['columns' => $columns, 'rows' => []];
+            return ['groups' => $groups, 'rows' => []];
         }
 
         $lastFinished = self::quarterIndex((int) $today->year, (int) ceil($today->month / 3)) - 1;
@@ -92,7 +106,7 @@ class AwardWinners
             $rows[] = $row;
         }
 
-        return ['columns' => $columns, 'rows' => $rows];
+        return ['groups' => $groups, 'rows' => $rows];
     }
 
     private static function quarterIndex(int $year, int $quarter): int

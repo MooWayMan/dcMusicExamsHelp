@@ -1,14 +1,15 @@
 <!-- resources/js/pages/admin/AwardWinners/Index.vue -->
 <script setup lang="ts">
-import { computed } from 'vue'
 import { Link } from '@inertiajs/vue3'
+import { ArrowRight } from 'lucide-vue-next'
 import PageHeader from '@/components/reusables/PageHeader.vue'
-import MyTableConstructor from '@/components/reusables/MyTableConstructor.vue'
+import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
+import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 
-interface AwardColumn {
-  key: string
+interface AwardGroup {
   title: string
+  awards: { key: string; label: string }[]
 }
 
 interface AwardCell {
@@ -24,20 +25,14 @@ interface QuarterRow {
   [awardKey: string]: unknown
 }
 
-const props = defineProps<{
-  table: { columns: AwardColumn[]; rows: QuarterRow[] }
+defineProps<{
+  table: { groups: AwardGroup[]; rows: QuarterRow[] }
 }>()
 
 // Who won, whether a quarter was done, and which quarters to show are all
-// decided in App\Services\AwardWinners; this only draws the cells.
-const columns = computed(() => [{ key: 'quarter_label', title: 'Quarter' }, ...props.table.columns])
-
+// decided in App\Services\AwardWinners; this only draws them.
 function cell(row: QuarterRow, key: string): AwardCell {
   return row[key] as AwardCell
-}
-
-function slotFor(key: string): string {
-  return `cell-${key}`
 }
 </script>
 
@@ -45,57 +40,70 @@ function slotFor(key: string): string {
   <div>
     <PageHeader
       title="Award Winners"
-      subtitle="Every finished quarter and who won each award. A line means that quarter's draw or awards have not been done yet; No winner means they were done and nobody reached that band. Open a quarter to do it."
+      subtitle="Who won what, every quarter. A line means not done yet."
       eyebrow="Admin"
       size="compact"
     />
 
-    <div class="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 lg:px-8">
-      <MyTableConstructor
-        :data="table.rows"
-        :columns="columns"
-        row-key="id"
-        size="small"
-        :sortable="false"
-        :stack-on-mobile="false"
-      >
-        <template #cell-quarter_label="{ row }">
-          <Link :href="`/admin/quarter-end?quarter=${row.quarter}&year=${row.year}`" class="whitespace-nowrap underline">
-            <MyTextConstructor bodyVariant="inherit" alignment="left" spacing="none" textColor="text-brand-cta">
-              {{ row.quarter_label }}
-            </MyTextConstructor>
-          </Link>
-        </template>
+    <div class="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-8 sm:px-6 lg:px-8">
+      <MyCardConstructor v-if="table.rows.length === 0">
+        <MyTextConstructor bodyVariant="inherit" spacing="none" textColor="text-brand-text-soft">
+          No draws or awards recorded yet.
+        </MyTextConstructor>
+      </MyCardConstructor>
 
-        <template v-for="award in table.columns" :key="award.key" #[slotFor(award.key)]="{ row }">
-          <div v-if="cell(row, award.key).state === 'won'" class="flex flex-col gap-1">
-            <MyTextConstructor
-              v-for="name in cell(row, award.key).names"
-              :key="name"
-              bodyVariant="inherit"
-              alignment="left"
-              spacing="none"
-              textColor="text-brand-text"
-            >
-              {{ name }}
+      <MyCardConstructor v-for="row in table.rows" :key="row.id" padding="small">
+        <div class="flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-3">
+            <MyTextConstructor variant="button-lg" spacing="none">
+              <template #myTitle>{{ row.quarter_label }}</template>
             </MyTextConstructor>
+
+            <Link :href="`/admin/quarter-end?quarter=${row.quarter}&year=${row.year}`">
+              <MyButtonConstructor size="small" variant="outline" :icon="ArrowRight">Quarter End</MyButtonConstructor>
+            </Link>
           </div>
 
-          <MyTextConstructor
-            v-else-if="cell(row, award.key).state === 'none'"
-            bodyVariant="inherit"
-            alignment="left"
-            spacing="none"
-            textColor="text-brand-text-soft"
-          >
-            No winner
-          </MyTextConstructor>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div v-for="group in table.groups" :key="group.title" class="flex flex-col gap-3">
+              <MyTextConstructor variant="eyebrow" spacing="none" textColor="text-brand-text-soft">
+                <template #myTitle>{{ group.title }}</template>
+              </MyTextConstructor>
 
-          <MyTextConstructor v-else bodyVariant="inherit" alignment="center" spacing="none" textColor="text-brand-text-soft">
-            —
-          </MyTextConstructor>
-        </template>
-      </MyTableConstructor>
+              <div v-for="award in group.awards" :key="award.key" class="flex flex-col gap-0.5 text-sm">
+                <MyTextConstructor bodyVariant="inherit" spacing="none" textColor="text-brand-text-soft">
+                  {{ award.label }}
+                </MyTextConstructor>
+
+                <template v-if="cell(row, award.key).state === 'won'">
+                  <MyTextConstructor
+                    v-for="name in cell(row, award.key).names"
+                    :key="name"
+                    bodyVariant="inherit"
+                    spacing="none"
+                    textColor="text-brand-text"
+                  >
+                    {{ name }}
+                  </MyTextConstructor>
+                </template>
+
+                <MyTextConstructor
+                  v-else-if="cell(row, award.key).state === 'none'"
+                  bodyVariant="inherit"
+                  spacing="none"
+                  textColor="text-brand-text-soft"
+                >
+                  No winner
+                </MyTextConstructor>
+
+                <MyTextConstructor v-else bodyVariant="inherit" spacing="none" textColor="text-brand-text-soft">
+                  —
+                </MyTextConstructor>
+              </div>
+            </div>
+          </div>
+        </div>
+      </MyCardConstructor>
     </div>
   </div>
 </template>

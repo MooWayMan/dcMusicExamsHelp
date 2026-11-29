@@ -92,8 +92,8 @@ it('is empty before anything has been recorded', function (): void {
     expect(app(AwardWinners::class)->table(Carbon::parse('2026-11-29'))['rows'])->toBe([]);
 });
 
-it('has one column per award, in the shared order', function (): void {
-    $keys = collect(app(AwardWinners::class)->table()['columns'])->pluck('key')->all();
+it('lays out every award exactly once, in the shared order', function (): void {
+    $keys = collect(app(AwardWinners::class)->table()['groups'])->flatMap(fn ($g) => collect($g['awards'])->pluck('key'))->all();
 
     expect($keys)->toBe(array_keys(PrizeLedger::AWARDS));
 });
@@ -120,7 +120,7 @@ it('opens for an admin', function (): void {
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('admin/AwardWinners/Index')
-            ->has('table.columns', count(PrizeLedger::AWARDS))
+            ->has('table.groups', count(AwardWinners::GROUPS))
             ->has('table.rows'));
 });
 
