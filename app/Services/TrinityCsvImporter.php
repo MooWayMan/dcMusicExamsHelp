@@ -634,6 +634,9 @@ class TrinityCsvImporter
                 'applicant_first' => $applicantFirst,
                 'applicant_last' => $applicantLast,
                 'applicant_name' => trim($applicantFirst . ' ' . $applicantLast),
+                // Not a Trinity column: Paul can add it to a downloaded file so
+                // the import doesn't stop to ask for a parent's email.
+                'applicant_email' => trim((string) ($data['Applicant Email'] ?? '')) ?: null,
                 'date_of_birth' => $this->parseDate(trim((string) ($data['Candidate Birth Date'] ?? '')))?->toDateString(),
             ];
 
@@ -1008,6 +1011,7 @@ class TrinityCsvImporter
      */
     public function previewCandidate(array $enrol, array $summary, int $score, ?string $dob, ?string $applicantEmail): array
     {
+        $applicantEmail = filled($applicantEmail) ? $applicantEmail : ($enrol['applicant_email'] ?? null);
         $dob = self::dateOfBirth($enrol, $dob);
         $warnings = [];
 
@@ -1095,6 +1099,7 @@ class TrinityCsvImporter
      */
     public function commitCandidate(array $enrol, array $summary, int $score, ?string $dob, ?string $applicantEmail, ?int $userId, ?string $filename = null, ?array $roleOverride = null): ImportRun
     {
+        $applicantEmail = filled($applicantEmail) ? $applicantEmail : ($enrol['applicant_email'] ?? null);
         $dob = self::dateOfBirth($enrol, $dob);
         $preview = $this->previewCandidate($enrol, $summary, $score, $dob, $applicantEmail);
 

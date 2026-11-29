@@ -122,3 +122,19 @@ test('a result with a total of 0 is stored as 0, not left pending', function () 
         ->and($entry->result)->toBe('Fail')
         ->and($entry->instrument?->name)->toBe('Organ');
 });
+
+test('an Applicant Email column added to the Enrolment file counts as the typed email', function () use ($warning) {
+    $importer = new TrinityCsvImporter();
+    $h = "Examination\tSubject\tCandidate Number\tCandidate Name\tEnrolment Date\tPrice\t"
+        ."Submitter Last Name\tSubmitter First Name\tSubmitter Email Address\t"
+        ."Applicant Id\tApplicant Last Name\tApplicant First Name\tApplicant Email";
+    $r = "Rock and Pop Grade 4 (Digital)\tDrums\t1-15280254974\tClayton Lo\t21/09/2026 14:22:53\t£0.00\t"
+        ."Rogers\tDaniel\texams@pulsemusicliverpool.com\t\tLo\tMay\tmay@example.com";
+    $enrol = $importer->parseEnrolment($h."\n".$r."\n", '1-15280254974');
+
+    expect($enrol['applicant_email'])->toBe('may@example.com');
+
+    $preview = $importer->previewCandidate($enrol, blankApplicantSummary($importer), 71, null, null);
+    expect($preview['warnings'])->not->toContain($warning);
+    expect($preview['candidate']['applicant_email'])->toBe('may@example.com');
+});
