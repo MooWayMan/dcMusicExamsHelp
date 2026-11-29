@@ -188,6 +188,13 @@ class TrinityCsvImporter
      * woodwind / R&P additions Paul flagged. Names not in this map are
      * kept as-is in the row's notes field with `instrument_id = null`.
      */
+    /**
+     * The note an entry gets when its Trinity subject is not in
+     * instrumentMap(). UnmappedInstrumentRepair reads it back, so it is
+     * written in this one place.
+     */
+    public const RAW_INSTRUMENT_NOTE = 'Instrument (raw Trinity name): ';
+
     public static function instrumentMap(): array
     {
         return [
@@ -215,7 +222,9 @@ class TrinityCsvImporter
             'Flute' => 'Flute',
             'Oboe' => 'Oboe',
             'Clarinet' => 'Clarinet',
-            'Jazz Clarinet' => 'Clarinet',
+            'Jazz Clarinet' => 'Jazz Clarinet',
+            'Jazz Flute' => 'Jazz Flute',
+            'Jazz Saxophone' => 'Jazz Saxophone',
             'Bassoon' => 'Bassoon',
             'Saxophone' => 'Saxophone',
             'Recorder' => 'Recorder',
@@ -223,7 +232,7 @@ class TrinityCsvImporter
             'Viola' => 'Viola',
             'Cello' => 'Cello',
             'Double Bass' => 'Double Bass',
-            'Acoustic Guitar' => 'Guitar (Classical)',
+            'Acoustic Guitar' => 'Guitar (Acoustic)',
             'Classical Guitar' => 'Guitar (Classical)',
 
             // Brass
@@ -235,6 +244,32 @@ class TrinityCsvImporter
             'Euphonium' => 'Euphonium',
             'Tuba' => 'Tuba',
             'Flugelhorn' => 'Flugelhorn',
+            'Soprano Cornet' => 'Soprano Cornet',
+            'Baritone' => 'Baritone',
+            'Bass Trombone' => 'Bass Trombone',
+            'E flat Bass' => 'E flat Bass',
+            'B flat Bass' => 'B flat Bass',
+
+            // Trinity's enrolment list (Mass Enrolment Spreadsheet, Lookup
+            // sheet, 29 Nov 2026) is the spelling that arrives in exports;
+            // the digital syllabus prints these shorter forms of the same.
+            'Eb Tenor Horn' => 'Tenor Horn',
+            'Eb Soprano Cornet' => 'Soprano Cornet',
+            'Eb Bass' => 'E flat Bass',
+            'Bb Bass' => 'B flat Bass',
+
+            // Strings, keyboards and percussion on the same list
+            'Scottish Traditional Fiddle' => 'Scottish Traditional Fiddle',
+            'Harp' => 'Harp',
+            'Pedal Harp' => 'Pedal Harp',
+            'Non-pedal Harp' => 'Non-pedal Harp',
+            'Organ' => 'Organ',
+            'Digital Keyboard' => 'Digital Keyboard',
+            'Drum Kit' => 'Drum Kit',
+            'Snare Drum' => 'Snare Drum',
+            'Timpani' => 'Timpani',
+            'Tuned Percussion' => 'Tuned Percussion',
+            'Orchestral Percussion' => 'Orchestral Percussion',
         ];
     }
 
@@ -870,7 +905,7 @@ class TrinityCsvImporter
                 $shaped = $this->shapeEnrolmentCandidate($c);
                 $totalFees += $shaped['fee'];
 
-                $notes = $shaped['instrument'] ? null : ('Instrument (raw Trinity name): ' . $shaped['instrument_raw']);
+                $notes = $shaped['instrument'] ? null : (self::RAW_INSTRUMENT_NOTE . $shaped['instrument_raw']);
 
                 $existing = ExamEntry::where('order_id', $order->id)
                     ->where('candidate_number', $c['candidate_number'])
@@ -1151,7 +1186,7 @@ class TrinityCsvImporter
             // If the instrument couldn't be mapped, store the raw Trinity name in notes
             // so a human can reconcile later.
             if (! $preview['instrument'] && $enrol['subject'] !== '') {
-                $noteParts[] = 'Instrument (raw Trinity name): ' . $enrol['subject'];
+                $noteParts[] = self::RAW_INSTRUMENT_NOTE . $enrol['subject'];
             }
             if (! empty($noteParts)) {
                 $notes = implode(' | ', $noteParts);

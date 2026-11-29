@@ -1,0 +1,12 @@
+{
+    "source": "Trinity Mass Enrolment Spreadsheet (Music), Lookup sheet, column 'Subject Sorted'. Supplied by Paul 29 Nov 2026.",
+    "subjects": [
+        "Acoustic Guitar", "B flat Bass", "Baritone", "Bass Trombone", "Bassoon", "Cello", "Clarinet",
+        "Classical Guitar", "Cornet", "Digital Keyboard", "Double Bass", "Drum Kit", "E flat Bass",
+        "Electronic Keyboard", "Euphonium", "Flugelhorn", "Flute", "French Horn", "Harp", "Jazz Clarinet",
+        "Jazz Flute", "Jazz Saxophone", "Non-pedal Harp", "Oboe", "Orchestral Percussion", "Organ",
+        "Pedal Harp", "Piano", "Recorder", "Saxophone", "Scottish Traditional Fiddle", "Singing",
+        "Snare Drum", "Soprano Cornet", "Tenor Horn", "Timpani", "Trombone", "Trumpet", "Tuba",
+        "Tuned Percussion", "Viola", "Violin"
+    ]
+}
