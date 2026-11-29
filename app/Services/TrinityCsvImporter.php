@@ -909,30 +909,59 @@ class TrinityCsvImporter
         $updated = 0;
 
         DB::transaction(function () use ($candidates, $order, &$created, &$updated) {
-            // Submitter contact — find by email or create. NO type tagging
-            // (don't mint a teacher; the submitter may be a parent).
-            $submitterEmail = trim((string) ($candidates[0]['submitter_email'] ?? ''));
-            $submitterName = trim((string) ($candidates[0]['submitter_name'] ?? ''));
-            $submitterContact = null;
-            if ($submitterEmail !== '') {
-                $submitterContact = ExamContact::findByEmail($submitterEmail);
-                if (! $submitterContact) {
-                    $submitterContact = ExamContact::create([
-                        'name' => $submitterName ?: $submitterEmail,
-                        'email' => $submitterEmail,
-                        'source' => 'trinity_csv_import',
-                    ]);
+            // Submitter contact per candidate — find by email or create. NO
+            // type tagging (don't mint a teacher; the submitter may be a
+            // parent). Per candidate, not per order: a face-to-face session
+            // order has many bookers (order 1-18849872908: Daniel Rogers,
+            // Clare Keeling, Aimée Harris… each booked their own pupils), and
+            // taking the first row's booker for all of them handed one teacher
+            // every draw ticket in the session.
+            //
+            // Face-to-face rows often carry no email at all (only the booker's
+            // name), or a second address of a teacher we already know (Daniel
+            // Rogers books F2F as info@, digital as exams@). Then a single
+            // existing contact with exactly that name is the booker — never
+            // created from a name alone.
+            $contactsByEmail = [];
+            $submitterFor = function (array $c) use (&$contactsByEmail): ?ExamContact {
+                $email = trim((string) ($c['submitter_email'] ?? ''));
+                $name = trim((string) ($c['submitter_name'] ?? ''));
+                $key = $email !== '' ? 'e:'.mb_strtolower($email) : 'n:'.mb_strtolower($name);
+                if ($email === '' && $name === '') {
+                    return null;
                 }
+                if (! array_key_exists($key, $contactsByEmail)) {
+                    $contact = ExamContact::findByEmail($email);
+                    if (! $contact && $name !== '') {
+                        $named = ExamContact::whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($name)])->limit(2)->get();
+                        $contact = $named->count() === 1 ? $named->first() : null;
+                    }
+                    if (! $contact && $email !== '') {
+                        $contact = ExamContact::create([
+                            'name' => $name ?: $email,
+                            'email' => $email,
+                            'source' => 'trinity_csv_import',
+                        ]);
+                    }
+                    $contactsByEmail[$key] = $contact;
+                }
+
+                return $contactsByEmail[$key];
+            };
+            foreach ($candidates as $c) {
+                $submitterFor($c);
             }
 
-            // Link the order to the submitter for visibility — only if not
-            // already linked (never overwrite a human/triple-set link).
-            if ($submitterContact && empty($order->created_by_contact_id)) {
-                $order->update(['created_by_contact_id' => $submitterContact->id]);
+            // Link the order to its submitter for visibility — only when the
+            // whole order has one, and never over a human/triple-set link.
+            $orderContacts = array_values(array_filter($contactsByEmail));
+            if (count($orderContacts) === 1 && empty($order->created_by_contact_id)) {
+                $order->update(['created_by_contact_id' => $orderContacts[0]->id]);
             }
 
             $totalFees = 0.0;
             foreach ($candidates as $c) {
+                $submitterContact = $submitterFor($c);
                 $shaped = $this->shapeEnrolmentCandidate($c);
                 $totalFees += $shaped['fee'];
 
