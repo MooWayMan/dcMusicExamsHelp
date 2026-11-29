@@ -1324,7 +1324,10 @@ class TrinityCsvImporter
                 'subject_area' => $summary['subject_area'] ?: null,
                 'delivery_method' => $preview['delivery_method'],
                 'fee' => abs($enrol['price']),
-                'score' => $score > 0 ? $score : null,
+                // A 0 with a result is a real mark (Peter Litman's FTCL
+                // recital, 29 Nov 2026) — only a 0 with no result means
+                // "no marks yet". Null here keeps him on Pending Results.
+                'score' => ($score > 0 || filled($summary['result'] ?? null)) ? $score : null,
                 'result' => $summary['result'],
                 'exam_date' => $summary['examination_date']?->toDateString(),
                 'date_of_birth' => $dob ?: null,

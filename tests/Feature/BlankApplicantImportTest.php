@@ -95,3 +95,30 @@ test('a face-to-face row with no Subject takes its instrument from Examination',
     'diploma' => ['FTCL Recital (Organ)', 'Organ'],
 ]);
 
+
+// Peter Litman's FTCL recital: Result "Fail", one section marked 0. A zero
+// with a result is a real mark, so he must leave Pending Results.
+test('a result with a total of 0 is stored as 0, not left pending', function () {
+    Order::create([
+        'trinity_order_number' => '1-16044465878',
+        'order_status' => 'Delivered',
+        'subject_area' => 'Music',
+        'delivery_method' => 'Default',
+        'requested_start_date' => '2026-07-10',
+    ]);
+    $importer = new TrinityCsvImporter();
+    $sh = "Subject Area\tSyllabus\tExamination Date\tExamination\tCandidate Number\tCandidate\tSchool\t"
+        ."Teacher First Name\tTeacher Last Name\tStatus\tResult\tDigital Certificate ID\tOrder Number\tExaminer";
+    $sr = "Music\tFTCL\t10/07/2026\tFTCL Recital (Organ)\t1-17563486833\tPeter Litman\t\t\t\tCertificate Printed\tFail\t\t1-16044465878\t";
+    $summary = $importer->parseSummary($sh."\n".$sr."\n");
+    $eh = "Examination\tSubject\tCandidate Number\tCandidate Name\tPrice\tApplicant Id\tApplicant Last Name\tApplicant First Name";
+    $er = "FTCL Recital (Organ)\t\t1-17563486833\tPeter Edward Litman\t£0.00\t1-17563486833\tLitman\tPeter";
+    $enrol = $importer->parseEnrolment($eh."\n".$er."\n", '1-17563486833');
+
+    $importer->commitCandidate($enrol, $summary, 0, null, null, null);
+
+    $entry = \App\Models\ExamEntry::where('candidate_number', '1-17563486833')->sole();
+    expect($entry->score)->toBe(0)
+        ->and($entry->result)->toBe('Fail')
+        ->and($entry->instrument?->name)->toBe('Organ');
+});
