@@ -170,6 +170,7 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::post('quarter-end/publish-top-scorers', [QuarterEndController::class, 'publishTopScorers'])->name('quarter-end.publish-top-scorers');
         Route::post('quarter-end/toggle-workflow', [QuarterEndController::class, 'toggleWorkflow'])->name('quarter-end.toggle-workflow');
         Route::get('prizes', [PrizeController::class, 'index'])->name('prizes.index');
+        Route::get('award-winners', [PrizeController::class, 'winners'])->name('award-winners.index');
 
         // Certificates — generate personalised certificates
         Route::get('certificates', [CertificateController::class, 'index'])->name('certificates.index');

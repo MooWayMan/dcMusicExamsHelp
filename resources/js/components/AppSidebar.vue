@@ -27,6 +27,7 @@ import {
     Tags,
     ClipboardCheck,
     TicketCheck,
+    Trophy,
 } from 'lucide-vue-next';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -163,6 +164,11 @@ const adminExamsNavItems: NavItem[] = [
         title: 'Prizes',
         href: '/admin/prizes',
         icon: Hourglass,
+    },
+    {
+        title: 'Award Winners',
+        href: '/admin/award-winners',
+        icon: Trophy,
     },
 ];
 

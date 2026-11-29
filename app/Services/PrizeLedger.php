@@ -41,7 +41,19 @@ class PrizeLedger
 
     private const STAGE_ORDER = ['ran_out', 'unclaimed', 'send_card', 'email_not_sent', 'not_used', 'waiting_for_claim', 'done'];
 
-    private const GROUP_LABELS = ['initial_5' => 'Initial–5', '6_8' => 'Grades 6–8'];
+    /**
+     * Every award a quarter can have, in the order the Award Winners table
+     * shows them. The draws are keyed "{type}_draw", the top scorers
+     * "{group}_{band}", matching prize_workflow.award_key.
+     */
+    public const AWARDS = [
+        'student_draw' => 'Student draw',
+        'teacher_draw' => 'Teacher draw',
+        'initial_5_distinction' => 'Showstopper (Initial–5)',
+        'initial_5_merit' => 'Centre Stage (Initial–5)',
+        '6_8_distinction' => 'Showstopper (Grades 6–8)',
+        '6_8_merit' => 'Centre Stage (Grades 6–8)',
+    ];
 
     /**
      * @return Collection<int, array<string, mixed>>
@@ -56,7 +68,7 @@ class PrizeLedger
 
         $steps = PrizeWorkflow::stepsForPage();
 
-        return $this->prizes()
+        return $this->awards()
             ->map(function (array $prize) use ($ticks, $steps, $today) {
                 $tick = $ticks->get(self::key($prize['quarter'], $prize['year'], $prize['award_key'], $prize['winner']));
 
@@ -71,15 +83,19 @@ class PrizeLedger
     }
 
     /**
+     * Every winner ever recorded: one row per draw winner and per published
+     * top scorer (a tie gives one row each). The Award Winners table reads
+     * this too, so the two pages always agree on who won.
+     *
      * @return Collection<int, array{quarter: int, year: int, award_key: string, prize: string, winner: string, amount: int, awarded_at: CarbonInterface}>
      */
-    private function prizes(): Collection
+    public function awards(): Collection
     {
         $draws = PrizeDraw::all()->map(fn (PrizeDraw $d) => [
             'quarter' => (int) $d->quarter,
             'year' => (int) $d->year,
             'award_key' => "{$d->type}_draw",
-            'prize' => $d->type === 'teacher' ? 'Teacher draw' : 'Student draw',
+            'prize' => self::AWARDS["{$d->type}_draw"],
             'winner' => $d->winner_name,
             'amount' => 50,
             'awarded_at' => $d->created_at,
@@ -90,7 +106,7 @@ class PrizeLedger
                 'quarter' => (int) $pub->quarter,
                 'year' => (int) $pub->year,
                 'award_key' => "{$f['group']}_{$f['band']}",
-                'prize' => "{$f['certificate']} (".self::GROUP_LABELS[$f['group']].')',
+                'prize' => self::AWARDS["{$f['group']}_{$f['band']}"],
                 'winner' => $f['winner']['full_name'] ?? $f['winner']['name'],
                 'amount' => TopScorers::tokenSplit(count($pub->winners[$f['group']][$f['band']] ?? [])),
                 'awarded_at' => $pub->published_at,
