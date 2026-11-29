@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onUnmounted } from 'vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
-import { Monitor, Users, Music, BookOpen, X } from 'lucide-vue-next'
+import { Monitor, Users, Music, BookOpen, Mail, X } from 'lucide-vue-next'
 import { useAnalytics } from '@/composables/useAnalytics'
 
 const { trackEvent } = useAnalytics()
@@ -65,20 +65,38 @@ const bookingOptions = [
     borderColor: 'border-brand-accent',
     note: 'Centre 120 is applied automatically',
   },
+  {
+    id: 'through-rep',
+    icon: Mail,
+    title: 'Theory Diplomas & Other Exams',
+    subtitle: 'Booked through Paul, not online',
+    detail: 'AMusTCL and LMusTCL (written theory diplomas), organ, duet, group and teaching diploma exams are entered on a Trinity form sent to your local representative.',
+    url: 'mailto:musicexams@musicexams.help?subject=Exam%20entry%20through%20centre%20120',
+    iconBg: 'bg-brand-primary/10',
+    iconColor: 'text-brand-primary',
+    borderColor: 'border-brand-primary',
+    note: 'Opens an email to Paul at musicexams@musicexams.help',
+  },
 ]
 
 const handleOptionClick = (option: typeof bookingOptions[number]) => {
   // Fire GA4 conversion event BEFORE opening the new tab so the request
-  // has time to flush. `option.id` lets us see in GA4 which of the four
-  // Trinity systems attracted the click — useful for ad optimisation
+  // has time to flush. `option.id` lets us see in GA4 which option
+  // attracted the click ('through-rep' is an email to Paul, not a Trinity system) — useful for ad optimisation
   // (digital practical vs theory vs F2F classical vs F2F rock-pop).
   // Imported into Google Ads as the `booking_click` conversion goal
   // (see google-ads-phase1-q2-2026.md).
-  trackEvent('booking_click', {
-    value: 14,
-    booking_system: option.id,
-    booking_title: option.title,
-  }, option.id)
+  // The email-Paul card is an enquiry, not a booking: its own event with no
+  // value, so it never counts as a Google Ads / Meta conversion.
+  if (option.id === 'through-rep') {
+    trackEvent('rep_email_click', { booking_title: option.title }, option.id)
+  } else {
+    trackEvent('booking_click', {
+      value: 14,
+      booking_system: option.id,
+      booking_title: option.title,
+    }, option.id)
+  }
 
   window.open(option.url, '_blank', 'noopener,noreferrer')
   emit('close')
@@ -227,7 +245,7 @@ onUnmounted(() => {
               </div>
 
               <p class="mt-4 text-center text-xs text-brand-text-soft sm:mt-5 sm:text-sm">
-                All options take you directly to official Trinity College London booking systems.
+                The first four options take you directly to official Trinity College London booking systems; the last one emails Paul.
                 Booking through centre 120 unlocks access to our incentives and recognition — at no extra cost.
               </p>
             </div>
