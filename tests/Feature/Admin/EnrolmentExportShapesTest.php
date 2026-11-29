@@ -218,3 +218,79 @@ test('Trinity\'s own email still wins when the row has one', function () {
 test('with neither, the entry is saved without an email rather than refused', function () {
     expect(importJacob('', null)->applicant_email)->toBeNull();
 });
+
+// ──────────────────────────────────────────
+// Trinity's digital enrolment export now carries the candidate's date of
+// birth (seen 29 Nov 2026, Arran Cameron: "Candidate Birth Date"
+// 11/02/2008). Paul used to copy it by hand from the Candidates page. The
+// importer now reads it from the row it already picked by Candidate Number,
+// so a whole-order export gives each candidate their own date, and a date
+// typed on the Imports page still wins.
+// ──────────────────────────────────────────
+
+function orderExportWithBirthDates(): string
+{
+    $h = "Line #\tCandidate Number\tEnrolment Date\tCandidate Name\tCandidate Birth Date\tApplicant Last Name\t"
+        ."Applicant First Name\tEmail Address\tExamination\tExam Type\tSubject\tPrice\tRole\tOrder Number\tSubject Area";
+    $first = "1\t1-90000000001\t15/07/2026 00:00:00\tAva First\t11/02/2008\tFirst\tAnne\tanne@example.org\t"
+        ."Piano Grade 5\tPractical\tPiano\t£99.00\tApplicant - Parent/Guardian\t1-90000000000\tMusic";
+    $second = "2\t1-90000000002\t15/07/2026 00:00:00\tBen Second\t03/09/2012\tSecond\tBill\tbill@example.org\t"
+        ."Piano Grade 2\tPractical\tPiano\t£70.00\tApplicant - Parent/Guardian\t1-90000000000\tMusic";
+    $commission = "3\t\t15/07/2026 18:59:38\t \t\t\t\t\tCentre Commission - Music\t\t\t(£33.80)\t\t1-90000000000\tMusic";
+
+    return $h."\n".$first."\n".$second."\n".$commission."\n";
+}
+
+function summaryWithBirthDatesFor(string $candidateNumber, string $name): string
+{
+    $h = "Subject Area\tSyllabus\tExamination Date\tExamination\tCandidate Number\tCandidate\tSchool\t"
+        ."Teacher First Name\tTeacher Last Name\tStatus\tResult\tDigital Certificate ID\tOrder Number\tExaminer";
+    $r = "Music\tPiano\t15/07/2026\tPiano Grade 5\t{$candidateNumber}\t{$name}\t\t\t\t"
+        ."Certificate Printed\tMerit\t\t1-90000000000\t";
+
+    return $h."\n".$r."\n";
+}
+
+function importWithBirthDates(string $candidateNumber, string $name, ?string $typedDob): App\Models\ExamEntry
+{
+    App\Models\Order::firstOrCreate(['trinity_order_number' => '1-90000000000'], [
+        'order_status' => 'Submitted',
+        'subject_area' => 'Music',
+        'delivery_method' => 'Face to Face',
+        'requested_start_date' => '2026-07-01',
+    ]);
+
+    $importer = new TrinityCsvImporter();
+    $summary = $importer->parseSummary(summaryWithBirthDatesFor($candidateNumber, $name));
+    $enrol = $importer->parseEnrolment(orderExportWithBirthDates(), $summary['candidate_number']);
+    $importer->commitCandidate($enrol, $summary, 80, $typedDob, null, null);
+
+    return App\Models\ExamEntry::where('candidate_number', $candidateNumber)->sole();
+}
+
+test('the date of birth comes from the enrolment file when none is typed', function () {
+    expect(importWithBirthDates('1-90000000001', 'Ava First', null)->date_of_birth->toDateString())->toBe('2008-02-11');
+});
+
+test('a whole-order export gives each candidate their own date of birth', function () {
+    expect(importWithBirthDates('1-90000000001', 'Ava First', null)->date_of_birth->toDateString())->toBe('2008-02-11')
+        ->and(importWithBirthDates('1-90000000002', 'Ben Second', null)->date_of_birth->toDateString())->toBe('2012-09-03');
+});
+
+test('a date typed on the Imports page still wins over the file', function () {
+    expect(importWithBirthDates('1-90000000001', 'Ava First', '2008-02-12')->date_of_birth->toDateString())->toBe('2008-02-12');
+});
+
+test('the preview shows the date that will be saved', function () {
+    $importer = new TrinityCsvImporter();
+    $summary = $importer->parseSummary(summaryWithBirthDatesFor('1-90000000002', 'Ben Second'));
+    $enrol = $importer->parseEnrolment(orderExportWithBirthDates(), $summary['candidate_number']);
+
+    expect($importer->previewCandidate($enrol, $summary, 80, null, null)['candidate']['date_of_birth'])->toBe('2012-09-03');
+});
+
+test('an export with no birth date column leaves it empty, as before', function () {
+    $importer = new TrinityCsvImporter();
+
+    expect($importer->parseEnrolment(digitalExport())['date_of_birth'])->toBeNull();
+});

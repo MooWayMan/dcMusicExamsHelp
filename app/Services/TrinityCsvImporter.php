@@ -570,6 +570,7 @@ class TrinityCsvImporter
                 'applicant_first' => $applicantFirst,
                 'applicant_last' => $applicantLast,
                 'applicant_name' => trim($applicantFirst . ' ' . $applicantLast),
+                'date_of_birth' => $this->parseDate(trim((string) ($data['Candidate Birth Date'] ?? '')))?->toDateString(),
             ];
 
             // Reuse the same whole-order enrolment export for every candidate:
@@ -944,6 +945,7 @@ class TrinityCsvImporter
      */
     public function previewCandidate(array $enrol, array $summary, int $score, ?string $dob, ?string $applicantEmail): array
     {
+        $dob = self::dateOfBirth($enrol, $dob);
         $warnings = [];
 
         // Cross-check: same Candidate Number across Enrolment + Summary.
@@ -1030,6 +1032,7 @@ class TrinityCsvImporter
      */
     public function commitCandidate(array $enrol, array $summary, int $score, ?string $dob, ?string $applicantEmail, ?int $userId, ?string $filename = null, ?array $roleOverride = null): ImportRun
     {
+        $dob = self::dateOfBirth($enrol, $dob);
         $preview = $this->previewCandidate($enrol, $summary, $score, $dob, $applicantEmail);
 
         // The human-confirmed role from the import page wins over the
@@ -1425,6 +1428,20 @@ class TrinityCsvImporter
         }
 
         return [$headers, $rows];
+    }
+
+    /**
+     * The candidate's date of birth: what Paul typed on the Imports page if
+     * anything, otherwise the Enrolment file's own Candidate Birth Date (Trinity
+     * added it to the digital export after this importer was written; seen
+     * 29 Nov 2026). The row was already picked by Candidate Number, so a
+     * whole-order export gives each candidate their own date.
+     */
+    private static function dateOfBirth(array $enrol, ?string $typed): ?string
+    {
+        $typed = trim((string) $typed);
+
+        return $typed !== '' ? $typed : ($enrol['date_of_birth'] ?? null);
     }
 
     private function parseDate(string $raw): ?Carbon

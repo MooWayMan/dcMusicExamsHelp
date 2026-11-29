@@ -1137,7 +1137,7 @@ function formatRunSummary(run: { type: string; summary: Record<string, unknown> 
                         pattern="\d{1,2}[/\-.]\d{1,2}[/\-.]\d{4}"
                         :class="inputClass()"
                     />
-                    <p class="mt-1 text-xs text-brand-text-soft">Paste from Trinity (e.g. 10/01/2015) or type manually.</p>
+                    <p class="mt-1 text-xs text-brand-text-soft">Read from the Enrolment file when Trinity includes it. Type a date only if it doesn't, or to change it.</p>
                 </div>
                 <div>
                     <label class="mb-1 block text-sm font-medium text-brand-text">Applicant Email</label>
@@ -1249,6 +1249,7 @@ function formatRunSummary(run: { type: string; summary: Record<string, unknown> 
                     <div><span class="text-brand-text-soft">Candidate #:</span> {{ candidatePreview.candidate.candidate_number }}</div>
                     <div><span class="text-brand-text-soft">Applicant:</span> {{ candidatePreview.candidate.applicant_name }}</div>
                     <div><span class="text-brand-text-soft">Applicant Email:</span> {{ candidatePreview.derivedEmail || '—' }}</div>
+                    <div><span class="text-brand-text-soft">Date of Birth:</span> {{ candidatePreview.candidate.date_of_birth || '—' }}</div>
                     <div><span class="text-brand-text-soft">Booking Role:</span> {{ chosenRole || '(choose above)' }}</div>
                     <div><span class="text-brand-text-soft">Order:</span> {{ candidatePreview.order?.trinity_order_number || 'NOT FOUND' }}</div>
                     <div><span class="text-brand-text-soft">Instrument:</span> {{ candidatePreview.instrument?.name || '(unmapped)' }}</div>
