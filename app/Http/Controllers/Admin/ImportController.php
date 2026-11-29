@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ImportRun;
 use App\Models\School;
 use App\Services\TrinityCsvImporter;
+use App\Services\TrinityFolderImport;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -317,6 +318,50 @@ class ImportController extends Controller
 
         return redirect()->route('admin.imports.index')
             ->with('success', "{$verb} exam entry for {$name}.");
+    }
+
+    /**
+     * Folder import — preview a whole quarter's downloads in one go. Files
+     * arrive as JSON (path + base64 contents), not multipart, because a
+     * quarter is ~100 small CSVs and PHP caps file uploads at 20 a request.
+     */
+    public function previewFolder(Request $request, TrinityFolderImport $folder): JsonResponse
+    {
+        $files = $this->folderFiles($request);
+        $emails = (array) $request->input('applicant_emails', []);
+
+        return response()->json($folder->preview($files, array_filter($emails, 'is_string')));
+    }
+
+    public function commitFolder(Request $request, TrinityFolderImport $folder): JsonResponse
+    {
+        $files = $this->folderFiles($request);
+        $request->validate([
+            'decisions' => 'array',
+            'decisions.*.role' => 'nullable|in:teacher,school_admin,parent,self',
+            'decisions.*.applicant_email' => 'nullable|email',
+            'decisions.*.teacher_contact_id' => 'nullable|integer|exists:exam_contacts,id',
+            'decisions.*.teacher_name' => 'nullable|string|max:255',
+        ]);
+
+        $done = $folder->commit($files, (array) $request->input('decisions', []), $request->user()?->id);
+
+        return response()->json($done);
+    }
+
+    /** @return list<array{path: string, contents: string}> */
+    private function folderFiles(Request $request): array
+    {
+        $validated = $request->validate([
+            'files' => 'required|array|max:500',
+            'files.*.path' => 'required|string|max:500',
+            'files.*.contents' => 'required|string|max:2000000',
+        ]);
+
+        return array_map(fn (array $f) => [
+            'path' => $f['path'],
+            'contents' => (string) base64_decode($f['contents'], true),
+        ], $validated['files']);
     }
 
     /**

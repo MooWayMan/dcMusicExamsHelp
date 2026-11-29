@@ -128,6 +128,8 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::post('imports/commit-candidate', [ImportController::class, 'commitCandidate'])->name('imports.commit-candidate');
         Route::post('imports/preview-enrolment-list', [ImportController::class, 'previewEnrolmentList'])->name('imports.preview-enrolment-list');
         Route::post('imports/commit-enrolment-list', [ImportController::class, 'commitEnrolmentList'])->name('imports.commit-enrolment-list');
+        Route::post('imports/preview-folder', [ImportController::class, 'previewFolder'])->name('imports.preview-folder');
+        Route::post('imports/commit-folder', [ImportController::class, 'commitFolder'])->name('imports.commit-folder');
 
         // Reconciliation — drop a Trinity remittance PDF → mark orders commission-paid
         Route::get('re-entry-permits', [ReEntryPermitController::class, 'index'])->name('re-entry-permits.index');

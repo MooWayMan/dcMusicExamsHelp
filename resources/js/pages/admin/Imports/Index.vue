@@ -1,8 +1,9 @@
 <!-- resources/js/pages/admin/Imports/Index.vue -->
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { useForm } from '@inertiajs/vue3'
-import { Upload, FileText, CheckCircle2, AlertCircle, Loader2, Database, X, UploadCloud } from 'lucide-vue-next'
+import { useForm, router } from '@inertiajs/vue3'
+import { xsrfToken } from '@/lib/utils'
+import { Upload, FileText, CheckCircle2, AlertCircle, Loader2, Database, X, UploadCloud, FolderOpen } from 'lucide-vue-next'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 
 interface RecentRun {
@@ -20,6 +21,182 @@ const props = defineProps<{
     schools: Array<{ id: number; name: string }>
     candidateCsvHeaders: { enrolment: string[]; summary: string[]; marksheet: string[] }
 }>()
+
+// ──────────────────────────────────────────────────────────────────
+// Box 0 — A whole folder of Trinity downloads at once
+// ──────────────────────────────────────────────────────────────────
+// The weekly download task leaves one folder per order (its Enrolment.csv)
+// with one sub-folder per candidate who has a result (Enrolment, Summary,
+// Marksheet). Drop the quarter's folder once: every order's candidates are
+// added, then every result. Sent as JSON (path + base64) because a quarter is
+// ~100 files and PHP accepts at most 20 uploads per request.
+
+interface FolderFile { path: string; contents: string }
+interface FolderOrderRow {
+    key: string; folder: string; order_number: string
+    found?: boolean; to_create?: number; to_update?: number; warnings?: string[]; error: string | null
+}
+interface FolderCandidateRow {
+    key: string; folder: string; error: string | null
+    candidate_name?: string; candidate_number?: string; order_number?: string | null
+    instrument?: string | null; grade?: string | null; score?: number; result?: string
+    applicant_name?: string; submitter_name?: string; needs_email?: boolean; warnings?: string[]
+    role?: string | null; role_reason?: string; teacher_contact_id?: number | null; teacher_name?: string | null
+}
+interface FolderDecision { role: string | null; applicant_email: string; teacher_contact_id: number | null; teacher_name: string }
+
+const folderFiles = ref<FolderFile[]>([])
+const folderName = ref('')
+const folderPreview = ref<{ orders: FolderOrderRow[]; candidates: FolderCandidateRow[]; ignored: string[] } | null>(null)
+const folderDecisions = ref<Record<string, FolderDecision>>({})
+const folderError = ref<string | null>(null)
+const folderBusy = ref(false)
+const folderDone = ref<{ orders: number; candidates: number; skipped: Array<{ key: string; reason: string }> } | null>(null)
+const folderDragOver = ref(false)
+const folderInputRef = ref<HTMLInputElement | null>(null)
+const roleOptions = [
+    { value: 'teacher', label: 'Teacher' },
+    { value: 'school_admin', label: 'School admin' },
+    { value: 'parent', label: 'Parent' },
+    { value: 'self', label: 'Self' },
+]
+
+function toBase64(buf: ArrayBuffer): string {
+    const bytes = new Uint8Array(buf)
+    let bin = ''
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+        bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+    }
+    return btoa(bin)
+}
+
+async function readFolderFiles(list: Array<{ file: File; path: string }>) {
+    const csvs = list.filter(f => /\.(csv|tsv|txt)$/i.test(f.file.name))
+    folderFiles.value = await Promise.all(csvs.map(async f => ({ path: f.path, contents: toBase64(await f.file.arrayBuffer()) })))
+    folderName.value = csvs[0]?.path.split('/')[0] ?? ''
+    folderPreview.value = null
+    folderDone.value = null
+    folderError.value = csvs.length ? null : 'No CSV files found in that folder.'
+    if (csvs.length) await previewFolder()
+}
+
+function onFolderSelected(e: Event) {
+    const input = e.target as HTMLInputElement
+    const files = Array.from(input.files ?? []).map(file => ({ file, path: (file as File & { webkitRelativePath: string }).webkitRelativePath || file.name }))
+    input.value = ''
+    readFolderFiles(files)
+}
+
+// Dropped folders arrive as entries; walk them to collect every file with its path.
+async function walkEntry(entry: FileSystemEntry, prefix: string, out: Array<{ file: File; path: string }>) {
+    if (entry.isFile) {
+        const file = await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject))
+        out.push({ file, path: prefix + entry.name })
+    } else if (entry.isDirectory) {
+        const reader = (entry as FileSystemDirectoryEntry).createReader()
+        let batch: FileSystemEntry[]
+        do {
+            batch = await new Promise<FileSystemEntry[]>((resolve, reject) => reader.readEntries(resolve, reject))
+            for (const child of batch) await walkEntry(child, prefix + entry.name + '/', out)
+        } while (batch.length)
+    }
+}
+
+async function onFolderDrop(e: DragEvent) {
+    e.preventDefault()
+    folderDragOver.value = false
+    const items = Array.from(e.dataTransfer?.items ?? [])
+    const out: Array<{ file: File; path: string }> = []
+    for (const item of items) {
+        const entry = item.webkitGetAsEntry?.()
+        if (entry) await walkEntry(entry, '', out)
+    }
+    readFolderFiles(out)
+}
+
+function xsrfHeader(): Record<string, string> {
+    const token = xsrfToken()
+    return token ? { 'X-XSRF-TOKEN': token } : {}
+}
+
+async function postFolder(url: string, body: Record<string, unknown>) {
+    const res = await fetch(url, {
+        method: 'POST',
+        body: JSON.stringify(body),
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', ...xsrfHeader() },
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.error || data.message || `Request failed (${res.status}).`)
+    return data
+}
+
+async function previewFolder() {
+    folderBusy.value = true
+    folderError.value = null
+    try {
+        const data = await postFolder('/admin/imports/preview-folder', { files: folderFiles.value })
+        folderPreview.value = data
+        const decisions: Record<string, FolderDecision> = {}
+        for (const c of data.candidates as FolderCandidateRow[]) {
+            if (c.error) continue
+            decisions[c.key] = {
+                role: c.role ?? null,
+                applicant_email: '',
+                teacher_contact_id: c.teacher_contact_id ?? null,
+                teacher_name: c.teacher_name ?? '',
+            }
+        }
+        folderDecisions.value = decisions
+    } catch (err: unknown) {
+        folderError.value = err instanceof Error ? err.message : 'Preview failed.'
+    } finally {
+        folderBusy.value = false
+    }
+}
+
+const folderReadyCandidates = computed(() => (folderPreview.value?.candidates ?? []).filter(c => !c.error))
+const folderBlocked = computed(() => folderReadyCandidates.value.filter(c => {
+    const d = folderDecisions.value[c.key]
+    return !d?.role || (c.needs_email && !d.applicant_email.trim())
+}))
+
+function folderTeacherish(key: string): boolean {
+    const role = folderDecisions.value[key]?.role
+    return role === 'teacher' || role === 'school_admin'
+}
+
+function onFolderTeacherNameInput(key: string) {
+    // A typed name no longer points at the matched contact.
+    folderDecisions.value[key].teacher_contact_id = null
+}
+
+async function commitFolder() {
+    if (folderBlocked.value.length) return
+    folderBusy.value = true
+    folderError.value = null
+    try {
+        const decisions: Record<string, Record<string, unknown>> = {}
+        for (const [key, d] of Object.entries(folderDecisions.value)) {
+            decisions[key] = {
+                role: d.role,
+                applicant_email: d.applicant_email.trim() || null,
+                teacher_contact_id: d.teacher_contact_id,
+                teacher_name: d.teacher_name.trim() || null,
+            }
+        }
+        folderDone.value = await postFolder('/admin/imports/commit-folder', { files: folderFiles.value, decisions })
+        folderPreview.value = null
+        router.reload({ only: ['recent'] })
+    } catch (err: unknown) {
+        folderError.value = err instanceof Error ? err.message : 'Import failed.'
+    } finally {
+        folderBusy.value = false
+    }
+}
+
+function folderLabel(path: string): string {
+    return path.split('/').slice(1).join(' / ') || path
+}
 
 // ──────────────────────────────────────────────────────────────────
 // Box 1 — Orders (Trinity order list)
@@ -769,6 +946,135 @@ function formatRunSummary(run: { type: string; summary: Record<string, unknown> 
             </div>
         </div>
 
+        <!-- ───────── Box 0: A whole folder ───────── -->
+        <section class="mt-6 rounded-xl border border-brand-accent/40 bg-brand-surface p-5">
+            <div class="mb-4 flex items-center gap-3">
+                <FolderOpen class="h-6 w-6 text-brand-accent" />
+                <div>
+                    <h2 class="text-xl font-semibold text-brand-text">Quickest: a whole folder at once</h2>
+                    <p class="text-sm text-brand-text-soft">Drop the quarter&rsquo;s download folder (e.g. <span class="font-mono">Trinity Q4 2026</span>). Every order&rsquo;s candidates are added, then every result. Check the list, fill in any missing email, then press Import once.</p>
+                </div>
+            </div>
+
+            <div
+                role="button"
+                tabindex="0"
+                aria-label="Drop a folder here or press Enter to choose one"
+                :class="[
+                    'flex flex-col items-center justify-center rounded-lg border-2 border-dashed px-4 py-6 text-center transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-accent',
+                    folderDragOver ? 'border-brand-accent bg-brand-accent/10' : 'border-brand-border bg-brand-surface-soft hover:border-brand-accent/60',
+                ]"
+                @click="folderInputRef?.click()"
+                @keydown.enter.prevent="folderInputRef?.click()"
+                @dragover.prevent="folderDragOver = true"
+                @dragleave="folderDragOver = false"
+                @drop="onFolderDrop"
+            >
+                <UploadCloud class="h-6 w-6 text-brand-accent" />
+                <p v-if="!folderFiles.length" class="mt-2 text-sm text-brand-text">Drop the folder here, or <span class="font-semibold text-brand-accent">choose a folder</span></p>
+                <p v-else class="mt-2 text-sm text-brand-text"><span class="font-mono">{{ folderName }}</span> &middot; {{ folderFiles.length }} CSV files</p>
+            </div>
+            <input ref="folderInputRef" type="file" webkitdirectory multiple class="hidden" @change="onFolderSelected" />
+
+            <div v-if="folderBusy" class="mt-4 flex items-center gap-2 text-sm text-brand-text-soft">
+                <Loader2 class="h-4 w-4 animate-spin" /> Working&hellip;
+            </div>
+
+            <div v-if="folderError" class="mt-4 flex items-start gap-2 rounded-lg border border-brand-danger/40 bg-brand-danger/10 p-3 text-sm text-brand-danger">
+                <AlertCircle class="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{{ folderError }}</span>
+            </div>
+
+            <div v-if="folderDone" class="mt-4 rounded-lg border border-brand-success/40 bg-brand-success/10 p-3 text-sm text-brand-text">
+                <div class="flex items-center gap-2 font-semibold"><CheckCircle2 class="h-4 w-4 text-brand-success" /> Imported {{ folderDone.orders }} orders and {{ folderDone.candidates }} results.</div>
+                <ul v-if="folderDone.skipped.length" class="mt-2 list-disc space-y-1 pl-5 text-brand-danger">
+                    <li v-for="sk in folderDone.skipped" :key="sk.key"><span class="font-mono">{{ folderLabel(sk.key) }}</span>: {{ sk.reason }}</li>
+                </ul>
+            </div>
+
+            <div v-if="folderPreview" class="mt-5 space-y-4">
+                <div class="rounded-lg border border-brand-border bg-brand-surface-soft p-4 text-sm">
+                    <h3 class="mb-2 text-base font-semibold text-brand-text">Orders ({{ folderPreview.orders.length }})</h3>
+                    <ul class="space-y-1">
+                        <li v-for="o in folderPreview.orders" :key="o.key" class="flex flex-wrap gap-x-3">
+                            <span class="font-mono">{{ o.order_number }}</span>
+                            <span v-if="o.error" class="text-brand-danger">{{ o.error }}</span>
+                            <span v-else-if="!o.found" class="text-brand-danger">Order not found &mdash; import the orders list first</span>
+                            <span v-else class="text-brand-text-soft">{{ o.to_create }} new, {{ o.to_update }} already in</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="rounded-lg border border-brand-border bg-brand-surface-soft p-4 text-sm">
+                    <h3 class="mb-2 text-base font-semibold text-brand-text">Results ({{ folderReadyCandidates.length }})</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="text-xs uppercase text-brand-text-soft">
+                                <tr>
+                                    <th class="py-2 pr-3">Candidate</th>
+                                    <th class="py-2 pr-3">Exam</th>
+                                    <th class="py-2 pr-3">Result</th>
+                                    <th class="py-2 pr-3">Booked by</th>
+                                    <th class="py-2 pr-3">Role</th>
+                                    <th class="py-2 pr-3">Teacher / applicant email</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="c in folderPreview.candidates" :key="c.key" class="border-t border-brand-border align-top">
+                                    <template v-if="c.error">
+                                        <td class="py-2 pr-3 font-mono">{{ folderLabel(c.folder) }}</td>
+                                        <td colspan="5" class="py-2 pr-3 text-brand-danger">{{ c.error }}</td>
+                                    </template>
+                                    <template v-else>
+                                        <td class="py-2 pr-3 font-medium text-brand-text">{{ c.candidate_name }}</td>
+                                        <td class="py-2 pr-3">{{ c.instrument || 'Instrument?' }} {{ c.grade }}</td>
+                                        <td class="py-2 pr-3">{{ c.result }} ({{ c.score }})</td>
+                                        <td class="py-2 pr-3">
+                                            {{ c.applicant_name || '—' }}
+                                            <span v-if="c.submitter_name && c.submitter_name !== c.applicant_name" class="block text-xs text-brand-text-soft">via {{ c.submitter_name }}</span>
+                                            <span v-for="(w, i) in c.warnings" :key="i" class="block text-xs text-brand-danger">{{ w }}</span>
+                                        </td>
+                                        <td class="py-2 pr-3">
+                                            <select v-model="folderDecisions[c.key].role" :class="inputClass()" :title="c.role_reason">
+                                                <option :value="null" disabled>Choose&hellip;</option>
+                                                <option v-for="r in roleOptions" :key="r.value" :value="r.value">{{ r.label }}</option>
+                                            </select>
+                                        </td>
+                                        <td class="space-y-1 py-2 pr-3">
+                                            <input
+                                                v-if="folderTeacherish(c.key)"
+                                                v-model="folderDecisions[c.key].teacher_name"
+                                                type="text"
+                                                placeholder="Teacher name"
+                                                :class="inputClass()"
+                                                @input="onFolderTeacherNameInput(c.key)"
+                                            />
+                                            <input
+                                                v-if="c.needs_email"
+                                                v-model="folderDecisions[c.key].applicant_email"
+                                                type="email"
+                                                :placeholder="`${c.applicant_name}'s email (required)`"
+                                                :class="inputClass()"
+                                            />
+                                        </td>
+                                    </template>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <p v-if="folderPreview.ignored.length" class="text-xs text-brand-text-soft">Skipped {{ folderPreview.ignored.length }} file(s) that aren&rsquo;t Trinity exports.</p>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <MyButtonConstructor variant="success" size="medium" :disabled="folderBusy || folderBlocked.length > 0" @click="commitFolder">
+                        Import {{ folderPreview.orders.length }} orders and {{ folderReadyCandidates.length }} results
+                    </MyButtonConstructor>
+                    <span v-if="folderBlocked.length" class="text-sm text-brand-danger">{{ folderBlocked.length }} still need a role or an email</span>
+                </div>
+            </div>
+        </section>
+
         <!-- ───────── Box 1: Orders ───────── -->
         <section class="mt-6 rounded-xl border border-brand-border bg-brand-surface p-5">
             <div class="mb-4 flex items-center gap-3">
@@ -946,7 +1252,7 @@ function formatRunSummary(run: { type: string; summary: Record<string, unknown> 
             </div>
 
             <div v-if="enrolPreview" class="mt-5 rounded-lg border border-brand-border bg-brand-surface-soft p-4">
-                <div v-if="enrolPreview.warnings.length" class="mb-4 rounded-lg border border-brand-warning/40 bg-brand-warning/10 p-3 text-sm text-brand-warning">
+                <div v-if="enrolPreview.warnings.length" class="mb-4 rounded-lg border border-brand-warning/40 bg-brand-warning/10 p-3 text-sm text-brand-danger">
                     <ul class="list-disc space-y-1 pl-5">
                         <li v-for="(w, i) in enrolPreview.warnings" :key="i">{{ w }}</li>
                     </ul>
@@ -1123,7 +1429,7 @@ function formatRunSummary(run: { type: string; summary: Record<string, unknown> 
                 </div>
 
                 <p v-if="candidateClassifyNote" class="mt-2 text-xs text-brand-text-soft">{{ candidateClassifyNote }}</p>
-                <p v-if="candidateExtrasWarning" class="mt-2 text-xs text-brand-warning">{{ candidateExtrasWarning }}</p>
+                <p v-if="candidateExtrasWarning" class="mt-2 text-xs text-brand-danger">{{ candidateExtrasWarning }}</p>
             </div>
 
             <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
