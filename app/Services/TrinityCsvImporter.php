@@ -501,6 +501,10 @@ class TrinityCsvImporter
     private static function instrumentFromExamination(string $examination): string
     {
         $s = trim($examination);
+        // Diplomas carry the instrument in brackets: "FTCL Recital (Organ)".
+        if (preg_match('/\((?!Digital\)|Default\))([^)]+)\)/i', $s, $m)) {
+            return trim($m[1]);
+        }
         // "Grade 4", "Technical Grade 6", and Trinity's Initial grade, which
         // it writes as "Grade IN" — that one is why Skyla Quinn and Victoria
         // Tone imported with no instrument on 3 Aug 2026.
@@ -525,6 +529,26 @@ class TrinityCsvImporter
             'name' => trim($first.' '.$last),
             'email' => $email,
         ];
+    }
+
+    /**
+     * The mirror of submitterFrom(): some orders come back with the Applicant
+     * columns blank and only the Submitter filled in (Clayton Lo, order
+     * 1-19036185431 — booked by his teacher). The submitter IS the booker
+     * there, so a blank applicant takes the submitter's name. Without this a
+     * blank name never "matches", and the import demanded an Applicant Email.
+     *
+     * @return array{first: string, last: string}
+     */
+    private function applicantFrom(array $data): array
+    {
+        $get = fn (string $key) => trim((string) ($data[$key] ?? ''));
+
+        if ($get('Applicant First Name') === '' && $get('Applicant Last Name') === '') {
+            return ['first' => $get('Submitter First Name'), 'last' => $get('Submitter Last Name')];
+        }
+
+        return ['first' => $get('Applicant First Name'), 'last' => $get('Applicant Last Name')];
     }
 
     private const ENROLMENT_HEADERS = [
@@ -584,15 +608,20 @@ class TrinityCsvImporter
                 continue;
             }
 
-            $applicantFirst = trim((string) ($data['Applicant First Name'] ?? ''));
-            $applicantLast = trim((string) ($data['Applicant Last Name'] ?? ''));
             $submitter = $this->submitterFrom($data);
+            ['first' => $applicantFirst, 'last' => $applicantLast] = $this->applicantFrom($data);
             $submitterFirst = $submitter['first'];
             $submitterLast = $submitter['last'];
 
+            // Face-to-face rows leave Subject blank ("Classical Guitar Grade 4",
+            // Daisy Miller 29 Nov 2026) — take the instrument from Examination,
+            // as the enrolment-list import already does.
+            $examination = trim((string) ($data['Examination'] ?? ''));
+            $subject = trim((string) ($data['Subject'] ?? ''));
+
             $shaped = [
-                'examination' => trim((string) ($data['Examination'] ?? '')),
-                'subject' => trim((string) ($data['Subject'] ?? '')),
+                'examination' => $examination,
+                'subject' => $subject !== '' ? $subject : self::instrumentFromExamination($examination),
                 'candidate_number' => $candNumber,
                 'candidate_name' => trim((string) ($data['Candidate Name'] ?? '')),
                 'enrolment_date' => $this->parseDate(trim((string) ($data['Enrolment Date'] ?? ''))),
@@ -730,8 +759,7 @@ class TrinityCsvImporter
             }
 
             $submitter = $this->submitterFrom($data);
-            $applicantFirst = trim((string) ($data['Applicant First Name'] ?? ''));
-            $applicantLast = trim((string) ($data['Applicant Last Name'] ?? ''));
+            ['first' => $applicantFirst, 'last' => $applicantLast] = $this->applicantFrom($data);
 
             $candidates[] = [
                 'examination' => trim((string) ($data['Examination'] ?? '')),
