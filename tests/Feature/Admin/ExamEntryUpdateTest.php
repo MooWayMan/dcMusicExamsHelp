@@ -191,3 +191,66 @@ test('guests cannot update an exam entry', function () {
 
     expect($entry->fresh()->candidate_name)->toBe('Mei Khoo');
 });
+
+// ── Linked teacher: a pupil a parent booked, credited to their teacher ──
+
+test('linking a teacher sets the contact and the name together', function () {
+    $may = \App\Models\ExamContact::create(['name' => 'May Chu', 'email' => 'may@example.com']);
+    $entry = makeEditableEntry(['candidate_name' => 'Hugo Roberts', 'teacher_name' => null, 'booking_role' => 'parent']);
+
+    $this->actingAs($this->admin)
+        ->put("/admin/exam-entries/{$entry->id}", [
+            'candidate_name' => 'Hugo Roberts',
+            'teacher_name' => '',
+            'booking_role' => 'parent',
+            'teacher_contact_id' => $may->id,
+        ])
+        ->assertSessionHasNoErrors();
+
+    $fresh = $entry->fresh();
+    expect($fresh->teacher_contact_id)->toBe($may->id);
+    expect($fresh->teacher_name)->toBe('May Chu');   // badge tally + draw tickets go by name
+    expect($fresh->booking_role)->toBe('parent');    // the parent still made the booking
+});
+
+test('unlinking a teacher keeps the name as typed', function () {
+    $may = \App\Models\ExamContact::create(['name' => 'May Chu', 'email' => 'may@example.com']);
+    $entry = makeEditableEntry(['teacher_name' => 'May Chu', 'teacher_contact_id' => $may->id]);
+
+    $this->actingAs($this->admin)
+        ->put("/admin/exam-entries/{$entry->id}", [
+            'candidate_name' => $entry->candidate_name,
+            'teacher_name' => 'Someone Else',
+            'teacher_contact_id' => null,
+        ])
+        ->assertSessionHasNoErrors();
+
+    $fresh = $entry->fresh();
+    expect($fresh->teacher_contact_id)->toBeNull();
+    expect($fresh->teacher_name)->toBe('Someone Else');
+});
+
+test('an unknown teacher contact is rejected', function () {
+    $entry = makeEditableEntry();
+
+    $this->actingAs($this->admin)
+        ->put("/admin/exam-entries/{$entry->id}", [
+            'candidate_name' => $entry->candidate_name,
+            'teacher_contact_id' => 999999,
+        ])
+        ->assertSessionHasErrors('teacher_contact_id');
+});
+
+test('saving without the field leaves an existing link alone', function () {
+    $may = \App\Models\ExamContact::create(['name' => 'May Chu', 'email' => 'may@example.com']);
+    $entry = makeEditableEntry(['teacher_name' => 'May Chu', 'teacher_contact_id' => $may->id]);
+
+    $this->actingAs($this->admin)
+        ->put("/admin/exam-entries/{$entry->id}", [
+            'candidate_name' => 'Renamed',
+            'teacher_name' => 'May Chu',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($entry->fresh()->teacher_contact_id)->toBe($may->id);
+});

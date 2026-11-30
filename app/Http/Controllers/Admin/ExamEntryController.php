@@ -4,6 +4,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ExamContact;
 use App\Models\ExamEntry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -169,6 +170,8 @@ class ExamEntryController extends Controller
                 'student_id' => $studentId,
                 'from' => $request->input('from'),
             ],
+            // For the edit modal's "Linked teacher" picker.
+            'contactOptions' => ExamContact::orderBy('name')->get(['id', 'name', 'email']),
         ]);
     }
 
@@ -202,6 +205,7 @@ class ExamEntryController extends Controller
             're_entry_code' => ['nullable', 'string', 'max:100'],
             'show_full_name' => ['boolean'],
             'booking_role' => ['nullable', 'in:teacher,school_admin,parent,self'],
+            'teacher_contact_id' => ['nullable', 'integer', 'exists:exam_contacts,id'],
         ]);
 
         // Normalise blank text fields to null so we never store "" (and so the
@@ -217,6 +221,18 @@ class ExamEntryController extends Controller
             're_entry_code' => $blankToNull($validated['re_entry_code'] ?? null),
             'show_full_name' => (bool) ($validated['show_full_name'] ?? false),
         ];
+
+        // Linking a teacher (e.g. a pupil a parent booked): the contact link
+        // puts the entry on that teacher's dashboard and certificates, and the
+        // name counts it for their badge tally and draw tickets — so both
+        // move together. Unlinking leaves the name as typed.
+        if ($request->has('teacher_contact_id')) {
+            $contactId = $validated['teacher_contact_id'] ?? null;
+            $changes['teacher_contact_id'] = $contactId;
+            if ($contactId !== null) {
+                $changes['teacher_name'] = ExamContact::find($contactId)->name;
+            }
+        }
 
         if ($request->has('booking_role')) {
             $changes['booking_role'] = $blankToNull($validated['booking_role'] ?? null);

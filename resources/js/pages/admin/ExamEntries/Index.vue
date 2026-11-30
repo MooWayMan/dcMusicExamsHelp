@@ -58,6 +58,7 @@ const props = defineProps<{
         student_id?: string | number | null
         from?: string | null
     }
+    contactOptions: Array<{ id: number; name: string; email: string | null }>
 }>()
 
 const search = ref(props.filters.search ?? '')
@@ -145,7 +146,23 @@ const form = useForm({
     re_entry_code: '',
     show_full_name: false,
     booking_role: '' as string,
+    teacher_contact_id: null as number | null,
 })
+
+// "Linked teacher" picker: type part of a name or email, pick from the list.
+const teacherSearch = ref('')
+const teacherMatches = computed(() => {
+    const q = teacherSearch.value.trim().toLowerCase()
+    if (q.length < 2) return []
+    return props.contactOptions
+        .filter(c => c.name.toLowerCase().includes(q) || (c.email ?? '').toLowerCase().includes(q))
+        .slice(0, 8)
+})
+const linkedTeacher = computed(() => props.contactOptions.find(c => c.id === form.teacher_contact_id) ?? null)
+function linkTeacher(id: number | null) {
+    form.teacher_contact_id = id
+    teacherSearch.value = ''
+}
 
 // Same four roles the import page offers. Kept in this order so the two
 // draw-eligible roles sit together.
@@ -167,6 +184,8 @@ function openEdit(entry: ExamEntryRow) {
     form.re_entry_code = entry.re_entry_code ?? ''
     form.show_full_name = entry.show_full_name
     form.booking_role = entry.booking_role ?? ''
+    form.teacher_contact_id = entry.teacher_contact_id
+    teacherSearch.value = ''
 }
 
 function closeEdit() {
@@ -458,12 +477,37 @@ function submitEdit() {
                     </div>
 
                     <div>
+                        <label class="mb-1 block text-sm font-medium text-brand-text">Linked teacher</label>
+                        <div v-if="linkedTeacher" class="flex items-center justify-between rounded-lg border border-brand-border bg-brand-surface-soft px-3 py-2">
+                            <span class="text-brand-text">
+                                {{ linkedTeacher.name }}
+                                <span v-if="linkedTeacher.email" class="text-xs text-brand-text-soft">{{ linkedTeacher.email }}</span>
+                            </span>
+                            <button type="button" class="text-sm font-medium text-brand-accent hover:underline" @click="linkTeacher(null)">Change</button>
+                        </div>
+                        <div v-else>
+                            <input v-model="teacherSearch" type="text" placeholder="Type a teacher's name or email…"
+                                class="w-full rounded-lg border border-brand-border bg-brand-surface px-3 py-2 text-brand-text focus:border-brand-accent focus:outline-none focus:ring-1 focus:ring-brand-accent" />
+                            <ul v-if="teacherMatches.length" class="mt-1 max-h-56 overflow-y-auto rounded-lg border border-brand-border bg-brand-surface">
+                                <li v-for="c in teacherMatches" :key="c.id">
+                                    <button type="button" class="w-full px-3 py-2 text-left hover:bg-brand-surface-soft" @click="linkTeacher(c.id)">
+                                        <span class="text-brand-text">{{ c.name }}</span>
+                                        <span v-if="c.email" class="ml-2 text-xs text-brand-text-soft">{{ c.email }}</span>
+                                    </button>
+                                </li>
+                            </ul>
+                            <p v-else-if="teacherSearch.trim().length >= 2" class="mt-1 text-xs text-brand-text-soft">No contact matches — add them on Contacts first.</p>
+                        </div>
+                        <p class="mt-1 text-xs text-brand-text-soft">
+                            Puts this entry on the teacher's dashboard and certificates, and counts it for their badge and prize-draw tickets.
+                        </p>
+                        <p v-if="form.errors.teacher_contact_id" class="mt-1 text-sm text-brand-danger">{{ form.errors.teacher_contact_id }}</p>
+                    </div>
+
+                    <div v-if="!linkedTeacher">
                         <label class="mb-1 block text-sm font-medium text-brand-text">Teacher name</label>
                         <input v-model="form.teacher_name" type="text"
                             class="w-full rounded-lg border border-brand-border bg-brand-surface px-3 py-2 text-brand-text focus:border-brand-accent focus:outline-none focus:ring-1 focus:ring-brand-accent" />
-                        <p v-if="editing.teacher_contact_id" class="mt-1 text-xs text-brand-text-soft">
-                            This entry is linked to a confirmed teacher contact, so the list keeps showing that contact's name. Editing here only changes the raw imported string.
-                        </p>
                         <p v-if="form.errors.teacher_name" class="mt-1 text-sm text-brand-danger">{{ form.errors.teacher_name }}</p>
                     </div>
 
