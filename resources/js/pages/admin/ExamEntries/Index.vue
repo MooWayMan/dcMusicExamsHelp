@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { Search, ArrowLeft, Award, Star, Trophy, ChevronLeft, ChevronRight, Clock, CheckCircle2, Pencil, X } from 'lucide-vue-next'
 import PageHeader from '@/components/reusables/PageHeader.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
+import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import { usePageAnimation } from '@/composables/usePageAnimation'
 
 const { animClass } = usePageAnimation()
@@ -150,6 +151,7 @@ const form = useForm({
 })
 
 // "Linked teacher" picker: type part of a name or email, pick from the list.
+const showResult = ref(false)
 const teacherSearch = ref('')
 const teacherMatches = computed(() => {
     const q = teacherSearch.value.trim().toLowerCase()
@@ -179,6 +181,10 @@ function openEdit(entry: ExamEntryRow) {
     form.candidate_name = entry.candidate_name ?? ''
     form.result = entry.result ?? ''
     form.score = entry.score
+    // Results normally arrive with Trinity's results import, so the boxes
+    // stay folded away unless this entry already has one (4 Dec 2026, Paul:
+    // "can we have it as an open here if you need to?").
+    showResult.value = Boolean(entry.result) || entry.score !== null
     form.notes = entry.notes ?? ''
     form.re_entry_code = entry.re_entry_code ?? ''
     form.show_full_name = entry.show_full_name
@@ -513,7 +519,19 @@ function submitEdit() {
                         </template>
                     </MyTextConstructor>
 
-                    <div class="flex gap-4">
+                    <div v-if="!showResult">
+                        <MyButtonConstructor size="small" variant="outline" @clicked="showResult = true">
+                            Add a result by hand
+                        </MyButtonConstructor>
+                        <MyTextConstructor variant="muted">
+                            <template #myPara>
+                                Results normally come in with Trinity's results import. Only add one here if
+                                you have it on paper or by email.
+                            </template>
+                        </MyTextConstructor>
+                    </div>
+
+                    <div v-else class="flex gap-4">
                         <div class="flex-1">
                             <label class="mb-1 block text-sm font-medium text-brand-text">Result</label>
                             <input v-model="form.result" type="text" placeholder="Distinction / Merit / Pass…"
