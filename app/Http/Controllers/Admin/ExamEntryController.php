@@ -182,10 +182,10 @@ class ExamEntryController extends Controller
      * reported wrong. Every change is written to the log with the before/after
      * values and the admin who made it, so corrections are auditable.
      *
-     * NOTE: editing `teacher_name` sets the denormalised string only. If this
-     * entry already has a confirmed `teacher_contact_id`, the list keeps
-     * showing the linked contact's name (source of truth); use the contact
-     * tools to re-point the FK. This edit is for the raw imported fields.
+     * The teacher is changed by LINKING a contact, which writes the
+     * denormalised `teacher_name` with it (4 Dec 2026: the free-typed name box
+     * was removed — two inputs for one fact). Unlinking leaves the name as it
+     * was. Nothing here types a teacher name directly.
      *
      * `booking_role` is the exception to "raw imported fields": it is the
      * per-entry override QuarterEndController reads BEFORE contact-type
@@ -198,7 +198,6 @@ class ExamEntryController extends Controller
     {
         $validated = $request->validate([
             'candidate_name' => ['nullable', 'string', 'max:255'],
-            'teacher_name' => ['nullable', 'string', 'max:255'],
             'result' => ['nullable', 'string', 'max:50'],
             'score' => ['nullable', 'integer', 'min:0', 'max:100'],
             'notes' => ['nullable', 'string', 'max:1000'],
@@ -214,7 +213,6 @@ class ExamEntryController extends Controller
 
         $changes = [
             'candidate_name' => $blankToNull($validated['candidate_name'] ?? null),
-            'teacher_name' => $blankToNull($validated['teacher_name'] ?? null),
             'result' => $blankToNull($validated['result'] ?? null),
             'score' => $validated['score'] ?? null,
             'notes' => $blankToNull($validated['notes'] ?? null),
@@ -225,7 +223,7 @@ class ExamEntryController extends Controller
         // Linking a teacher (e.g. a pupil a parent booked): the contact link
         // puts the entry on that teacher's dashboard and certificates, and the
         // name counts it for their badge tally and draw tickets — so both
-        // move together. Unlinking leaves the name as typed.
+        // move together. Unlinking leaves the name as it was.
         if ($request->has('teacher_contact_id')) {
             $contactId = $validated['teacher_contact_id'] ?? null;
             $changes['teacher_contact_id'] = $contactId;

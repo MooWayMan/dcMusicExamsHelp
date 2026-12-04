@@ -4,6 +4,7 @@ import { Link, router, useForm } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
 import { Search, ArrowLeft, Award, Star, Trophy, ChevronLeft, ChevronRight, Clock, CheckCircle2, Pencil, X } from 'lucide-vue-next'
 import PageHeader from '@/components/reusables/PageHeader.vue'
+import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import { usePageAnimation } from '@/composables/usePageAnimation'
 
 const { animClass } = usePageAnimation()
@@ -139,7 +140,6 @@ function resultBadgeClass(result: string): string {
 const editing = ref<ExamEntryRow | null>(null)
 const form = useForm({
     candidate_name: '',
-    teacher_name: '',
     result: '',
     score: null as number | null,
     notes: '',
@@ -177,7 +177,6 @@ function openEdit(entry: ExamEntryRow) {
     editing.value = entry
     form.clearErrors()
     form.candidate_name = entry.candidate_name ?? ''
-    form.teacher_name = entry.raw_teacher_name ?? ''
     form.result = entry.result ?? ''
     form.score = entry.score
     form.notes = entry.notes ?? ''
@@ -504,12 +503,15 @@ function submitEdit() {
                         <p v-if="form.errors.teacher_contact_id" class="mt-1 text-sm text-brand-danger">{{ form.errors.teacher_contact_id }}</p>
                     </div>
 
-                    <div v-if="!linkedTeacher">
-                        <label class="mb-1 block text-sm font-medium text-brand-text">Teacher name</label>
-                        <input v-model="form.teacher_name" type="text"
-                            class="w-full rounded-lg border border-brand-border bg-brand-surface px-3 py-2 text-brand-text focus:border-brand-accent focus:outline-none focus:ring-1 focus:ring-brand-accent" />
-                        <p v-if="form.errors.teacher_name" class="mt-1 text-sm text-brand-danger">{{ form.errors.teacher_name }}</p>
-                    </div>
+                    <!-- 4 Dec 2026: the typed "Teacher name" box is gone. Paul:
+                         "why are there two inputs". Linking a contact sets the
+                         name with it; the imported name is shown, not edited. -->
+                    <MyTextConstructor v-if="!linkedTeacher && editing.raw_teacher_name" variant="muted">
+                        <template #myPara>
+                            Imported as {{ editing.raw_teacher_name }}. Link their contact above to put
+                            this entry on their dashboard and certificates.
+                        </template>
+                    </MyTextConstructor>
 
                     <div class="flex gap-4">
                         <div class="flex-1">

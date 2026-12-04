@@ -54,17 +54,33 @@ test('an admin can correct the candidate name', function () {
     expect($entry->fresh()->candidate_name)->toBe('Alice Jun Mei Khoo');
 });
 
-test('an admin can fix a parent-in-the-teacher-field attribution', function () {
+test('an admin fixes a parent-in-the-teacher-field attribution by linking the teacher', function () {
+    $daniel = \App\Models\ExamContact::create(['name' => 'Daniel Carty', 'email' => 'daniel@example.com']);
     $entry = makeEditableEntry(['teacher_name' => 'Mrs Khoo (mum)']);
 
     $this->actingAs($this->admin)
         ->put("/admin/exam-entries/{$entry->id}", [
             'candidate_name' => $entry->candidate_name,
-            'teacher_name' => 'Daniel Carty',
+            'teacher_contact_id' => $daniel->id,
         ])
         ->assertSessionHas('success');
 
     expect($entry->fresh()->teacher_name)->toBe('Daniel Carty');
+});
+
+test('a typed teacher name is no longer accepted on its own — the name only moves with a link', function () {
+    // 4 Dec 2026: the Teacher name box was removed. A stray teacher_name in
+    // the request must not overwrite what the import or a link set.
+    $entry = makeEditableEntry(['teacher_name' => 'Mrs Khoo (mum)']);
+
+    $this->actingAs($this->admin)
+        ->put("/admin/exam-entries/{$entry->id}", [
+            'candidate_name' => $entry->candidate_name,
+            'teacher_name' => 'Someone Typed',
+        ])
+        ->assertSessionHas('success');
+
+    expect($entry->fresh()->teacher_name)->toBe('Mrs Khoo (mum)');
 });
 
 test('an admin can correct a wrong result and score', function () {
@@ -213,21 +229,20 @@ test('linking a teacher sets the contact and the name together', function () {
     expect($fresh->booking_role)->toBe('parent');    // the parent still made the booking
 });
 
-test('unlinking a teacher keeps the name as typed', function () {
+test('unlinking a teacher keeps the name it had', function () {
     $may = \App\Models\ExamContact::create(['name' => 'May Chu', 'email' => 'may@example.com']);
     $entry = makeEditableEntry(['teacher_name' => 'May Chu', 'teacher_contact_id' => $may->id]);
 
     $this->actingAs($this->admin)
         ->put("/admin/exam-entries/{$entry->id}", [
             'candidate_name' => $entry->candidate_name,
-            'teacher_name' => 'Someone Else',
             'teacher_contact_id' => null,
         ])
         ->assertSessionHasNoErrors();
 
     $fresh = $entry->fresh();
     expect($fresh->teacher_contact_id)->toBeNull();
-    expect($fresh->teacher_name)->toBe('Someone Else');
+    expect($fresh->teacher_name)->toBe('May Chu');
 });
 
 test('an unknown teacher contact is rejected', function () {
