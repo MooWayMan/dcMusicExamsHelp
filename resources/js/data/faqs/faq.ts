@@ -1,7 +1,7 @@
 // resources/js/data/faqs/faq.ts
 
 import type { FaqPage } from '@/lib/faqs'
-import { GUITAR_EXAMS_SUMMARY, ROCK_POP_ACOUSTIC_RULE } from '@/lib/guitarExams'
+import { GUITAR_EXAMS_SUMMARY, ROCK_POP_ACOUSTIC_RULE, SYLLABUS_URL } from '@/lib/guitarExams'
 
 // The FAQ on /faq. The page draws its accordion from this list and site
 // search reads it too, so an answer is written here once.
@@ -125,6 +125,13 @@ const page: FaqPage = {
       question: 'Which guitar exam should my pupil take?',
       answer:
         `Trinity has three guitar exams: Rock &amp; Pop Guitar, Acoustic Guitar and Classical Guitar. ${GUITAR_EXAMS_SUMMARY} For Rock &amp; Pop: ${ROCK_POP_ACOUSTIC_RULE} See <a href="/exam-guide/syllabuses?from=faq#guitar" class="font-semibold text-brand-accent underline hover:opacity-70">which guitar exam</a> for what each one covers and its syllabus.`,
+    },
+    {
+      question: 'Classical guitar scales: will the examiner ask for im or ma, apoyando or tirando?',
+      answer:
+        `It depends on the grade and on whether the exam is face-to-face or digital, and the answer is printed in each grade's scales table in Trinity's <a href="${SYLLABUS_URL.classicalGuitar}" target="_blank" rel="noopener noreferrer" class="font-semibold text-brand-accent underline hover:opacity-70">Classical Guitar syllabus</a>. <strong>Apoyando</strong> is rest stroke and <strong>tirando</strong> is free stroke. <strong>Face-to-face, Initial to Grade 5:</strong> scales are apoyando or tirando, the candidate's choice; from Grade 3 the scales are listed with <em>im and ma</em> fingering. <strong>Face-to-face, Grades 6 to 8:</strong> the syllabus asks for scales with <em>im and ma</em>, played <em>apoyando and tirando</em>, and it no longer says "candidate choice". Prepare every scale all four ways (im apoyando, im tirando, ma apoyando, ma tirando), because the examiner can ask for any of them. Arpeggios are tirando throughout (pimaima at Grade 6), and the one-octave scales in thirds, sixths, octaves and tenths have their own fingering (im or pi/pm), played tirando. <strong>Digital:</strong> there is no examiner choosing on the day, because the candidate plays the whole of Set A or Set B, and the syllabus prints the fingering and stroke next to each scale. At Grade 6 Set A, for example, G major and E major are im apoyando and C# minor is ma tirando. Play exactly what is printed. A digital candidate may hold up a list of the scale titles and the finger-strokes before playing, but nothing else may be written on it.`,
+      keywords: ['apoyando', 'tirando', 'rest stroke', 'free stroke', 'strokes', 'right hand', 'right hand fingering', 'fingering', 'finger strokes', 'im or ma', 'pimaima', 'classical guitar scales', 'guitar scales', 'scales and arpeggios', 'technical work', 'grade 6 guitar', 'grade 6 classical guitar'],
+      snippet: 'Face-to-face Grades 6–8: prepare every scale with im and ma, apoyando and tirando, as the examiner can ask for any. Up to Grade 5 the stroke is the candidate\'s choice. Digital: play the fingering and stroke printed for each scale.',
     },
   ],
 }

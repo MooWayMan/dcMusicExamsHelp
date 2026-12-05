@@ -43,6 +43,9 @@ test('plurals find the singular', () => {
 
 test('the topics people actually search for come first', () => {
   assert.equal(top('acoustic guitar')?.title, 'Which guitar exam? Rock & Pop, Acoustic or Classical')
+  for (const words of ['apoyando', 'tirando', 'rest stroke', 'free stroke']) {
+    assert.equal(top(words)?.title, 'Classical guitar scales: will the examiner ask for im or ma, apoyando or tirando?', words)
+  }
   assert.equal(top('missed exam')?.title, 'My child was ill and missed their exam — what happens?')
   assert.equal(top('paper certificate')?.title, 'Can I order a paper certificate, and how much?')
   assert.match(top('how long for results')?.title ?? '', /result/i)
