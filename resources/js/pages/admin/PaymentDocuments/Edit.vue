@@ -13,7 +13,7 @@ import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
 import WhatForPicker from '@/components/paymentdocuments/WhatForPicker.vue'
 import { TIME_OPTIONS, hoursBetween } from '@/lib/workTimes'
 import { minimumWageOn, type WageRate } from '@/lib/minimumWage'
-import { openPdfInNewTab } from '@/lib/pdfTab'
+import { openInNewTab } from '@/lib/pdfTab'
 import { xsrfToken } from '@/lib/utils'
 
 interface Line {
@@ -203,7 +203,7 @@ function save() {
 const previewing = ref(false)
 const previewError = ref('')
 
-async function buildPreview(): Promise<Blob | null> {
+async function previewAddress(): Promise<string | null> {
     const res = await fetch('/admin/payment-documents/preview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': xsrfToken() },
@@ -217,7 +217,8 @@ async function buildPreview(): Promise<Blob | null> {
     }
     if (!res.ok) throw new Error(`Could not make the preview (${res.status}).`)
 
-    return res.blob()
+    const body = (await res.json()) as { url: string }
+    return body.url
 }
 
 async function previewPdf() {
@@ -225,7 +226,7 @@ async function previewPdf() {
     previewError.value = ''
     form.clearErrors()
     try {
-        await openPdfInNewTab(buildPreview)
+        await openInNewTab(previewAddress)
     } catch (err: unknown) {
         previewError.value = err instanceof Error ? err.message : 'Could not make the preview.'
     } finally {

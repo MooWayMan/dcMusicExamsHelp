@@ -96,14 +96,23 @@ class PaymentDocumentController extends Controller
         return redirect()->route('admin.payment-documents.index')->with('success', 'Deleted.');
     }
 
-    /** Preview PDF: the form as it stands, drawn but never saved. */
-    public function preview(Request $request): Response
+    /** Preview PDF: the form as it stands, drawn but never saved. Answers with the address to open. */
+    public function preview(Request $request): JsonResponse
     {
         $document = $this->documents->unsaved($this->validated($request, null, preview: true));
+        $token = $this->pdf->storePreview($document);
 
-        return response($this->pdf->render($document), 200, [
+        return response()->json(['url' => route('admin.payment-documents.preview.show', $token)]);
+    }
+
+    public function showPreview(string $token): Response
+    {
+        $held = $this->pdf->preview($token);
+        abort_unless($held, 404, 'This preview has run out. Press Preview PDF again.');
+
+        return response($held['pdf'], 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="Preview_'.$this->pdf->filename($document).'"',
+            'Content-Disposition' => 'inline; filename="'.$held['filename'].'"',
         ]);
     }
 

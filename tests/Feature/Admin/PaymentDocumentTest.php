@@ -317,14 +317,26 @@ test('the What for dropdown is built once and shared by the document and its lin
     expect(guardOffenders('/__new_type__/', ['resources/js/components/paymentdocuments/WhatForPicker.vue']))->toBe([]);
 });
 
-test('Preview PDF draws the form and saves nothing', function () {
-    $this->actingAs(paymentDocAdmin())
-        ->postJson('/admin/payment-documents/preview', stewardPayload())
+test('Preview PDF draws the form under its proper file name and saves nothing', function () {
+    $this->actingAs(paymentDocAdmin());
+
+    $url = $this->postJson('/admin/payment-documents/preview', stewardPayload())
         ->assertOk()
-        ->assertHeader('Content-Type', 'application/pdf');
+        ->json('url');
+
+    $this->get($url)
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf')
+        ->assertHeader('Content-Disposition', 'inline; filename="PAY-2026-001_Laura.pdf"');
 
     expect(PaymentDocument::count())->toBe(0)
         ->and(DB::table('payment_document_lines')->count())->toBe(0);
+});
+
+test('a preview link that has run out, or was never made, is not found', function () {
+    $this->actingAs(paymentDocAdmin())
+        ->get('/admin/payment-documents/preview/not-a-real-token')
+        ->assertNotFound();
 });
 
 test('previewing changes to a saved document leaves it as it was', function () {
