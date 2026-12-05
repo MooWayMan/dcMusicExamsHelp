@@ -6,6 +6,7 @@ import { PoundSterling } from 'lucide-vue-next'
 import { usePageAnimation } from '@/composables/usePageAnimation'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import MyTableConstructor from '@/components/reusables/MyTableConstructor.vue'
+import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
 import MyPhotoSection from '@/components/reusables/MyPhotoSection.vue'
 import TabCrossRef from '@/components/examfees/TabCrossRef.vue'
 import { currentSchedule, lowestFee } from '@/data/examFees'
@@ -24,7 +25,7 @@ const fromTheory = lowestFee(current.theory)
 
 /* ── Exam dates ──
    Grouped by VENUE (Paul, 28 Oct 2026: make the two venues clear), then one
-   table per session month inside it (Paul, 5 Dec 2026: six rows in one table
+   card per venue holding one table per session month (Paul, 5 Dec 2026: six rows in one table
    was too much to read), one row per exam day, because each venue and exam type is its own Trinity session
    with its own closing date. The days live in data/examDates.ts as real dates:
    past days drop off by themselves and the weekday is worked out. Kept to four
@@ -74,22 +75,29 @@ const bookingWindowData = [
           <div class="mt-1 text-sm md:text-base">
             <MyTextConstructor bodyVariant="inherit" textColor="text-white/60">{{ venue.area }}</MyTextConstructor>
           </div>
-          <div v-for="session in venue.sessions" :key="session.label" class="mt-6">
-            <div class="text-base font-semibold md:text-lg">
-              <MyTextConstructor bodyVariant="inherit" textColor="text-white">{{ session.label }}</MyTextConstructor>
-            </div>
-            <MyTableConstructor
-              :data="session.days"
-              :columns="dateColumns"
-              rowKey="day"
-              :sortable="false"
-              :striped="true"
-              :bordered="true"
-              size="medium"
-            />
+          <div class="mt-4">
+            <MyCardConstructor padding="large">
+              <div class="flex flex-col gap-8">
+                <div v-for="session in venue.sessions" :key="session.label" class="flex flex-col gap-3">
+                  <div class="text-base font-semibold md:text-lg">
+                    <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text">{{ session.label }}</MyTextConstructor>
+                  </div>
+                  <MyTableConstructor
+                    :data="session.days"
+                    :columns="dateColumns"
+                    rowKey="day"
+                    :sortable="false"
+                    :striped="true"
+                    :bordered="true"
+                    :bare="true"
+                    size="medium"
+                  />
+                </div>
+              </div>
+            </MyCardConstructor>
           </div>
         </div>
-        <div class="text-sm md:text-base">
+        <div class="mt-6 text-sm md:text-base">
           <MyTextConstructor bodyVariant="inherit" textColor="text-white/80">
             Book by is our recommended date, about a week before Trinity's own booking closes. Trinity can close sooner if the session fills.
           </MyTextConstructor>
