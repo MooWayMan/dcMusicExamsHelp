@@ -60,3 +60,27 @@ test('the wall poster card sits under the banner and reads its files from the sh
         ->and($card)->toContain('props.schedule.poster.preview')
         ->and($card)->not->toContain('wall-poster-');
 });
+
+test('the face-to-face exam days load, show their weekday and come off once past', function () {
+    $process = new Process(
+        ['node', '--import', './tests/js/register-alias.mjs', '--test', 'tests/js/examDates.test.ts'],
+        base_path(),
+    );
+    $process->setTimeout(120);
+    $process->run();
+
+    expect($process->isSuccessful())->toBeTrue($process->getOutput().$process->getErrorOutput());
+});
+
+test('no exam day is typed out anywhere but the shared dates', function () {
+    expect(guardOffenders("/day:\s*'(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d/", []))->toBe([]);
+});
+
+test('the dates tab and the page heading read the shared dates', function () {
+    $sources = guardSources();
+
+    expect($sources['resources/js/components/examfees/ExamDatesTab.vue'])->toContain('upcomingVenues(today)')
+        ->and($sources['resources/js/components/examfees/ExamDatesTab.vue'])->toContain('examDatesYears(today)')
+        ->and($sources['resources/js/pages/ExamFees.vue'])->toContain('examDatesYears(today)')
+        ->and($sources['resources/js/pages/ExamFees.vue'])->not->toMatch('/sessions for 20\d\d/');
+});

@@ -24,6 +24,7 @@ import FeePosterDownload from '@/components/examfees/FeePosterDownload.vue'
 import faqPage from '@/data/faqs/examFees'
 import { faqAccordionItems } from '@/lib/faqs'
 import { currentSchedule, schedulesOnShow, scheduleForYear, posterOnShow, formatDay } from '@/data/examFees'
+import { examDatesYears } from '@/data/examDates'
 
 const { animClass } = usePageAnimation()
 const { showBookingModal } = useBookingModal()
@@ -42,6 +43,7 @@ const feeYear = ref(current.year)
 const fees = computed(() => scheduleForYear(feeYear.value, today))
 const nextYear = feeYears.find((s) => s.year > current.year)
 const posterYear = posterOnShow(today)
+const datesYears = examDatesYears(today)
 
 /* ── "2027 fees are out" banner: opens the fees tab on the new year and
    scrolls to the tables. Gone by itself once that year has started. ── */
@@ -63,7 +65,7 @@ const pageTitle = computed(() =>
 const pageSubtitle = computed(() =>
   activeTab.value === 'fees'
     ? `Official Trinity College London fees for ${fees.value.year}. The fees are set by Trinity and are exactly the same whether you use centre 120 or book directly — no extra cost.`
-    : 'Face-to-face exam sessions for 2026 in Liverpool and Wirral, plus booking window dates. Digital exams can be booked and submitted at any time.'
+    : `Face-to-face exam sessions${datesYears ? ` for ${datesYears}` : ''} in Liverpool and Wirral, plus booking window dates. Digital exams can be booked and submitted at any time.`
 )
 
 /* ── URL hash support: /exam-fees#dates switches tab ── */

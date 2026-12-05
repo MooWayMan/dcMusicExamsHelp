@@ -153,7 +153,22 @@ export function formatDay(iso: string): string {
   return `${d} ${MONTHS[m - 1]} ${y}`
 }
 
-function isoDay(today: Date): string {
+// "Thu 4 Mar 2027": short enough for a four-column table on a phone.
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+export function formatShortDay(iso: string, withYear = true): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  const weekday = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]
+  const day = `${weekday} ${d} ${MONTHS[m - 1].slice(0, 3)}`
+  return withYear ? `${day} ${y}` : day
+}
+
+export function addDaysIso(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
+}
+
+export function isoDay(today: Date): string {
   const m = String(today.getMonth() + 1).padStart(2, '0')
   const d = String(today.getDate()).padStart(2, '0')
   return `${today.getFullYear()}-${m}-${d}`
