@@ -96,6 +96,17 @@ class PaymentDocumentController extends Controller
         return redirect()->route('admin.payment-documents.index')->with('success', 'Deleted.');
     }
 
+    /** Preview PDF: the form as it stands, drawn but never saved. */
+    public function preview(Request $request): Response
+    {
+        $document = $this->documents->unsaved($this->validated($request, null, preview: true));
+
+        return response($this->pdf->render($document), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="Preview_'.$this->pdf->filename($document).'"',
+        ]);
+    }
+
     public function pdf(PaymentDocument $paymentDocument): Response
     {
         return response($this->pdf->render($paymentDocument), 200, [
@@ -129,11 +140,16 @@ class PaymentDocumentController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function validated(Request $request, ?PaymentDocument $document): array
+    private function validated(Request $request, ?PaymentDocument $document, bool $preview = false): array
     {
+        $number = ['required', 'string', 'max:32'];
+        if (! $preview) {
+            $number[] = Rule::unique('payment_documents', 'number')->ignore($document?->id);
+        }
+
         return $request->validate([
             'kind' => [$document ? 'nullable' : 'required', Rule::in(array_keys(PaymentDocuments::KINDS))],
-            'number' => ['required', 'string', 'max:32', Rule::unique('payment_documents', 'number')->ignore($document?->id)],
+            'number' => $number,
             'issued_on' => ['required', 'date'],
             'title' => ['nullable', 'string', 'max:255'],
             'to_name' => ['required', 'string', 'max:255'],

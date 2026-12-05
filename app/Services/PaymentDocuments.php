@@ -77,43 +77,73 @@ class PaymentDocuments
     public function save(array $data, ?PaymentDocument $document = null): PaymentDocument
     {
         return DB::transaction(function () use ($data, $document) {
-            $document ??= new PaymentDocument(['kind' => $data['kind']]);
-
-            $isReceipt = $document->kind === PaymentDocument::KIND_RECEIPT;
-
-            $document->fill([
-                'number' => $data['number'],
-                'issued_on' => $data['issued_on'],
-                'title' => $data['title'] ?? null,
-                'to_name' => $data['to_name'],
-                'to_detail' => $data['to_detail'] ?? null,
-                'order_id' => $data['order_id'] ?? null,
-                'method' => $data['method'] ?? null,
-                'paid_on' => $data['paid_on'] ?? null,
-                'amount_received' => $isReceipt ? ($data['amount_received'] ?? null) : null,
-                'reference' => $data['reference'] ?? null,
-                'notes' => $data['notes'] ?? null,
-            ])->save();
+            $document = $this->filled($data, $document);
+            $document->save();
 
             $document->lines()->delete();
-            foreach (array_values($data['lines'] ?? []) as $position => $line) {
-                $document->lines()->create([
-                    'position' => $position,
-                    'description' => $line['description'],
-                    'line_date' => $line['line_date'] ?? null,
-                    'start_time' => $line['start_time'] ?? null,
-                    'end_time' => $line['end_time'] ?? null,
-                    'detail' => $line['detail'] ?? null,
-                    'quantity' => $line['quantity'],
-                    'unit_price' => $line['unit_price'],
-                ]);
+            foreach ($this->lineAttributes($data) as $attributes) {
+                $document->lines()->create($attributes);
             }
 
             return $document->load('lines');
         });
     }
 
-    /** The next free number for a kind and year, e.g. PAY-2026-003. */
+    /**
+     * The document exactly as the form describes it, built the same way save()
+     * builds it but never written: no row, no number used. For Preview PDF.
+     */
+    public function unsaved(array $data): PaymentDocument
+    {
+        $document = $this->filled($data, null);
+        $document->setRelation('lines', collect($this->lineAttributes($data))
+            ->map(fn (array $attributes) => new PaymentDocumentLine($attributes)));
+        $document->setRelation('order', $document->order_id ? Order::find($document->order_id) : null);
+
+        return $document;
+    }
+
+    private function filled(array $data, ?PaymentDocument $document): PaymentDocument
+    {
+        $document ??= new PaymentDocument(['kind' => $data['kind']]);
+
+        $isReceipt = $document->kind === PaymentDocument::KIND_RECEIPT;
+
+        return $document->fill([
+            'number' => $data['number'],
+            'issued_on' => $data['issued_on'],
+            'title' => $data['title'] ?? null,
+            'to_name' => $data['to_name'],
+            'to_detail' => $data['to_detail'] ?? null,
+            'order_id' => $data['order_id'] ?? null,
+            'method' => $data['method'] ?? null,
+            'paid_on' => $data['paid_on'] ?? null,
+            'amount_received' => $isReceipt ? ($data['amount_received'] ?? null) : null,
+            'reference' => $data['reference'] ?? null,
+            'notes' => $data['notes'] ?? null,
+        ]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function lineAttributes(array $data): array
+    {
+        $lines = [];
+        foreach (array_values($data['lines'] ?? []) as $position => $line) {
+            $lines[] = [
+                'position' => $position,
+                'description' => $line['description'],
+                'line_date' => $line['line_date'] ?? null,
+                'start_time' => $line['start_time'] ?? null,
+                'end_time' => $line['end_time'] ?? null,
+                'detail' => $line['detail'] ?? null,
+                'quantity' => $line['quantity'],
+                'unit_price' => $line['unit_price'],
+            ];
+        }
+
+        return $lines;
+    }
+
     public function nextNumber(string $kind, CarbonInterface $date): string
     {
         $stem = self::PREFIX[$kind].'-'.$date->format('Y').'-';

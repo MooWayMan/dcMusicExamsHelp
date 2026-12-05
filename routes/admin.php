@@ -145,6 +145,7 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::get('payment-documents', [PaymentDocumentController::class, 'index'])->name('payment-documents.index');
         Route::get('payment-documents/create', [PaymentDocumentController::class, 'create'])->name('payment-documents.create');
         Route::post('payment-documents', [PaymentDocumentController::class, 'store'])->name('payment-documents.store');
+        Route::post('payment-documents/preview', [PaymentDocumentController::class, 'preview'])->name('payment-documents.preview');
         Route::get('payment-documents/order-lines/{order}', [PaymentDocumentController::class, 'orderLines'])->name('payment-documents.order-lines');
         Route::get('payment-documents/{paymentDocument}/edit', [PaymentDocumentController::class, 'edit'])->name('payment-documents.edit');
         Route::put('payment-documents/{paymentDocument}', [PaymentDocumentController::class, 'update'])->name('payment-documents.update');

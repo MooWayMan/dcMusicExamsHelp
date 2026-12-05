@@ -316,3 +316,53 @@ test('What for offers the defaults, then every type already used on a document o
 test('the What for dropdown is built once and shared by the document and its lines', function () {
     expect(guardOffenders('/__new_type__/', ['resources/js/components/paymentdocuments/WhatForPicker.vue']))->toBe([]);
 });
+
+test('Preview PDF draws the form and saves nothing', function () {
+    $this->actingAs(paymentDocAdmin())
+        ->postJson('/admin/payment-documents/preview', stewardPayload())
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+
+    expect(PaymentDocument::count())->toBe(0)
+        ->and(DB::table('payment_document_lines')->count())->toBe(0);
+});
+
+test('previewing changes to a saved document leaves it as it was', function () {
+    $doc = app(PaymentDocuments::class)->save(stewardPayload());
+
+    $this->actingAs(paymentDocAdmin())
+        ->postJson('/admin/payment-documents/preview', stewardPayload(['to_name' => 'Someone else', 'lines' => [
+            ['description' => 'Exam steward', 'line_date' => '2026-12-05', 'detail' => '', 'quantity' => '8', 'unit_price' => '12.71'],
+        ]]))
+        ->assertOk();
+
+    $doc->refresh()->load('lines');
+    expect($doc->to_name)->toBe('Laura')
+        ->and($doc->lines)->toHaveCount(1)
+        ->and($doc->lines->first()->description)->toBe('Steward exams LM')
+        ->and(PaymentDocument::count())->toBe(1);
+});
+
+test('a preview is refused with the boxes to fix when the form is incomplete', function () {
+    $this->actingAs(paymentDocAdmin())
+        ->postJson('/admin/payment-documents/preview', stewardPayload(['to_name' => '', 'lines' => []]))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['to_name', 'lines']);
+});
+
+test('the preview is built exactly as save builds the document', function () {
+    $service = app(PaymentDocuments::class);
+    $preview = $service->unsaved(stewardPayload());
+    $saved = $service->save(stewardPayload());
+
+    expect($preview->exists)->toBeFalse()
+        ->and($service->totals($preview))->toBe($service->totals($saved))
+        ->and($preview->only(['number', 'to_name', 'to_detail', 'method', 'reference', 'notes']))
+        ->toBe($saved->only(['number', 'to_name', 'to_detail', 'method', 'reference', 'notes']))
+        ->and($preview->lines->map->only(['description', 'detail'])->all())
+        ->toBe($saved->lines->map->only(['description', 'detail'])->all());
+});
+
+test('a PDF that has to be built first is opened in a new tab in one place', function () {
+    expect(guardOffenders("/window\.open\(\s*''/", ['resources/js/lib/pdfTab.ts']))->toBe([]);
+});

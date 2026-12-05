@@ -1,5 +1,6 @@
 <!-- resources/js/pages/admin/Labels/Index.vue -->
 <script setup lang="ts">
+import { openPdfInNewTab } from '@/lib/pdfTab'
 import { ref, computed } from 'vue'
 import { Tags, FileText, UploadCloud, Plus, Trash2, AlertTriangle, Loader2, X, Printer, Table, Save, FolderOpen, ArrowDownAZ, Layers, Copy } from 'lucide-vue-next'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
@@ -305,29 +306,13 @@ async function buildPdfBlob(): Promise<Blob | null> {
     return res.blob()
 }
 
+// The real PDF inline in a new tab — a true-to-print preview.
 async function previewPdf() {
-    // Open the tab NOW, inside the click gesture, so popup blockers allow it;
-    // we point it at the PDF once it's built.
-    const win = window.open('', '_blank')
     previewing.value = true
     error.value = null
     try {
-        const blob = await buildPdfBlob()
-        if (!blob) {
-            win?.close()
-            return
-        }
-        // The real PDF inline in a new tab — a true-to-print preview.
-        const url = URL.createObjectURL(blob)
-        if (win) {
-            win.location.href = url
-        } else {
-            // Popup blocked — fall back to a normal download.
-            window.location.href = url
-        }
-        setTimeout(() => URL.revokeObjectURL(url), 60000)
+        await openPdfInNewTab(buildPdfBlob)
     } catch (err: unknown) {
-        win?.close()
         error.value = err instanceof Error ? err.message : 'Something went wrong building the preview.'
     } finally {
         previewing.value = false

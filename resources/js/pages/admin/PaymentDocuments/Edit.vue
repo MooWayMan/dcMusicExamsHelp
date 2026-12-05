@@ -13,6 +13,8 @@ import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
 import WhatForPicker from '@/components/paymentdocuments/WhatForPicker.vue'
 import { TIME_OPTIONS, hoursBetween } from '@/lib/workTimes'
 import { minimumWageOn, type WageRate } from '@/lib/minimumWage'
+import { openPdfInNewTab } from '@/lib/pdfTab'
+import { xsrfToken } from '@/lib/utils'
 
 interface Line {
     description: string
@@ -182,31 +184,52 @@ async function fillFromOrder() {
 // saved). After a save, what is on screen becomes the new "unchanged".
 const canSave = computed(() => !form.processing && (!props.document || form.isDirty))
 
-// The PDF always shows what is SAVED, so "View PDF" saves any changes first.
-// The tab is opened straight away, while the click still counts as the
-// person's own (a tab opened after the save would be blocked as a pop-up),
-// and pointed at the PDF once the save has gone through.
-function save(viewPdf = false) {
-    if (viewPdf && props.document && !form.isDirty) {
-        window.open(`/admin/payment-documents/${props.document.id}/pdf`, '_blank')
-        return
-    }
-
-    const tab = viewPdf ? window.open('', '_blank') : null
+function save() {
     const options = {
         preserveScroll: true,
-        onSuccess: (page: { props: Record<string, unknown> }) => {
-            form.defaults()
-            const saved = page.props.document as DocumentPayload | null
-            if (tab && saved) tab.location.href = `/admin/payment-documents/${saved.id}/pdf`
-        },
-        onError: () => tab?.close(),
+        onSuccess: () => form.defaults(),
     }
 
     if (props.document) {
         form.put(`/admin/payment-documents/${props.document.id}`, options)
     } else {
         form.post('/admin/payment-documents', options)
+    }
+}
+
+// Preview PDF draws the form exactly as it stands and saves NOTHING: no number
+// is used and a saved document is left as it was (Paul, 5 Dec 2026: "i only
+// want to preview first to check"). Open PDF at the top is the saved copy.
+const previewing = ref(false)
+const previewError = ref('')
+
+async function buildPreview(): Promise<Blob | null> {
+    const res = await fetch('/admin/payment-documents/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': xsrfToken() },
+        body: JSON.stringify(form.data()),
+    })
+
+    if (res.status === 422) {
+        const body = (await res.json()) as { errors?: Record<string, string[]> }
+        form.setError(Object.fromEntries(Object.entries(body.errors ?? {}).map(([key, messages]) => [key, messages[0]])) as never)
+        return null
+    }
+    if (!res.ok) throw new Error(`Could not make the preview (${res.status}).`)
+
+    return res.blob()
+}
+
+async function previewPdf() {
+    previewing.value = true
+    previewError.value = ''
+    form.clearErrors()
+    try {
+        await openPdfInNewTab(buildPreview)
+    } catch (err: unknown) {
+        previewError.value = err instanceof Error ? err.message : 'Could not make the preview.'
+    } finally {
+        previewing.value = false
     }
 }
 
@@ -362,7 +385,7 @@ function destroy() {
 
             <MyCardConstructor title="Totals" padding="large">
                 <MyTextConstructor v-if="!document" variant="muted">
-                    <template #myPara>Totals are worked out when you save.</template>
+                    <template #myPara>Totals are worked out when you save. Preview PDF shows them without saving.</template>
                 </MyTextConstructor>
                 <div v-else class="flex flex-col gap-2">
                     <MyTextConstructor variant="muted">
@@ -379,13 +402,19 @@ function destroy() {
 
             <div class="flex flex-wrap items-center gap-3">
                 <MyButtonConstructor type="submit" variant="primary" :icon="Save" :disabled="!canSave">Save</MyButtonConstructor>
-                <MyButtonConstructor type="button" variant="outline" :icon="FileText" :disabled="form.processing" @click="save(true)">View PDF</MyButtonConstructor>
+                <MyButtonConstructor type="button" variant="outline" :icon="FileText" :disabled="form.processing || previewing" @click="previewPdf">Preview PDF</MyButtonConstructor>
                 <MyButtonConstructor v-if="document" type="button" variant="outline" :icon="Trash2" :disabled="confirmingDelete" @click="confirmingDelete = true">Delete</MyButtonConstructor>
                 <div v-if="form.processing" class="text-sm">
                     <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" spacing="none">Saving…</MyTextConstructor>
                 </div>
+                <div v-else-if="previewing" class="text-sm">
+                    <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" spacing="none">Making the preview…</MyTextConstructor>
+                </div>
+                <div v-else-if="previewError" class="text-sm">
+                    <MyTextConstructor bodyVariant="inherit" textColor="text-brand-danger" spacing="none">{{ previewError }}</MyTextConstructor>
+                </div>
                 <div v-else-if="form.hasErrors" class="text-sm">
-                    <MyTextConstructor bodyVariant="inherit" textColor="text-brand-danger" spacing="none">Not saved: check the boxes marked in red.</MyTextConstructor>
+                    <MyTextConstructor bodyVariant="inherit" textColor="text-brand-danger" spacing="none">Check the boxes marked in red.</MyTextConstructor>
                 </div>
                 <div v-else-if="form.isDirty && document" class="text-sm">
                     <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" spacing="none">Unsaved changes</MyTextConstructor>
