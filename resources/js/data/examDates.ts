@@ -11,7 +11,7 @@
 // (Paul's own date, 5 Dec 2026) is a week before that. If Trinity's public
 // centre map ever shows a different closing date, set closes on that day.
 
-import { addDaysIso, formatShortDay, isoDay } from '@/data/examFees'
+import { addDaysIso, formatDay, formatShortDay, isoDay } from '@/data/examFees'
 
 export interface ExamDay {
   exam: string
@@ -32,10 +32,15 @@ export interface ExamDayRow {
   closes: string
 }
 
+export interface ExamSessionRows {
+  label: string
+  days: ExamDayRow[]
+}
+
 export interface ExamVenueRows {
   name: string
   area: string
-  days: ExamDayRow[]
+  sessions: ExamSessionRows[]
 }
 
 const CLASSICAL = 'Classical & Jazz'
@@ -72,6 +77,21 @@ function yearOf(iso: string): number {
   return Number(iso.slice(0, 4))
 }
 
+// A session is the days a venue runs in one month: "March 2027".
+function sessionLabel(iso: string): string {
+  return formatDay(`${iso.slice(0, 7)}-01`).replace(/^1 /, '')
+}
+
+function toRow(day: ExamDay): ExamDayRow {
+  const closes = day.closes ?? addDaysIso(day.date, -TRINITY_CLOSES_DAYS_BEFORE)
+  return {
+    exam: day.exam,
+    day: formatShortDay(day.date, false),
+    bookBy: formatShortDay(addDaysIso(closes, -BOOK_BY_DAYS_BEFORE_CLOSING), false),
+    closes: formatShortDay(closes, false),
+  }
+}
+
 export function upcomingVenues(today: Date, venues: ExamVenue[] = EXAM_VENUES): ExamVenueRows[] {
   const from = isoDay(today)
 
@@ -79,20 +99,18 @@ export function upcomingVenues(today: Date, venues: ExamVenue[] = EXAM_VENUES): 
     .map((venue) => ({
       name: venue.name,
       area: venue.area,
-      days: venue.days
+      sessions: venue.days
         .filter((d) => d.date >= from)
         .sort((a, b) => a.date.localeCompare(b.date))
-        .map((d) => {
-          const closes = d.closes ?? addDaysIso(d.date, -TRINITY_CLOSES_DAYS_BEFORE)
-          return {
-            exam: d.exam,
-            day: formatShortDay(d.date),
-            bookBy: formatShortDay(addDaysIso(closes, -BOOK_BY_DAYS_BEFORE_CLOSING), false),
-            closes: formatShortDay(closes, false),
-          }
-        })
+        .reduce<ExamSessionRows[]>((sessions, d) => {
+          const label = sessionLabel(d.date)
+          const last = sessions[sessions.length - 1]
+          if (last?.label === label) last.days.push(toRow(d))
+          else sessions.push({ label, days: [toRow(d)] })
+          return sessions
+        }, []),
     }))
-    .filter((venue) => venue.days.length > 0)
+    .filter((venue) => venue.sessions.length > 0)
 }
 
 export function examDatesYears(today: Date, venues: ExamVenue[] = EXAM_VENUES): string {

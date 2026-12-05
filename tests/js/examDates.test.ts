@@ -29,34 +29,48 @@ test('Classical & Jazz is on a Thursday or Friday and Rock & Pop on a Saturday',
   }
 })
 
+const days = (venues: ReturnType<typeof upcomingVenues>) => venues.map((v) => v.sessions.flatMap((x) => x.days).length)
+
 test('a day comes off the page the day after it', () => {
   const sample: ExamVenue[] = [
     { name: 'A', area: 'x', days: [{ exam: 'Classical & Jazz', date: '2027-03-04' }, { exam: 'Classical & Jazz', date: '2027-07-08' }] },
     { name: 'B', area: 'y', days: [{ exam: 'Classical & Jazz', date: '2027-03-05' }] },
   ]
 
-  assert.deepEqual(upcomingVenues(at('2027-03-04'), sample).map((v) => v.days.length), [2, 1])
+  assert.deepEqual(days(upcomingVenues(at('2027-03-04'), sample)), [2, 1])
   assert.deepEqual(upcomingVenues(at('2027-03-05'), sample).map((v) => v.name), ['A', 'B'])
   assert.deepEqual(upcomingVenues(at('2027-03-06'), sample).map((v) => v.name), ['A'])
   assert.deepEqual(upcomingVenues(at('2027-07-09'), sample), [])
 })
 
+test('each venue is split into its sessions, one per month, in date order', () => {
+  const [liverpool, wirral] = upcomingVenues(at('2026-12-05'))
+
+  assert.deepEqual(liverpool.sessions.map((x) => x.label), ['March 2027', 'July 2027', 'December 2027'])
+  assert.deepEqual(liverpool.sessions.map((x) => x.days.map((d) => d.exam)), [
+    ['Classical & Jazz', 'Rock & Pop'],
+    ['Classical & Jazz', 'Rock & Pop'],
+    ['Classical & Jazz', 'Rock & Pop'],
+  ])
+  assert.deepEqual(wirral.sessions.map((x) => x.label), ['March 2027', 'July 2027', 'December 2027'])
+  assert.deepEqual(wirral.sessions.map((x) => x.days.length), [1, 1, 1])
+})
+
 test('Trinity closes four weeks before the exam and Book By is a week before that', () => {
   const [liverpool, wirral] = upcomingVenues(at('2026-12-05'))
-  const march = liverpool.days.slice(0, 2)
 
-  assert.deepEqual(march, [
-    { exam: 'Classical & Jazz', day: 'Thu 4 Mar 2027', bookBy: 'Thu 28 Jan', closes: 'Thu 4 Feb' },
-    { exam: 'Rock & Pop', day: 'Sat 6 Mar 2027', bookBy: 'Sat 30 Jan', closes: 'Sat 6 Feb' },
+  assert.deepEqual(liverpool.sessions[0].days, [
+    { exam: 'Classical & Jazz', day: 'Thu 4 Mar', bookBy: 'Thu 28 Jan', closes: 'Thu 4 Feb' },
+    { exam: 'Rock & Pop', day: 'Sat 6 Mar', bookBy: 'Sat 30 Jan', closes: 'Sat 6 Feb' },
   ])
-  assert.deepEqual(wirral.days[0], { exam: 'Classical & Jazz', day: 'Fri 5 Mar 2027', bookBy: 'Fri 29 Jan', closes: 'Fri 5 Feb' })
+  assert.deepEqual(wirral.sessions[0].days[0], { exam: 'Classical & Jazz', day: 'Fri 5 Mar', bookBy: 'Fri 29 Jan', closes: 'Fri 5 Feb' })
 })
 
 test('a closing date Trinity has published wins, and Book By follows it', () => {
   const sample: ExamVenue[] = [
     { name: 'A', area: 'x', days: [{ exam: 'Rock & Pop', date: '2027-03-06', closes: '2027-02-01' }] },
   ]
-  const [row] = upcomingVenues(at('2027-01-01'), sample)[0].days
+  const [row] = upcomingVenues(at('2027-01-01'), sample)[0].sessions[0].days
 
   assert.equal(row.closes, 'Mon 1 Feb')
   assert.equal(row.bookBy, 'Mon 25 Jan')
@@ -73,9 +87,5 @@ test('the heading names the years still to come', () => {
 })
 
 test('every 2027 session is on the page today', () => {
-  const venues = upcomingVenues(at('2026-12-05'))
-
-  assert.equal(venues.length, 2)
-  assert.equal(venues[0].days.length, 6)
-  assert.equal(venues[1].days.length, 3)
+  assert.deepEqual(days(upcomingVenues(at('2026-12-05'))), [6, 3])
 })

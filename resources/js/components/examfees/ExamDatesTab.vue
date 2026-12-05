@@ -23,8 +23,9 @@ const fromFaceToFace = lowestFee(current.faceToFace)
 const fromTheory = lowestFee(current.theory)
 
 /* ── Exam dates ──
-   One table per VENUE (Paul, 28 Oct 2026: make the two venues clear), one row
-   per exam day, because each venue and exam type is its own Trinity session
+   Grouped by VENUE (Paul, 28 Oct 2026: make the two venues clear), then one
+   table per session month inside it (Paul, 5 Dec 2026: six rows in one table
+   was too much to read), one row per exam day, because each venue and exam type is its own Trinity session
    with its own closing date. The days live in data/examDates.ts as real dates:
    past days drop off by themselves and the weekday is worked out. Kept to four
    short columns so the table fits a phone without stacking into cards. */
@@ -66,22 +67,27 @@ const bookingWindowData = [
         <div v-if="examVenues.length === 0" class="text-sm md:text-base">
           <MyTextConstructor bodyVariant="inherit" textColor="text-white/80">The next exam dates will be published here soon.</MyTextConstructor>
         </div>
-        <div v-for="venue in examVenues" :key="venue.name" class="mt-6">
+        <div v-for="(venue, v) in examVenues" :key="venue.name" :class="v === 0 ? 'mt-6' : 'mt-12'">
           <MyTextConstructor variant="button-lg" spacing="none" textColor="text-white">
             <template #myTitle>{{ venue.name }}</template>
           </MyTextConstructor>
           <div class="mt-1 text-sm md:text-base">
             <MyTextConstructor bodyVariant="inherit" textColor="text-white/60">{{ venue.area }}</MyTextConstructor>
           </div>
-          <MyTableConstructor
-            :data="venue.days"
-            :columns="dateColumns"
-            rowKey="day"
-            :sortable="false"
-            :striped="true"
-            :bordered="true"
-            size="medium"
-          />
+          <div v-for="session in venue.sessions" :key="session.label" class="mt-6">
+            <div class="text-base font-semibold md:text-lg">
+              <MyTextConstructor bodyVariant="inherit" textColor="text-white">{{ session.label }}</MyTextConstructor>
+            </div>
+            <MyTableConstructor
+              :data="session.days"
+              :columns="dateColumns"
+              rowKey="day"
+              :sortable="false"
+              :striped="true"
+              :bordered="true"
+              size="medium"
+            />
+          </div>
         </div>
         <div class="text-sm md:text-base">
           <MyTextConstructor bodyVariant="inherit" textColor="text-white/80">
