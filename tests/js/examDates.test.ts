@@ -89,3 +89,12 @@ test('the heading names the years still to come', () => {
 test('every 2027 session is on the page today', () => {
   assert.deepEqual(days(upcomingVenues(at('2026-12-05'))), [6, 3])
 })
+
+test('Learn Music says up front about its steps and stairs, and Wirral needs no note', () => {
+  const [liverpool, wirral] = upcomingVenues(at('2026-12-05'))
+
+  assert.match(liverpool.access ?? '', /steps at the entrance/)
+  assert.match(liverpool.access ?? '', /second floor/)
+  assert.match(liverpool.access ?? '', /musicexams@musicexams\.help/)
+  assert.equal(wirral.access, undefined)
+})

@@ -22,6 +22,10 @@ export interface ExamDay {
 export interface ExamVenue {
   name: string
   area: string
+  // Getting in and up to the exam room, shown under the venue's name.
+  // Paul, 9 Dec 2026: Learn Music has caused problems in the past, so its
+  // steps and stairs are said up front; Wirral needs no note.
+  access?: string
   days: ExamDay[]
 }
 
@@ -40,6 +44,7 @@ export interface ExamSessionRows {
 export interface ExamVenueRows {
   name: string
   area: string
+  access?: string
   sessions: ExamSessionRows[]
 }
 
@@ -50,6 +55,8 @@ export const EXAM_VENUES: ExamVenue[] = [
   {
     name: 'Liverpool — Learn Music',
     area: 'Stoneycroft, L13',
+    access:
+      'There are a few steps at the entrance, and the exam room is on the second floor, reached by stairs. If you or your carer cannot manage steps or stairs, please email musicexams@musicexams.help as soon as you have booked. We can arrange a ground-floor exam at a suitable time and help with getting into the building.',
     days: [
       { exam: CLASSICAL, date: '2027-03-04' },
       { exam: ROCK_POP, date: '2027-03-06' },
@@ -99,6 +106,7 @@ export function upcomingVenues(today: Date, venues: ExamVenue[] = EXAM_VENUES): 
     .map((venue) => ({
       name: venue.name,
       area: venue.area,
+      access: venue.access,
       sessions: venue.days
         .filter((d) => d.date >= from)
         .sort((a, b) => a.date.localeCompare(b.date))

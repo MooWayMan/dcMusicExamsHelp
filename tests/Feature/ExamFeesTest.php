@@ -81,6 +81,7 @@ test('the dates tab and the page heading read the shared dates', function () {
 
     expect($sources['resources/js/components/examfees/ExamDatesTab.vue'])->toContain('upcomingVenues(today)')
         ->and($sources['resources/js/components/examfees/ExamDatesTab.vue'])->toContain('examDatesYears(today)')
+        ->and($sources['resources/js/components/examfees/ExamDatesTab.vue'])->toContain('{{ venue.access }}')
         ->and($sources['resources/js/pages/ExamFees.vue'])->toContain('examDatesYears(today)')
         ->and($sources['resources/js/pages/ExamFees.vue'])->not->toMatch('/sessions for 20\d\d/');
 });

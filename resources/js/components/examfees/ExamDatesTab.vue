@@ -78,6 +78,14 @@ const bookingWindowData = [
           <div class="mt-4">
             <MyCardConstructor padding="large">
               <div class="flex flex-col gap-8">
+                <div v-if="venue.access" class="flex flex-col gap-2 rounded-xl border border-brand-border bg-brand-surface p-4">
+                  <div class="text-base font-semibold md:text-lg">
+                    <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text">Getting to the exam room</MyTextConstructor>
+                  </div>
+                  <div class="text-sm md:text-base">
+                    <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft">{{ venue.access }}</MyTextConstructor>
+                  </div>
+                </div>
                 <div v-for="session in venue.sessions" :key="session.label" class="flex flex-col gap-3">
                   <div class="text-base font-semibold md:text-lg">
                     <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text">{{ session.label }}</MyTextConstructor>
