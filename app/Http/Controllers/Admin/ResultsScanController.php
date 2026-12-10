@@ -5,11 +5,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\ReadResultsScanPage;
 use App\Models\ExamEntry;
 use App\Models\ImportRun;
 use App\Models\Instrument;
 use App\Models\Order;
 use App\Services\ResultsScanParser;
+use App\Services\ResultsScanReadings;
 use App\Services\ResultsScanTranscriber;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -44,28 +46,41 @@ class ResultsScanController extends Controller
     }
 
     /**
-     * Turn an uploaded handwritten Trinity report PDF into candidate records via
-     * the Anthropic vision pass, so Paul can upload the scan directly instead of
-     * transcribing it by hand first. Returns the same raw records the JSON upload
-     * produces; the page then runs them through preview() exactly as before.
-     * Writes nothing.
+     * Start reading one page of a handwritten Trinity report PDF. Answers at
+     * once with a ticket; the reading runs after this reply has gone
+     * (ReadResultsScanPage), because waiting for it ran past Laravel Cloud's
+     * time limit (504). The page collects the result from reading().
+     * Writes nothing to exam entries.
      */
-    public function transcribe(Request $request, ResultsScanTranscriber $transcriber): JsonResponse
+    public function transcribe(Request $request, ResultsScanTranscriber $transcriber, ResultsScanReadings $readings): JsonResponse
     {
         $request->validate([
             'file' => ['required', 'file', 'mimes:pdf', 'max:'.(ResultsScanTranscriber::MAX_BYTES / 1024)],
         ]);
 
-        try {
-            $candidates = $transcriber->transcribe($request->file('file'));
-        } catch (\RuntimeException $e) {
-            return response()->json(['error' => $e->getMessage()], 422);
+        if (! $transcriber->enabled()) {
+            return response()->json(['error' => ResultsScanTranscriber::NOT_CONFIGURED], 422);
         }
 
-        return response()->json([
-            'candidates' => $candidates,
-            'count' => count($candidates),
-        ]);
+        $token = $readings->start();
+        ReadResultsScanPage::dispatchAfterResponse($token, (string) file_get_contents($request->file('file')->getRealPath()));
+
+        return response()->json(['token' => $token], 202);
+    }
+
+    /**
+     * Where a page being read has got to: reading, done (with the candidate
+     * records, the same shape the JSON upload gives) or failed (with why).
+     */
+    public function reading(string $token, ResultsScanReadings $readings): JsonResponse
+    {
+        $reading = $readings->find($token);
+
+        if ($reading === null) {
+            return response()->json(['error' => 'This reading has run out. Drop the PDF again.'], 404);
+        }
+
+        return response()->json($reading);
     }
 
     /**

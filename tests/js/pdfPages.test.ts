@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PDFDocument } from 'pdf-lib'
-import { splitPdfPages, readPageByPage, failedPagesMessage, pageErrorMessage } from '@/lib/pdfPages'
+import { splitPdfPages, readPageByPage, waitForReading, failedPagesMessage, pageErrorMessage, type ReadingStatus } from '@/lib/pdfPages'
 
 async function pdfWithPages(count: number): Promise<Uint8Array> {
     const doc = await PDFDocument.create()
@@ -79,4 +79,32 @@ test('a timeout says so plainly; anything else keeps the server reason', () => {
     assert.equal(pageErrorMessage(504), 'It took too long to read.')
     assert.equal(pageErrorMessage(422, 'The transcription came back empty.'), 'The transcription came back empty.')
     assert.equal(pageErrorMessage(500), 'The server answered 500.')
+})
+
+test('the ticket is asked about until the page has been read', async () => {
+    const answers: ReadingStatus<string>[] = [
+        { status: 'reading' },
+        { status: 'reading' },
+        { status: 'done', candidates: ['Holly May Barry'] },
+    ]
+    let asked = 0
+
+    const rows = await waitForReading(async () => answers[asked++], { everyMs: 1 })
+
+    assert.equal(asked, 3)
+    assert.deepEqual(rows, ['Holly May Barry'])
+})
+
+test('a failed reading brings back its reason', async () => {
+    await assert.rejects(
+        waitForReading(async () => ({ status: 'failed', error: 'It took too long to read.' }), { everyMs: 1 }),
+        { message: 'It took too long to read.' },
+    )
+})
+
+test('a reading that never finishes gives up with a message', async () => {
+    await assert.rejects(
+        waitForReading(async () => ({ status: 'reading' }), { everyMs: 1, giveUpMs: 20 }),
+        { message: 'It took too long to read.' },
+    )
 })

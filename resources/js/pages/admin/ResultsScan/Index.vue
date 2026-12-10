@@ -4,7 +4,7 @@ import { ref, computed } from 'vue'
 import { ClipboardCheck, UploadCloud, AlertTriangle, CheckCircle2, Loader2, X, FileJson, Info, Save } from 'lucide-vue-next'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
-import { splitPdfPages, readPageByPage, failedPagesMessage, pageErrorMessage, type PageFailure } from '@/lib/pdfPages'
+import { splitPdfPages, readPageByPage, waitForReading, failedPagesMessage, pageErrorMessage, type PageFailure, type ReadingStatus } from '@/lib/pdfPages'
 
 // transcribeEnabled = the server has an Anthropic API key, so PDFs can be read
 // directly. When false the page stays JSON-only (staging/local without a key).
@@ -131,10 +131,11 @@ function addJson(file: File) {
     reader.readAsText(file)
 }
 
-// A report PDF is split into single pages here in the browser and each page
-// is sent to the server on its own, so no one request runs past Laravel
-// Cloud's time limit (a whole batch in one request ended in a 504). The
-// records then flow through the same check as a JSON upload.
+// A report PDF is split into single pages here in the browser. Each page is
+// uploaded on its own; the server answers with a ticket at once and reads the
+// page afterwards, and this page asks about the ticket until it's ready, so no
+// request is held open long enough to hit Laravel Cloud's time limit (504).
+// The records then flow through the same check as a JSON upload.
 async function readOnePage(page: Uint8Array, pageNumber: number): Promise<unknown[]> {
     const fd = new FormData()
     fd.append('file', new Blob([new Uint8Array(page)], { type: 'application/pdf' }), `page-${pageNumber}.pdf`)
@@ -144,8 +145,14 @@ async function readOnePage(page: Uint8Array, pageNumber: number): Promise<unknow
         body: fd,
     })
     const data = await res.json().catch(() => ({}))
-    if (!res.ok) throw new Error(pageErrorMessage(res.status, data.error || data.message))
-    return Array.isArray(data.candidates) ? data.candidates : []
+    if (!res.ok || !data.token) throw new Error(pageErrorMessage(res.status, data.error || data.message))
+
+    return waitForReading(async (): Promise<ReadingStatus<unknown>> => {
+        const r = await fetch(`/admin/results-scan/transcribe/${data.token}`, { headers: { Accept: 'application/json' } })
+        const reading = await r.json().catch(() => ({}))
+        if (!r.ok) return { status: 'failed', error: pageErrorMessage(r.status, reading.error) }
+        return reading
+    })
 }
 
 async function readPages(pageNumbers?: number[]): Promise<unknown[]> {

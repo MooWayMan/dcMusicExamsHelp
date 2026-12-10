@@ -164,6 +164,7 @@ Route::middleware(['auth', 'verified', 'admin'])
         // the matching exam entries.
         Route::get('results-scan', [ResultsScanController::class, 'index'])->name('results-scan.index');
         Route::post('results-scan/transcribe', [ResultsScanController::class, 'transcribe'])->name('results-scan.transcribe');
+        Route::get('results-scan/transcribe/{token}', [ResultsScanController::class, 'reading'])->whereUuid('token')->name('results-scan.reading');
         Route::post('results-scan/preview', [ResultsScanController::class, 'preview'])->name('results-scan.preview');
         Route::post('results-scan/commit', [ResultsScanController::class, 'commit'])->name('results-scan.commit');
 

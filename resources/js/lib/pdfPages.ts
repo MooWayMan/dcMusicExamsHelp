@@ -1,9 +1,11 @@
 // resources/js/lib/pdfPages.ts
 
 // Reading a scanned report PDF a page at a time. Every Trinity Examination
-// Report is one page per candidate, and the server reads one page well inside
-// Laravel Cloud's time limit, where a whole batch in one request was cut off
-// with a 504. No queue worker is needed for this, on purpose: the worker was
+// Report is one page per candidate. Each page is uploaded on its own, the
+// server answers at once with a ticket and reads the page after that reply has
+// gone, and the page asks about the ticket until the answer is ready. Holding
+// a request open for the reading ran past Laravel Cloud's time limit (504),
+// even for one page. No queue worker is needed, on purpose: the worker was
 // removed in October 2026 because it kept the database awake all month.
 // The ONE place a PDF is split in the browser: a guard test fails if pdf-lib
 // is imported anywhere else (tests/Feature/Admin/ResultsScanPagesTest.php).
@@ -68,6 +70,29 @@ export function failedPagesMessage(failed: PageFailure[]): string | null {
     const reasons = [...new Set(failed.map((f) => f.message))].join(' ')
 
     return `${which} ${verb} not read. ${reasons}`
+}
+
+export type ReadingStatus<T> =
+    | { status: 'reading' }
+    | { status: 'done'; candidates: T[] }
+    | { status: 'failed'; error: string }
+
+// Asks about a ticket every few seconds until the page has been read. Gives
+// up after a few minutes so a reading that never finishes still ends with a
+// message instead of a spinner.
+export async function waitForReading<T>(
+    ask: () => Promise<ReadingStatus<T>>,
+    { everyMs = 3000, giveUpMs = 5 * 60 * 1000 }: { everyMs?: number; giveUpMs?: number } = {},
+): Promise<T[]> {
+    const started = Date.now()
+
+    for (;;) {
+        await new Promise((resolve) => setTimeout(resolve, everyMs))
+        const reading = await ask()
+        if (reading.status === 'done') return reading.candidates
+        if (reading.status === 'failed') throw new Error(reading.error)
+        if (Date.now() - started >= giveUpMs) throw new Error('It took too long to read.')
+    }
 }
 
 export function pageErrorMessage(status: number, serverMessage?: string): string {
