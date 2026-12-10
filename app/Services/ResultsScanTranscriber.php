@@ -92,13 +92,38 @@ class ResultsScanTranscriber
             throw new RuntimeException("The transcription service returned an error ({$detail}).");
         }
 
-        foreach ((array) $response->json('content') as $block) {
-            if (($block['type'] ?? null) === 'tool_use' && ($block['name'] ?? null) === self::TOOL) {
-                return $this->checkShape($block['input']['reports'] ?? null);
+        try {
+            foreach ((array) $response->json('content') as $block) {
+                if (($block['type'] ?? null) === 'tool_use' && ($block['name'] ?? null) === self::TOOL) {
+                    return $this->checkShape($block['input']['reports'] ?? null);
+                }
             }
+
+            return $this->decode(trim((string) $response->json('content.0.text')));
+        } catch (RuntimeException $e) {
+            throw new RuntimeException($e->getMessage().' '.$this->whyItStopped($response->json('stop_reason'), $response->json('usage.output_tokens')));
+        }
+    }
+
+    /**
+     * Why the reader stopped, said on screen, so a page that keeps failing can
+     * be diagnosed from the page itself rather than guessed at. Pages 1 and 3
+     * of the 3 Dec Learn Music scan failed three different ways on 10 Dec
+     * 2026 (timeout, garbled, empty); this tells us which.
+     */
+    private function whyItStopped(mixed $stopReason, mixed $outputTokens): string
+    {
+        $written = is_numeric($outputTokens) ? (int) $outputTokens : null;
+
+        if ($stopReason === 'max_tokens') {
+            return "(The reader ran on past its limit of {$written} tokens and was cut off.)";
         }
 
-        return $this->decode(trim((string) $response->json('content.0.text')));
+        $reason = is_string($stopReason) && $stopReason !== '' ? $stopReason : 'unknown';
+
+        return $written === null
+            ? "(Reader stopped: {$reason}.)"
+            : "(Reader stopped: {$reason}, after {$written} tokens.)";
     }
 
     /** @return array<string, mixed> */

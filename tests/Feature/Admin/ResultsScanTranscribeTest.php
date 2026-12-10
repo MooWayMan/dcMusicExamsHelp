@@ -184,6 +184,22 @@ test('a garbled model reply ends as a failed reading with a reason, not a crash'
         ->assertJsonStructure(['error']);
 });
 
+test('a reading cut off at its length limit says so on screen', function () {
+    Http::fake([
+        'api.anthropic.com/*' => Http::response([
+            'content' => [['type' => 'tool_use', 'id' => 'toolu_1', 'name' => 'record_reports', 'input' => []]],
+            'stop_reason' => 'max_tokens',
+            'usage' => ['output_tokens' => 8000],
+        ], 200),
+    ]);
+
+    $error = readScanPage($this, $this->admin, UploadedFile::fake()->create('report.pdf', 100, 'application/pdf'))
+        ->assertJsonPath('status', 'failed')
+        ->json('error');
+
+    expect($error)->toContain('ran on past its limit of 8000 tokens');
+});
+
 test('a reading the API never answers says it took too long', function () {
     Http::fake(['api.anthropic.com/*' => Http::failedConnection('Operation timed out')]);
 
