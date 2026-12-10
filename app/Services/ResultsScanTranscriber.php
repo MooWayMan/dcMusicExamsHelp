@@ -18,6 +18,10 @@ use RuntimeException;
  * ResultsScanParser still runs the arithmetic checks and Paul still reviews and
  * commits from the editable grid. Nothing here writes to the database.
  *
+ * The Results Scan page sends ONE PAGE per request (resources/js/lib/pdfPages.ts
+ * splits the scan in the browser). A whole batch in one request ran past
+ * Laravel Cloud's time limit and came back as a 504 (10 Dec 2026).
+ *
  * The key lives in config/services.php ('anthropic.key'). Blank key => disabled
  * (staging/local/test run blank), so this never fires by accident off-prod.
  */

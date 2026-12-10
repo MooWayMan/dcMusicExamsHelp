@@ -3,6 +3,8 @@
 import { ref, computed } from 'vue'
 import { ClipboardCheck, UploadCloud, AlertTriangle, CheckCircle2, Loader2, X, FileJson, Info, Save } from 'lucide-vue-next'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
+import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
+import { splitPdfPages, readPageByPage, failedPagesMessage, pageErrorMessage, type PageFailure } from '@/lib/pdfPages'
 
 // transcribeEnabled = the server has an Anthropic API key, so PDFs can be read
 // directly. When false the page stays JSON-only (staging/local without a key).
@@ -45,6 +47,9 @@ const importing = ref(false)
 const dragOver = ref(false)
 const jsonInput = ref<HTMLInputElement | null>(null)
 const result = ref<{ updated: number; created: number; skipped: number; warnings: string[] } | null>(null)
+const pdfPages = ref<Uint8Array[]>([])
+const failedPages = ref<PageFailure[]>([])
+const progress = ref<string | null>(null)
 
 const csrf = () =>
     document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? ''
@@ -126,8 +131,35 @@ function addJson(file: File) {
     reader.readAsText(file)
 }
 
-// Send a report PDF to the server, which calls the Anthropic vision pass and
-// returns candidate records; those then flow through the same check as JSON.
+// A report PDF is split into single pages here in the browser and each page
+// is sent to the server on its own, so no one request runs past Laravel
+// Cloud's time limit (a whole batch in one request ended in a 504). The
+// records then flow through the same check as a JSON upload.
+async function readOnePage(page: Uint8Array, pageNumber: number): Promise<unknown[]> {
+    const fd = new FormData()
+    fd.append('file', new Blob([new Uint8Array(page)], { type: 'application/pdf' }), `page-${pageNumber}.pdf`)
+    const res = await fetch('/admin/results-scan/transcribe', {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf() },
+        body: fd,
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(pageErrorMessage(res.status, data.error || data.message))
+    return Array.isArray(data.candidates) ? data.candidates : []
+}
+
+async function readPages(pageNumbers?: number[]): Promise<unknown[]> {
+    const { rows, failed } = await readPageByPage(
+        pdfPages.value,
+        readOnePage,
+        (n, total) => { progress.value = `Reading page ${n} of ${total}…` },
+        pageNumbers,
+    )
+    failedPages.value = failed
+    progress.value = null
+    return rows
+}
+
 async function uploadPdf(file: File) {
     if (!props.transcribeEnabled) {
         error.value = 'Reading PDFs directly isn’t set up yet — upload the transcription JSON, or add the API key.'
@@ -136,29 +168,43 @@ async function uploadPdf(file: File) {
     busy.value = true
     error.value = null
     result.value = null
+    failedPages.value = []
     try {
-        const fd = new FormData()
-        fd.append('file', file)
-        const res = await fetch('/admin/results-scan/transcribe', {
-            method: 'POST',
-            headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf() },
-            body: fd,
-        })
-        const data = await res.json().catch(() => ({}))
-        if (!res.ok) {
-            error.value = data.error || data.message || `Couldn’t read that PDF (${res.status}).`
-            return
-        }
-        const rows = data.candidates
-        if (!Array.isArray(rows) || rows.length === 0) {
-            error.value = 'No candidates were found in that PDF.'
+        pdfPages.value = await splitPdfPages(await file.arrayBuffer())
+    } catch {
+        busy.value = false
+        error.value = 'That PDF couldn’t be opened. Check it is the scanned report saved as a PDF.'
+        return
+    }
+    try {
+        const rows = await readPages()
+        if (rows.length === 0) {
+            error.value = failedPagesMessage(failedPages.value) ?? 'No candidates were found in that PDF.'
             return
         }
         await checkOnServer(rows)
+        error.value = error.value ?? failedPagesMessage(failedPages.value)
     } catch (err: unknown) {
         error.value = err instanceof Error ? err.message : 'Something went wrong reading the PDF.'
     } finally {
         busy.value = false
+        progress.value = null
+    }
+}
+
+// Reads only the pages that failed last time and adds them to the grid,
+// leaving any edits already made to the other candidates alone.
+async function retryFailedPages() {
+    if (failedPages.value.length === 0) return
+    busy.value = true
+    error.value = null
+    try {
+        const rows = await readPages(failedPages.value.map((f) => f.page))
+        if (rows.length > 0) await checkOnServer(rows, true)
+        error.value = error.value ?? failedPagesMessage(failedPages.value)
+    } finally {
+        busy.value = false
+        progress.value = null
     }
 }
 
@@ -176,7 +222,7 @@ function onDrop(e: DragEvent) {
 
 // Send the raw records to the server, which runs the checks, maps the
 // instrument and reports each candidate's match status.
-async function checkOnServer(rows: unknown[]) {
+async function checkOnServer(rows: unknown[], append = false) {
     busy.value = true
     error.value = null
     result.value = null
@@ -191,7 +237,7 @@ async function checkOnServer(rows: unknown[]) {
             error.value = data.error || data.message || `Could not read that file (${res.status}).`
             return
         }
-        candidates.value = (data.candidates as Candidate[]).map((c) => ({
+        const checked = (data.candidates as Candidate[]).map((c) => ({
             candidate_name: c.candidate_name,
             candidate_id: c.candidate_id,
             order_number: c.order_number,
@@ -207,6 +253,7 @@ async function checkOnServer(rows: unknown[]) {
             tol_total: c.tol_total,
             match: c.match,
         }))
+        candidates.value = append ? [...candidates.value, ...checked] : checked
     } catch (err: unknown) {
         error.value = err instanceof Error ? err.message : 'Something went wrong reading the file.'
     } finally {
@@ -232,6 +279,8 @@ function removeCandidate(i: number) {
 
 function clearAll() {
     candidates.value = []
+    pdfPages.value = []
+    failedPages.value = []
     error.value = null
     result.value = null
 }
@@ -329,7 +378,11 @@ async function importResults() {
             >
                 <UploadCloud v-if="!busy" class="mb-2 h-8 w-8 text-brand-accent" />
                 <Loader2 v-else class="mb-2 h-8 w-8 animate-spin text-brand-accent" />
-                <p v-if="busy" class="text-sm font-medium text-brand-text">Reading the report…</p>
+                <div v-if="busy" class="text-sm font-medium">
+                    <MyTextConstructor bodyVariant="inherit" spacing="none" alignment="center">
+                        <template #myPara>{{ progress ?? 'Reading the report…' }}</template>
+                    </MyTextConstructor>
+                </div>
                 <p v-else class="text-sm font-medium text-brand-text">
                     {{ transcribeEnabled ? 'Drop a Trinity report PDF (or transcription JSON) here, or click to browse' : 'Drop the transcription JSON here, or click to browse' }}
                 </p>
@@ -351,7 +404,17 @@ async function importResults() {
                     </h2>
                     <p class="text-sm text-brand-text-soft">Fix any flagged marks, then import. Totals recompute as you type.</p>
                 </div>
-                <MyButtonConstructor size="small" variant="ghost" @click="clearAll">Start over</MyButtonConstructor>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div v-if="busy && progress" class="text-sm text-brand-text-soft">
+                        <MyTextConstructor bodyVariant="inherit" spacing="none">
+                            <template #myPara>{{ progress }}</template>
+                        </MyTextConstructor>
+                    </div>
+                    <MyButtonConstructor v-if="failedPages.length && pdfPages.length" size="small" variant="ghost" :disabled="busy" @click="retryFailedPages">
+                        Read the missing pages again
+                    </MyButtonConstructor>
+                    <MyButtonConstructor size="small" variant="ghost" @click="clearAll">Start over</MyButtonConstructor>
+                </div>
             </div>
 
             <div v-if="flaggedCount" class="mb-4 flex items-start gap-2 rounded-lg border border-brand-accent/40 bg-brand-accent/10 px-4 py-3 text-sm text-brand-accent">
