@@ -184,6 +184,41 @@ test('a garbled model reply ends as a failed reading with a reason, not a crash'
         ->assertJsonStructure(['error']);
 });
 
+test('reports sent as JSON text, or as one report on its own, are still read', function (callable $input) {
+    Http::fake([
+        'api.anthropic.com/*' => Http::response([
+            'content' => [['type' => 'tool_use', 'id' => 'toolu_1', 'name' => 'record_reports', 'input' => $input(sampleScanRecords())]],
+            'stop_reason' => 'tool_use',
+        ], 200),
+    ]);
+
+    readScanPage($this, $this->admin, UploadedFile::fake()->create('report.pdf', 100, 'application/pdf'))
+        ->assertJsonPath('status', 'done')
+        ->assertJsonPath('candidates.0.candidate_name', 'Dylan Freeman');
+})->with([
+    'list as JSON text' => [fn (array $r) => ['reports' => json_encode($r)]],
+    'one report, not in a list' => [fn (array $r) => ['reports' => $r[0]]],
+    'the report itself' => [fn (array $r) => $r[0]],
+    'the list itself' => [fn (array $r) => $r],
+]);
+
+test('an answer that still cannot be read names what it held', function () {
+    Http::fake([
+        'api.anthropic.com/*' => Http::response([
+            'content' => [['type' => 'tool_use', 'id' => 'toolu_1', 'name' => 'record_reports', 'input' => ['candidates' => 'nope']]],
+            'stop_reason' => 'tool_use',
+            'usage' => ['output_tokens' => 600],
+        ], 200),
+    ]);
+
+    $error = readScanPage($this, $this->admin, UploadedFile::fake()->create('report.pdf', 100, 'application/pdf'))
+        ->assertJsonPath('status', 'failed')
+        ->json('error');
+
+    expect($error)->toContain('Answer had: candidates')
+        ->and($error)->toContain('Reader stopped: tool_use, after 600 tokens');
+});
+
 test('a reading cut off at its length limit says so on screen', function () {
     Http::fake([
         'api.anthropic.com/*' => Http::response([

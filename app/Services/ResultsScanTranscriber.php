@@ -95,7 +95,12 @@ class ResultsScanTranscriber
         try {
             foreach ((array) $response->json('content') as $block) {
                 if (($block['type'] ?? null) === 'tool_use' && ($block['name'] ?? null) === self::TOOL) {
-                    return $this->checkShape($block['input']['reports'] ?? null);
+                    $input = $block['input'] ?? null;
+                    try {
+                        return $this->checkShape($this->reportsFrom($input));
+                    } catch (RuntimeException $e) {
+                        throw new RuntimeException($e->getMessage().' '.$this->describe($input));
+                    }
                 }
             }
 
@@ -103,6 +108,51 @@ class ResultsScanTranscriber
         } catch (RuntimeException $e) {
             throw new RuntimeException($e->getMessage().' '.$this->whyItStopped($response->json('stop_reason'), $response->json('usage.output_tokens')));
         }
+    }
+
+    /**
+     * The list of reports out of the tool's answer. The reader does not always
+     * send it in the declared shape: on 10 Dec 2026 every page came back with
+     * the work done (~600 tokens) but nothing where `reports` was expected.
+     * Accepted: the list itself, the list sent as JSON text, or one report on
+     * its own. Anything else falls through to checkShape's message.
+     */
+    private function reportsFrom(mixed $input): mixed
+    {
+        if (is_string($input)) {
+            $input = json_decode($input, true) ?? $input;
+        }
+        if (is_array($input) && array_is_list($input)) {
+            return $input;
+        }
+
+        $reports = is_array($input) ? ($input['reports'] ?? null) : null;
+
+        if (is_string($reports)) {
+            $reports = json_decode($reports, true) ?? $reports;
+        }
+        if (is_array($reports) && $reports !== [] && ! array_is_list($reports)) {
+            $reports = [$reports];
+        }
+        if ($reports === null && is_array($input) && isset($input['candidate_name'])) {
+            $reports = [$input];
+        }
+
+        return $reports;
+    }
+
+    /** What the tool's answer looked like, for the on-screen message. */
+    private function describe(mixed $input): string
+    {
+        if (! is_array($input)) {
+            return '(Answer was '.get_debug_type($input).'.)';
+        }
+
+        $keys = array_slice(array_keys($input), 0, 6);
+        $reports = $input['reports'] ?? null;
+
+        return '(Answer had: '.($keys === [] ? 'nothing' : implode(', ', $keys))
+            .($reports !== null ? '; reports was '.get_debug_type($reports) : '').'.)';
     }
 
     /**
