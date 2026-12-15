@@ -91,7 +91,7 @@ test('no order is offered when the Candidate ID is on more than one order', func
     ])->assertJsonPath('candidates.0.match.suggested_order', null);
 });
 
-test('an exam date a year away from the order is flagged and never imported', function () {
+test('an exam date read a year out is replaced by the session date, and said so', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $order = Order::factory()->faceToFace()->create(['trinity_order_number' => 'ORD-Y', 'requested_start_date' => '2026-12-03']);
     $entry = ExamEntry::create(['order_id' => $order->id, 'candidate_number' => '1823317', 'candidate_name' => 'Chloe Roberts', 'score' => null]);
@@ -101,11 +101,35 @@ test('an exam date a year away from the order is flagged and never imported', fu
         ->assertJsonPath('candidates.0.match.date_mismatch', true)
         ->assertJsonPath('candidates.0.match.order_date', '2026-12-03');
 
-    $this->actingAs($admin)->postJson('/admin/results-scan/commit', ['candidates' => [$candidate]])
-        ->assertJsonPath('updated', 0)
-        ->assertJsonPath('skipped', 1);
+    $res = $this->actingAs($admin)->postJson('/admin/results-scan/commit', ['candidates' => [$candidate]])
+        ->assertJsonPath('updated', 1);
 
-    expect($entry->fresh()->score)->toBeNull();
+    expect($entry->fresh()->exam_date->toDateString())->toBe('2026-12-03')
+        ->and(implode(' ', $res->json('warnings')))->toContain("session's date 2026-12-03 was used");
+});
+
+test('a day and month read the wrong way round is replaced by the session date', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $order = Order::factory()->faceToFace()->create(['trinity_order_number' => 'ORD-M', 'requested_start_date' => '2026-12-05']);
+    $entry = ExamEntry::create(['order_id' => $order->id, 'candidate_number' => '1823317', 'candidate_name' => 'Chloe Roberts', 'score' => null]);
+
+    $this->actingAs($admin)->postJson('/admin/results-scan/commit', [
+        'candidates' => [scanCandidate('ORD-M', ['exam_date' => '2026-05-12'])],
+    ])->assertJsonPath('updated', 1);
+
+    expect($entry->fresh()->exam_date->toDateString())->toBe('2026-12-05');
+});
+
+test('a later day of the same session keeps the date on the form', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $order = Order::factory()->faceToFace()->create(['trinity_order_number' => 'ORD-D', 'requested_start_date' => '2027-03-01']);
+    $entry = ExamEntry::create(['order_id' => $order->id, 'candidate_number' => '1823317', 'candidate_name' => 'Chloe Roberts', 'score' => null]);
+
+    $this->actingAs($admin)->postJson('/admin/results-scan/commit', [
+        'candidates' => [scanCandidate('ORD-D', ['exam_date' => '2027-03-04'])],
+    ])->assertJsonPath('updated', 1);
+
+    expect($entry->fresh()->exam_date->toDateString())->toBe('2027-03-04');
 });
 
 test('an exam date in the same week as the order is not flagged', function () {

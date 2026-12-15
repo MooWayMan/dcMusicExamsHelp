@@ -103,7 +103,7 @@ function liveFlags(c: Candidate): string[] {
 }
 
 function passes(c: Candidate): boolean {
-    return liveFlags(c).length === 0 && c.examiner_total !== null && !c.match?.date_mismatch
+    return liveFlags(c).length === 0 && c.examiner_total !== null
 }
 
 function totalMatches(c: Candidate): boolean {
@@ -326,9 +326,9 @@ function saveWorkingFile() {
 function matchLabel(c: Candidate): { text: string; tone: 'ok' | 'flag' | 'muted' } {
     if (!c.match) return { text: '', tone: 'muted' }
     if (!c.match.order_found) return { text: 'Order not found', tone: 'flag' }
-    if (c.match.date_mismatch) return { text: `Exam date doesn't match the order (${c.match.order_date}) — check the year`, tone: 'flag' }
     if (!c.match.entry_found) return { text: 'Will create a new entry', tone: 'muted' }
     if (c.match.has_result) return { text: 'Entry already has a result', tone: 'flag' }
+    if (c.match.date_mismatch) return { text: `Date read as ${c.exam_date} — the session date ${c.match.order_date} will be used`, tone: 'flag' }
     return { text: 'Will update the matching entry', tone: 'ok' }
 }
 

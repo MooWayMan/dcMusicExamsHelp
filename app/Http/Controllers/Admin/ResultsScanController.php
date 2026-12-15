@@ -157,20 +157,16 @@ class ResultsScanController extends Controller
                     continue;
                 }
 
-                if ($this->dateDisagrees($c, $order)) {
-                    $warnings[] = "{$c['candidate_name']}: exam date {$c['exam_date']} doesn't match the order's date — check the year. Not imported.";
-                    $skipped++;
-
-                    continue;
-                }
-
                 $instrumentId = $c['instrument']
                     ? Instrument::where('name', $c['instrument'])->value('id')
                     : null;
 
                 $score = $c['verified_total'];
                 $result = $c['band'];
-                $examDate = $c['exam_date'] ? $this->parseDate($c['exam_date']) : null;
+                $examDate = $this->examDateFor($c, $order);
+                if ($this->dateDisagrees($c, $order)) {
+                    $warnings[] = "{$c['candidate_name']}: exam date read as {$c['exam_date']}, so the session's date {$examDate} was used.";
+                }
 
                 // The full report — piece names, per-section marks and the
                 // examiner's transcribed comments — stored for teachers to see
@@ -308,10 +304,11 @@ class ResultsScanController extends Controller
     }
 
     /**
-     * Whether the exam date read off the form is more than a month away from
-     * the order's requested start. Ruby Taylor, 15 Dec 2026: Darren wrote
-     * 3/12/26 and it was read as 2025, which files the result a year early.
-     * No order date or no exam date = nothing to compare, so no flag.
+     * Whether the exam date read off the form falls outside the session the
+     * order is for. A face-to-face session runs within one week, so anything
+     * more than 7 days from the order's requested start is a misread: Ruby
+     * Taylor (3/12/26 read as 2025) and Gabriel Doyle (5 Dec read as 12 May),
+     * 15 Dec 2026. No order date or no exam date = nothing to compare.
      *
      * @param  array<string, mixed>  $c
      */
@@ -324,7 +321,27 @@ class ResultsScanController extends Controller
             return false;
         }
 
-        return abs(Carbon::parse($examDate)->diffInDays($orderDate)) > 31;
+        return abs(Carbon::parse($examDate)->diffInDays($orderDate)) > 7;
+    }
+
+    /**
+     * The date to store: the one on the form when it falls inside the
+     * session (a session can run Monday to Friday, so the day matters), else
+     * the session's own date, which the order already knows. Never a date
+     * from another year or month because one digit was misread.
+     *
+     * @param  array<string, mixed>  $c
+     */
+    private function examDateFor(array $c, Order $order): ?string
+    {
+        $read = $c['exam_date'] ? $this->parseDate($c['exam_date']) : null;
+        $session = $order->requested_start_date?->toDateString();
+
+        if ($read === null || $this->dateDisagrees($c, $order)) {
+            return $session ?? $read;
+        }
+
+        return $read;
     }
 
     /** The one order holding this Candidate ID, or null when none or several do. */
