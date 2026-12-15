@@ -6,6 +6,7 @@ namespace App\Services;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -97,9 +98,9 @@ class ResultsScanTranscriber
                 if (($block['type'] ?? null) === 'tool_use' && ($block['name'] ?? null) === self::TOOL) {
                     $input = $block['input'] ?? null;
                     try {
-                        return $this->checkShape($this->reportsFrom($input));
+                        return $this->checkShape($this->reportsIn($input));
                     } catch (RuntimeException $e) {
-                        throw new RuntimeException($e->getMessage().' '.$this->describe($input));
+                        throw new RuntimeException($e->getMessage().' '.$this->describe($input).' '.$this->excerpt($input));
                     }
                 }
             }
@@ -111,34 +112,112 @@ class ResultsScanTranscriber
     }
 
     /**
-     * The list of reports out of the tool's answer. The reader does not always
-     * send it in the declared shape: on 10 Dec 2026 every page came back with
-     * the work done (~600 tokens) but nothing where `reports` was expected.
-     * Accepted: the list itself, the list sent as JSON text, or one report on
-     * its own. Anything else falls through to checkShape's message.
+     * Every report in the tool's answer, wherever the reader put it.
+     *
+     * The reader does not always send the declared shape. On 10 Dec 2026 every
+     * page came back with the work done (~600 tokens) but in a layout the app
+     * did not expect, and four rounds of guessing one layout at a time each
+     * produced blank "Unnamed candidate" cards. So instead of guessing again,
+     * this walks the whole answer: JSON sent as text is opened up, keys are
+     * read in any case ("candidateName", "Candidate Name"), and anything that
+     * carries a candidate name or a list of marks is a report, at any depth.
+     * Something with neither is not a report and is never turned into an
+     * empty candidate.
+     *
+     * @return array<int, array<string, mixed>>
      */
-    private function reportsFrom(mixed $input): mixed
+    private function reportsIn(mixed $node, int $depth = 0): array
     {
-        if (is_string($input)) {
-            $input = json_decode($input, true) ?? $input;
-        }
-        if (is_array($input) && array_is_list($input)) {
-            return $input;
+        if ($depth > 6) {
+            return [];
         }
 
-        $reports = is_array($input) ? ($input['reports'] ?? null) : null;
-
-        if (is_string($reports)) {
-            $reports = json_decode($reports, true) ?? $reports;
-        }
-        if (is_array($reports) && $reports !== [] && ! array_is_list($reports)) {
-            $reports = [$reports];
-        }
-        if ($reports === null && is_array($input) && isset($input['candidate_name'])) {
-            $reports = [$input];
+        $node = self::opened($node);
+        if (! is_array($node)) {
+            return [];
         }
 
-        return $reports;
+        if (! array_is_list($node)) {
+            $report = self::snakeKeys($node);
+            if (self::looksLikeReport($report)) {
+                $report['sections'] = self::sectionsOf($report['sections'] ?? []);
+
+                return [$report];
+            }
+        }
+
+        $found = [];
+        foreach ($node as $child) {
+            array_push($found, ...$this->reportsIn($child, $depth + 1));
+        }
+
+        return $found;
+    }
+
+    /** JSON sent as text, opened; anything else as it came. */
+    private static function opened(mixed $value): mixed
+    {
+        if (is_string($value)) {
+            $trimmed = trim($value);
+            if (str_starts_with($trimmed, '{') || str_starts_with($trimmed, '[')) {
+                $decoded = json_decode($trimmed, true);
+
+                return $decoded ?? $value;
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private static function snakeKeys(array $row): array
+    {
+        $out = [];
+        foreach ($row as $key => $value) {
+            $out[is_string($key) ? Str::snake(str_replace(['-', ' '], '_', trim($key))) : $key] = $value;
+        }
+
+        return $out;
+    }
+
+    /** @param  array<string, mixed>  $row */
+    private static function looksLikeReport(array $row): bool
+    {
+        $name = $row['candidate_name'] ?? null;
+        $sections = self::opened($row['sections'] ?? null);
+
+        return (is_string($name) && trim($name) !== '')
+            || (is_array($sections) && $sections !== []);
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private static function sectionsOf(mixed $sections): array
+    {
+        $sections = self::opened($sections);
+        if (! is_array($sections)) {
+            return [];
+        }
+
+        $rows = [];
+        foreach (array_values($sections) as $section) {
+            $section = self::opened($section);
+            if (is_array($section)) {
+                $rows[] = self::snakeKeys($section);
+            }
+        }
+
+        return $rows;
+    }
+
+    /** The start of the tool's answer, word for word, for the on-screen message. */
+    private function excerpt(mixed $input): string
+    {
+        $raw = is_string($input) ? $input : (string) json_encode($input, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        return '(It began: '.Str::limit($raw, 300).')';
     }
 
     /** What the tool's answer looked like, for the on-screen message. */
@@ -245,14 +324,14 @@ class ResultsScanTranscriber
             throw new RuntimeException("Couldn't read the transcription result — please try again or fall back to the JSON upload.");
         }
 
-        return $this->checkShape($rows);
+        return $this->checkShape($this->reportsIn($rows));
     }
 
     /** @return array<int, array<string, mixed>> */
     private function checkShape(mixed $rows): array
     {
         if (! is_array($rows) || $rows === [] || ! array_is_list($rows)) {
-            throw new RuntimeException('The transcription came back empty — check the PDF is a Trinity exam report.');
+            throw new RuntimeException('No report was found in the reader\'s answer — check the page is a Trinity exam report.');
         }
 
         return $rows;

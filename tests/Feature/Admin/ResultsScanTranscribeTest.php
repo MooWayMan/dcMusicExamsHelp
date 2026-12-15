@@ -200,7 +200,54 @@ test('reports sent as JSON text, or as one report on its own, are still read', f
     'one report, not in a list' => [fn (array $r) => ['reports' => $r[0]]],
     'the report itself' => [fn (array $r) => $r[0]],
     'the list itself' => [fn (array $r) => $r],
+    'each report as JSON text inside the list' => [fn (array $r) => ['reports' => array_map(fn ($x) => json_encode($x), $r)]],
+    'each report wrapped one level deeper' => [fn (array $r) => ['reports' => array_map(fn ($x) => ['report' => $x], $r)]],
+    'keys written in camel case' => [fn (array $r) => ['reports' => [[
+        'candidateName' => $r[0]['candidate_name'],
+        'orderNumber' => $r[0]['order_number'],
+        'examinerTotal' => $r[0]['examiner_total'],
+        'sections' => $r[0]['sections'],
+    ]]]],
+    'the marks list sent as JSON text' => [fn (array $r) => ['reports' => [array_merge($r[0], ['sections' => json_encode($r[0]['sections'])])]]],
 ]);
+
+test('a report read in an unexpected layout keeps its marks and order', function () {
+    Http::fake([
+        'api.anthropic.com/*' => Http::response([
+            'content' => [['type' => 'tool_use', 'id' => 'toolu_1', 'name' => 'record_reports', 'input' => [
+                'reports' => [json_encode(['report' => sampleScanRecords()[0]])],
+            ]]],
+            'stop_reason' => 'tool_use',
+        ], 200),
+    ]);
+
+    $reading = readScanPage($this, $this->admin, UploadedFile::fake()->create('report.pdf', 100, 'application/pdf'))
+        ->assertJsonPath('status', 'done')
+        ->assertJsonPath('count', 1);
+
+    expect($reading->json('candidates.0.order_number'))->toBe('1-16044465878')
+        ->and($reading->json('candidates.0.sections'))->toHaveCount(4)
+        ->and($reading->json('candidates.0.sections.0.mark'))->toBe(19);
+});
+
+test('rows with no name and no marks are never turned into candidates', function () {
+    Http::fake([
+        'api.anthropic.com/*' => Http::response([
+            'content' => [['type' => 'tool_use', 'id' => 'toolu_1', 'name' => 'record_reports', 'input' => [
+                'reports' => [['name' => 'Holly May Barry', 'marks' => [19, 20]], []],
+            ]]],
+            'stop_reason' => 'tool_use',
+            'usage' => ['output_tokens' => 600],
+        ], 200),
+    ]);
+
+    $error = readScanPage($this, $this->admin, UploadedFile::fake()->create('report.pdf', 100, 'application/pdf'))
+        ->assertJsonPath('status', 'failed')
+        ->json('error');
+
+    expect($error)->toContain('No report was found')
+        ->and($error)->toContain('It began: {"reports":[{"name":"Holly May Barry"');
+});
 
 test('an answer that still cannot be read names what it held', function () {
     Http::fake([

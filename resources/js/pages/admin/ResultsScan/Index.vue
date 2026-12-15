@@ -74,8 +74,18 @@ function bandOf(c: Candidate): string {
     return t >= 87 ? 'Distinction' : t >= 75 ? 'Merit' : t >= 60 ? 'Pass' : 'Below Pass'
 }
 
-function liveFlags(c: Candidate): string[] {
+// Same words as ResultsScanParser::missingIdentity(): a card with nothing
+// read on it adds up to 0 = 0 and must never say it is ready to import.
+function missingIdentity(c: Candidate): string[] {
     const flags: string[] = []
+    if (!c.candidate_name?.trim()) flags.push('No candidate name was read.')
+    if (!c.order_number?.trim()) flags.push('No order number was read.')
+    if (c.sections.length === 0) flags.push('No marks were read.')
+    return flags
+}
+
+function liveFlags(c: Candidate): string[] {
+    const flags: string[] = missingIdentity(c)
     for (const s of c.sections) {
         if (s.mark === null) flags.push(`Couldn't read the mark for “${s.label}” — type it in.`)
         else if (s.max !== null && s.mark > s.max) flags.push(`“${s.label}” reads ${s.mark} but is out of ${s.max} — likely a misread.`)

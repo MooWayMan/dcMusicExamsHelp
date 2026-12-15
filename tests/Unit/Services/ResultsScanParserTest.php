@@ -112,6 +112,32 @@ test('flags an unreadable (null) mark', function () {
     expect($c['checks_pass'])->toBeFalse();
 });
 
+test('a card with no name, order or marks is never ready to import', function (array $overrides, string $flag) {
+    $c = scanParser()->checkCandidate(goodCandidate($overrides));
+
+    expect($c['flags'])->toContain($flag);
+    expect($c['checks_pass'])->toBeFalse();
+})->with([
+    'no name' => [['candidate_name' => ''], 'No candidate name was read.'],
+    'no order' => [['order_number' => ''], 'No order number was read.'],
+    'no marks' => [['sections' => [], 'examiner_total' => 0], 'No marks were read.'],
+]);
+
+test('a completely blank card is flagged three ways, even though 0 = 0', function () {
+    $c = scanParser()->checkCandidate(['examiner_total' => 0]);
+
+    expect($c['flags'])->toBe(['No candidate name was read.', 'No order number was read.', 'No marks were read.']);
+    expect($c['checks_pass'])->toBeFalse();
+});
+
+test('the Results Scan page says the same missing-details words as the parser', function () {
+    $page = file_get_contents(dirname(__DIR__, 3).'/resources/js/pages/admin/ResultsScan/Index.vue');
+
+    foreach (ResultsScanParser::missingIdentity([]) as $flag) {
+        expect($page)->toContain("'{$flag}'");
+    }
+});
+
 test('uses a third total from Trinity as an extra cross-check', function () {
     $c = scanParser()->checkCandidate(goodCandidate(['tol_total' => 70]));
 

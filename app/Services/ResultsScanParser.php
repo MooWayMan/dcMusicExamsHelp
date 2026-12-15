@@ -63,7 +63,7 @@ class ResultsScanParser
         $subject = trim((string) ($c['subject'] ?? ''));
         $family = self::detectFamily($subject);
 
-        $flags = [];
+        $flags = self::missingIdentity($c);
         $sum = 0;
         $sections = [];
 
@@ -138,6 +138,32 @@ class ResultsScanParser
             'band' => self::band($verified),
             'flags' => $flags,
         ];
+    }
+
+    /**
+     * What a candidate is missing before it can be imported at all. A card with
+     * no name, no order number or no marks reads 0 = 0 and would otherwise say
+     * "Totals agree — ready to import" (seen 10 Dec 2026 on three blank cards).
+     * Index.vue's liveFlags() says the same three things in the same words.
+     *
+     * @param  array<string, mixed>  $c
+     * @return array<int, string>
+     */
+    public static function missingIdentity(array $c): array
+    {
+        $flags = [];
+
+        if (trim((string) ($c['candidate_name'] ?? '')) === '') {
+            $flags[] = 'No candidate name was read.';
+        }
+        if (trim((string) ($c['order_number'] ?? '')) === '') {
+            $flags[] = 'No order number was read.';
+        }
+        if (! is_array($c['sections'] ?? null) || $c['sections'] === []) {
+            $flags[] = 'No marks were read.';
+        }
+
+        return $flags;
     }
 
     /**
