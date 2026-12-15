@@ -115,6 +115,8 @@ class ExamEntryController extends Controller
                 'result' => $entry->result,
                 'score' => $entry->score,
                 'exam_date' => $entry->exam_date?->format('d M Y'),
+                // The same date for the edit window's date box (yyyy-mm-dd).
+                'exam_date_iso' => $entry->exam_date?->format('Y-m-d'),
                 // Teacher: prefer the FK relation (source of truth, set by
                 // TrinityCsvImporter from 30 May 2026). Fall back to the
                 // denormalised teacher_name string for pre-fix rows until
@@ -205,6 +207,7 @@ class ExamEntryController extends Controller
             'show_full_name' => ['boolean'],
             'booking_role' => ['nullable', 'in:teacher,school_admin,parent,self'],
             'teacher_contact_id' => ['nullable', 'integer', 'exists:exam_contacts,id'],
+            'exam_date' => ['nullable', 'date'],
         ]);
 
         // Normalise blank text fields to null so we never store "" (and so the
@@ -230,6 +233,13 @@ class ExamEntryController extends Controller
             if ($contactId !== null) {
                 $changes['teacher_name'] = ExamContact::find($contactId)->name;
             }
+        }
+
+        // Only when the form sent it, so a save from anywhere that doesn't
+        // carry the date never wipes it (Ruby Taylor, 15 Dec 2026: a scan
+        // read 3/12/26 as 2025 and there was no way to correct it here).
+        if ($request->has('exam_date')) {
+            $changes['exam_date'] = $validated['exam_date'] ?? null;
         }
 
         if ($request->has('booking_role')) {

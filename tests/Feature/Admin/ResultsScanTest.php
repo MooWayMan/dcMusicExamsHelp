@@ -66,7 +66,7 @@ test('preview runs the checks and reports match status', function () {
 
 test('an order that is not found is matched by its Candidate ID, offered and never applied', function () {
     $admin = User::factory()->create(['role' => 'admin']);
-    $order = Order::factory()->faceToFace()->create(['trinity_order_number' => '1-18849872908']);
+    $order = Order::factory()->faceToFace()->create(['trinity_order_number' => '1-18849872908', 'requested_start_date' => '2026-07-09']);
     ExamEntry::create(['order_id' => $order->id, 'candidate_number' => '1823317', 'candidate_name' => 'Chloe Roberts', 'score' => null]);
 
     $res = $this->actingAs($admin)->postJson('/admin/results-scan/preview', [
@@ -82,7 +82,7 @@ test('an order that is not found is matched by its Candidate ID, offered and nev
 test('no order is offered when the Candidate ID is on more than one order', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     foreach (['ORD-A', 'ORD-B'] as $number) {
-        $order = Order::factory()->faceToFace()->create(['trinity_order_number' => $number]);
+        $order = Order::factory()->faceToFace()->create(['trinity_order_number' => $number, 'requested_start_date' => '2026-07-09']);
         ExamEntry::create(['order_id' => $order->id, 'candidate_number' => '1823317', 'candidate_name' => 'Chloe Roberts', 'score' => null]);
     }
 
@@ -91,13 +91,39 @@ test('no order is offered when the Candidate ID is on more than one order', func
     ])->assertJsonPath('candidates.0.match.suggested_order', null);
 });
 
+test('an exam date a year away from the order is flagged and never imported', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $order = Order::factory()->faceToFace()->create(['trinity_order_number' => 'ORD-Y', 'requested_start_date' => '2026-12-03']);
+    $entry = ExamEntry::create(['order_id' => $order->id, 'candidate_number' => '1823317', 'candidate_name' => 'Chloe Roberts', 'score' => null]);
+    $candidate = scanCandidate('ORD-Y', ['exam_date' => '2025-12-03']);
+
+    $this->actingAs($admin)->postJson('/admin/results-scan/preview', ['candidates' => [$candidate]])
+        ->assertJsonPath('candidates.0.match.date_mismatch', true)
+        ->assertJsonPath('candidates.0.match.order_date', '2026-12-03');
+
+    $this->actingAs($admin)->postJson('/admin/results-scan/commit', ['candidates' => [$candidate]])
+        ->assertJsonPath('updated', 0)
+        ->assertJsonPath('skipped', 1);
+
+    expect($entry->fresh()->score)->toBeNull();
+});
+
+test('an exam date in the same week as the order is not flagged', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    Order::factory()->faceToFace()->create(['trinity_order_number' => 'ORD-W', 'requested_start_date' => '2026-12-03']);
+
+    $this->actingAs($admin)->postJson('/admin/results-scan/preview', [
+        'candidates' => [scanCandidate('ORD-W', ['exam_date' => '2026-12-04'])],
+    ])->assertJsonPath('candidates.0.match.date_mismatch', false);
+});
+
 // ──────────────────────────────────────────────────────────────────
 // commit — fills, creates, and is non-destructive
 // ──────────────────────────────────────────────────────────────────
 
 test('commit fills the score onto a matching entry with an empty result', function () {
     $admin = User::factory()->create(['role' => 'admin']);
-    $order = Order::factory()->faceToFace()->create(['trinity_order_number' => 'ORD-1']);
+    $order = Order::factory()->faceToFace()->create(['trinity_order_number' => 'ORD-1', 'requested_start_date' => '2026-07-09']);
     $entry = ExamEntry::create([
         'order_id' => $order->id,
         'candidate_number' => '1823317',
@@ -119,7 +145,7 @@ test('commit fills the score onto a matching entry with an empty result', functi
 
 test('commit stores the full report (piece names + comments) on the entry', function () {
     $admin = User::factory()->create(['role' => 'admin']);
-    $order = Order::factory()->faceToFace()->create(['trinity_order_number' => 'ORD-R']);
+    $order = Order::factory()->faceToFace()->create(['trinity_order_number' => 'ORD-R', 'requested_start_date' => '2026-07-09']);
     $entry = ExamEntry::create([
         'order_id' => $order->id,
         'candidate_number' => '1823317',
@@ -145,7 +171,7 @@ test('commit stores the full report (piece names + comments) on the entry', func
 
 test('commit creates a minimal entry when the order exists but the candidate does not', function () {
     $admin = User::factory()->create(['role' => 'admin']);
-    Order::factory()->faceToFace()->create(['trinity_order_number' => 'ORD-2']);
+    Order::factory()->faceToFace()->create(['trinity_order_number' => 'ORD-2', 'requested_start_date' => '2026-07-09']);
 
     $res = $this->actingAs($admin)->postJson('/admin/results-scan/commit', [
         'candidates' => [scanCandidate('ORD-2', ['candidate_name' => 'New Person', 'candidate_id' => '999'])],
@@ -161,7 +187,7 @@ test('commit creates a minimal entry when the order exists but the candidate doe
 
 test('commit never overwrites an entry that already has a result', function () {
     $admin = User::factory()->create(['role' => 'admin']);
-    $order = Order::factory()->faceToFace()->create(['trinity_order_number' => 'ORD-3']);
+    $order = Order::factory()->faceToFace()->create(['trinity_order_number' => 'ORD-3', 'requested_start_date' => '2026-07-09']);
     $entry = ExamEntry::create([
         'order_id' => $order->id,
         'candidate_number' => '1823317',

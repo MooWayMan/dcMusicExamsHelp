@@ -6,6 +6,7 @@ import { Search, ArrowLeft, Award, Star, Trophy, ChevronLeft, ChevronRight, Cloc
 import PageHeader from '@/components/reusables/PageHeader.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
+import MyInputConstructor from '@/components/reusables/MyInputConstructor.vue'
 import { usePageAnimation } from '@/composables/usePageAnimation'
 
 const { animClass } = usePageAnimation()
@@ -22,6 +23,7 @@ interface ExamEntryRow {
     result: string | null
     score: number | null
     exam_date: string | null
+    exam_date_iso: string | null
     teacher_name: string | null
     teacher_contact_id: number | null
     school_name: string | null
@@ -143,6 +145,7 @@ const form = useForm({
     candidate_name: '',
     result: '',
     score: null as number | null,
+    exam_date: '',
     notes: '',
     re_entry_code: '',
     show_full_name: false,
@@ -181,6 +184,7 @@ function openEdit(entry: ExamEntryRow) {
     form.candidate_name = entry.candidate_name ?? ''
     form.result = entry.result ?? ''
     form.score = entry.score
+    form.exam_date = entry.exam_date_iso ?? ''
     // Results normally arrive with Trinity's results import, so the boxes
     // stay folded away unless this entry already has one (4 Dec 2026, Paul:
     // "can we have it as an open here if you need to?").
@@ -544,6 +548,16 @@ function submitEdit() {
                                 class="w-full rounded-lg border border-brand-border bg-brand-surface px-3 py-2 text-brand-text focus:border-brand-accent focus:outline-none focus:ring-1 focus:ring-brand-accent" />
                             <p v-if="form.errors.score" class="mt-1 text-sm text-brand-danger">{{ form.errors.score }}</p>
                         </div>
+                    </div>
+
+                    <div v-if="showResult" class="w-48">
+                        <MyInputConstructor
+                            :model-value="form.exam_date"
+                            type="date"
+                            label="Exam date"
+                            :error="form.errors.exam_date"
+                            @update:model-value="(v) => (form.exam_date = String(v))"
+                        />
                     </div>
 
                     <div>

@@ -23,6 +23,8 @@ interface MatchStatus {
     entry_found: boolean
     has_result: boolean
     suggested_order: string | null
+    date_mismatch: boolean
+    order_date: string | null
 }
 
 interface Candidate {
@@ -101,7 +103,7 @@ function liveFlags(c: Candidate): string[] {
 }
 
 function passes(c: Candidate): boolean {
-    return liveFlags(c).length === 0 && c.examiner_total !== null
+    return liveFlags(c).length === 0 && c.examiner_total !== null && !c.match?.date_mismatch
 }
 
 function totalMatches(c: Candidate): boolean {
@@ -324,6 +326,7 @@ function saveWorkingFile() {
 function matchLabel(c: Candidate): { text: string; tone: 'ok' | 'flag' | 'muted' } {
     if (!c.match) return { text: '', tone: 'muted' }
     if (!c.match.order_found) return { text: 'Order not found', tone: 'flag' }
+    if (c.match.date_mismatch) return { text: `Exam date doesn't match the order (${c.match.order_date}) — check the year`, tone: 'flag' }
     if (!c.match.entry_found) return { text: 'Will create a new entry', tone: 'muted' }
     if (c.match.has_result) return { text: 'Entry already has a result', tone: 'flag' }
     return { text: 'Will update the matching entry', tone: 'ok' }
@@ -479,9 +482,9 @@ async function importResults() {
                             </p>
                             <p class="mt-0.5 text-xs text-brand-text-soft">
                                 ID {{ c.candidate_id || '—' }}
-                                <span v-if="c.exam_date"> · {{ c.exam_date }}</span>
                             </p>
-                            <div class="mt-2 w-48">
+                            <div class="mt-2 flex flex-wrap gap-2">
+                            <div class="w-48">
                                 <MyInputConstructor
                                     :model-value="c.order_number"
                                     size="compact"
@@ -490,6 +493,17 @@ async function importResults() {
                                     @blur="rematch(c)"
                                     @enter="rematch(c)"
                                 />
+                            </div>
+                            <div class="w-40">
+                                <MyInputConstructor
+                                    :model-value="c.exam_date ?? ''"
+                                    type="date"
+                                    size="compact"
+                                    label="Exam date"
+                                    @update:model-value="(v) => (c.exam_date = String(v) || null)"
+                                    @blur="rematch(c)"
+                                />
+                            </div>
                             </div>
                         </div>
                         <button type="button" class="text-brand-text-soft hover:text-brand-danger" :aria-label="`Remove ${c.candidate_name}`" @click="removeCandidate(i)">

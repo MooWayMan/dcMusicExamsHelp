@@ -40,6 +40,39 @@ function makeEditableEntry(array $attrs = []): ExamEntry
     ], $attrs));
 }
 
+test('an admin can correct an exam date the scan read a year out', function () {
+    $entry = makeEditableEntry(['candidate_name' => 'Ruby Taylor', 'result' => 'Merit', 'score' => 84, 'exam_date' => '2025-12-03']);
+
+    $this->actingAs($this->admin)
+        ->put("/admin/exam-entries/{$entry->id}", [
+            'candidate_name' => 'Ruby Taylor',
+            'result' => 'Merit',
+            'score' => 84,
+            'exam_date' => '2026-12-03',
+        ])
+        ->assertSessionHas('success');
+
+    expect($entry->fresh()->exam_date->toDateString())->toBe('2026-12-03');
+});
+
+test('a save that does not send the exam date leaves it alone', function () {
+    $entry = makeEditableEntry(['exam_date' => '2026-12-03']);
+
+    $this->actingAs($this->admin)
+        ->put("/admin/exam-entries/{$entry->id}", ['candidate_name' => 'Mei Khoo'])
+        ->assertSessionHas('success');
+
+    expect($entry->fresh()->exam_date->toDateString())->toBe('2026-12-03');
+});
+
+test('the edit window is handed the exam date in the shape its date box saves', function () {
+    makeEditableEntry(['exam_date' => '2026-12-03']);
+
+    $this->actingAs($this->admin)
+        ->get('/admin/exam-entries')
+        ->assertInertia(fn ($page) => $page->where('entries.data.0.exam_date_iso', '2026-12-03'));
+});
+
 test('an admin can correct the candidate name', function () {
     $entry = makeEditableEntry();
 

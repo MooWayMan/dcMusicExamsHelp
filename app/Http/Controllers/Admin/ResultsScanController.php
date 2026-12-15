@@ -157,6 +157,13 @@ class ResultsScanController extends Controller
                     continue;
                 }
 
+                if ($this->dateDisagrees($c, $order)) {
+                    $warnings[] = "{$c['candidate_name']}: exam date {$c['exam_date']} doesn't match the order's date — check the year. Not imported.";
+                    $skipped++;
+
+                    continue;
+                }
+
                 $instrumentId = $c['instrument']
                     ? Instrument::where('name', $c['instrument'])->value('id')
                     : null;
@@ -278,7 +285,7 @@ class ResultsScanController extends Controller
             : null;
 
         if (! $order) {
-            return ['order_found' => false, 'entry_found' => false, 'has_result' => false, 'suggested_order' => $this->orderForCandidate($c['candidate_id'])];
+            return ['order_found' => false, 'entry_found' => false, 'has_result' => false, 'suggested_order' => $this->orderForCandidate($c['candidate_id']), 'date_mismatch' => false, 'order_date' => null];
         }
 
         $entry = ExamEntry::where('order_id', $order->id)
@@ -295,7 +302,29 @@ class ResultsScanController extends Controller
             'entry_found' => (bool) $entry,
             'has_result' => $entry ? $entry->score !== null : false,
             'suggested_order' => null,
+            'date_mismatch' => $this->dateDisagrees($c, $order),
+            'order_date' => $order->requested_start_date?->toDateString(),
         ];
+    }
+
+    /**
+     * Whether the exam date read off the form is more than a month away from
+     * the order's requested start. Ruby Taylor, 15 Dec 2026: Darren wrote
+     * 3/12/26 and it was read as 2025, which files the result a year early.
+     * No order date or no exam date = nothing to compare, so no flag.
+     *
+     * @param  array<string, mixed>  $c
+     */
+    private function dateDisagrees(array $c, Order $order): bool
+    {
+        $examDate = $c['exam_date'] ? $this->parseDate($c['exam_date']) : null;
+        $orderDate = $order->requested_start_date;
+
+        if ($examDate === null || $orderDate === null) {
+            return false;
+        }
+
+        return abs(Carbon::parse($examDate)->diffInDays($orderDate)) > 31;
     }
 
     /** The one order holding this Candidate ID, or null when none or several do. */
