@@ -132,6 +132,22 @@ test('the instructions ask for the ticked test, never Sight Reading by default',
         && str_contains($request['messages'][0]['content'][1]['text'], 'Never assume Sight Reading'));
 });
 
+test('the instructions say the total is handwritten, to check the adding up, and never to fill in a cut-off digit', function () {
+    Http::fake([
+        'api.anthropic.com/*' => Http::response(fakeClaudeReply(sampleScanRecords()), 200),
+    ]);
+
+    readScanPage($this, $this->admin, UploadedFile::fake()->create('report.pdf', 100, 'application/pdf'));
+
+    Http::assertSent(function ($request) {
+        $prompt = collect($request['messages'][0]['content'])->firstWhere('type', 'text')['text'];
+
+        return str_contains($prompt, 'The printed 100 is the maximum, never the total')
+            && str_contains($prompt, 'CHECK YOUR OWN ADDING UP')
+            && str_contains($prompt, 'never fill in a digit');
+    });
+});
+
 test('the transcribed records feed the existing checker (preview) unchanged', function () {
     Http::fake([
         'api.anthropic.com/*' => Http::response(fakeClaudeReply(sampleScanRecords()), 200),

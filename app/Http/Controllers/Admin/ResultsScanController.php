@@ -261,8 +261,15 @@ class ResultsScanController extends Controller
      * Read-only lookup of whether a candidate's order/entry already exist, so
      * the grid can show "will update" vs "will create" vs "order missing".
      *
+     * When the order isn't found, the Candidate ID is tried on its own: it is
+     * printed on the form and Trinity never reuses it, so if exactly one order
+     * holds that candidate, that order is offered as `suggested_order` for
+     * Paul to accept with one press. It is never applied by itself. (LM_1.pdf,
+     * 15 Dec 2026: the last digit of the order number was cut off the scan and
+     * read as 6 instead of 8.)
+     *
      * @param  array<string, mixed>  $c
-     * @return array{order_found: bool, entry_found: bool, has_result: bool}
+     * @return array{order_found: bool, entry_found: bool, has_result: bool, suggested_order: string|null}
      */
     private function matchStatus(array $c): array
     {
@@ -271,7 +278,7 @@ class ResultsScanController extends Controller
             : null;
 
         if (! $order) {
-            return ['order_found' => false, 'entry_found' => false, 'has_result' => false];
+            return ['order_found' => false, 'entry_found' => false, 'has_result' => false, 'suggested_order' => $this->orderForCandidate($c['candidate_id'])];
         }
 
         $entry = ExamEntry::where('order_id', $order->id)
@@ -287,7 +294,27 @@ class ResultsScanController extends Controller
             'order_found' => true,
             'entry_found' => (bool) $entry,
             'has_result' => $entry ? $entry->score !== null : false,
+            'suggested_order' => null,
         ];
+    }
+
+    /** The one order holding this Candidate ID, or null when none or several do. */
+    private function orderForCandidate(string $candidateId): ?string
+    {
+        if ($candidateId === '') {
+            return null;
+        }
+
+        $orders = ExamEntry::where('candidate_number', $candidateId)
+            ->whereNotNull('order_id')
+            ->with('order:id,trinity_order_number')
+            ->get()
+            ->pluck('order.trinity_order_number')
+            ->filter()
+            ->unique()
+            ->values();
+
+        return $orders->count() === 1 ? (string) $orders->first() : null;
     }
 
     private function parseDate(string $raw): ?string

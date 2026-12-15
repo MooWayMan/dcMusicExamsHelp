@@ -4,6 +4,7 @@ import { ref, computed } from 'vue'
 import { ClipboardCheck, UploadCloud, AlertTriangle, CheckCircle2, Loader2, X, FileJson, Info, Save } from 'lucide-vue-next'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
+import MyInputConstructor from '@/components/reusables/MyInputConstructor.vue'
 import { splitPdfPages, readPageByPage, waitForReading, failedPagesMessage, pageErrorMessage, type PageFailure, type ReadingStatus } from '@/lib/pdfPages'
 
 // transcribeEnabled = the server has an Anthropic API key, so PDFs can be read
@@ -21,6 +22,7 @@ interface MatchStatus {
     order_found: boolean
     entry_found: boolean
     has_result: boolean
+    suggested_order: string | null
 }
 
 interface Candidate {
@@ -327,6 +329,25 @@ function matchLabel(c: Candidate): { text: string; tone: 'ok' | 'flag' | 'muted'
     return { text: 'Will update the matching entry', tone: 'ok' }
 }
 
+// The order number is printed, but a scan can cut a digit off the edge
+// (LM_1.pdf, 15 Dec 2026). Editing it, or taking the order the Candidate ID
+// points to, asks the server again whether the order and entry exist.
+async function rematch(c: Candidate) {
+    const res = await fetch('/admin/results-scan/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf() },
+        body: JSON.stringify({ candidates: [c] }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (res.ok) c.match = data.candidates?.[0]?.match
+}
+
+function useSuggestedOrder(c: Candidate) {
+    if (!c.match?.suggested_order) return
+    c.order_number = c.match.suggested_order
+    rematch(c)
+}
+
 async function importResults() {
     if (candidates.value.length === 0) return
     importing.value = true
@@ -415,7 +436,7 @@ async function importResults() {
                     <h2 class="text-xl font-semibold text-brand-text">
                         {{ candidates.length }} candidate{{ candidates.length === 1 ? '' : 's' }}
                         <span class="text-brand-text-soft">·
-                            <span :class="passCount === candidates.length ? 'text-brand-success' : ''">{{ passCount }} checked out</span>
+                            <span :class="passCount === candidates.length ? 'text-brand-teal' : ''">{{ passCount }} checked out</span>
                             <span v-if="flaggedCount"> · <span class="text-brand-accent">{{ flaggedCount }} to review</span></span>
                         </span>
                     </h2>
@@ -457,13 +478,32 @@ async function importResults() {
                                 <span class="ml-1 rounded-full bg-brand-surface-soft px-2 py-0.5 text-xs">{{ c.family }}</span>
                             </p>
                             <p class="mt-0.5 text-xs text-brand-text-soft">
-                                Order {{ c.order_number || '—' }} · ID {{ c.candidate_id || '—' }}
+                                ID {{ c.candidate_id || '—' }}
                                 <span v-if="c.exam_date"> · {{ c.exam_date }}</span>
                             </p>
+                            <div class="mt-2 w-48">
+                                <MyInputConstructor
+                                    :model-value="c.order_number"
+                                    size="compact"
+                                    label="Order number"
+                                    @update:model-value="(v) => (c.order_number = String(v).trim())"
+                                    @blur="rematch(c)"
+                                    @enter="rematch(c)"
+                                />
+                            </div>
                         </div>
                         <button type="button" class="text-brand-text-soft hover:text-brand-danger" :aria-label="`Remove ${c.candidate_name}`" @click="removeCandidate(i)">
                             <X class="h-4 w-4" />
                         </button>
+                    </div>
+
+                    <div v-if="c.match && !c.match.order_found && c.match.suggested_order" class="mb-3 flex flex-wrap items-center gap-2">
+                        <div class="text-xs text-brand-accent">
+                            <MyTextConstructor bodyVariant="inherit" spacing="none">
+                                <template #myPara>Candidate ID {{ c.candidate_id }} is on order {{ c.match.suggested_order }}.</template>
+                            </MyTextConstructor>
+                        </div>
+                        <MyButtonConstructor size="small" variant="outline" @click="useSuggestedOrder(c)">Use this order</MyButtonConstructor>
                     </div>
 
                     <!-- Sections: piece/song name, mark, and the examiner's comment -->
@@ -504,14 +544,14 @@ async function importResults() {
                         <div class="mt-1.5 flex items-center justify-between gap-2 text-sm">
                             <span class="text-brand-text-soft">Examiner's total</span>
                             <div class="flex items-center gap-2">
-                                <CheckCircle2 v-if="totalMatches(c)" class="h-4 w-4 text-brand-success" />
+                                <CheckCircle2 v-if="totalMatches(c)" class="h-4 w-4 text-brand-teal" />
                                 <AlertTriangle v-else class="h-4 w-4 text-brand-accent" />
                                 <input
                                     :value="c.examiner_total ?? ''"
                                     inputmode="numeric"
                                     :class="[
                                         'w-16 rounded-md border px-2 py-1 text-right text-sm text-brand-text focus:outline-none focus:ring-1 focus:ring-brand-accent',
-                                        totalMatches(c) ? 'border-brand-success/50' : 'border-brand-accent bg-brand-accent/5',
+                                        totalMatches(c) ? 'border-brand-teal/50' : 'border-brand-accent bg-brand-accent/5',
                                     ]"
                                     @input="setExaminerTotal(c, ($event.target as HTMLInputElement).value)"
                                 />
@@ -520,18 +560,18 @@ async function importResults() {
                         </div>
                         <div v-if="c.tol_total !== null" class="mt-1.5 flex items-center justify-between text-sm">
                             <span class="text-brand-text-soft">Trinity's total</span>
-                            <span :class="c.tol_total === sumOf(c) ? 'text-brand-success' : 'text-brand-accent'">{{ c.tol_total }}</span>
+                            <span :class="c.tol_total === sumOf(c) ? 'text-brand-teal' : 'text-brand-accent'">{{ c.tol_total }}</span>
                         </div>
                         <div class="mt-2 flex items-center justify-between">
                             <span
                                 class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                                :class="passes(c) ? 'bg-brand-success-soft text-brand-success' : 'bg-brand-surface-soft text-brand-text-soft'"
+                                :class="passes(c) ? 'bg-brand-teal-soft text-brand-teal' : 'bg-brand-surface-soft text-brand-text-soft'"
                             >{{ bandOf(c) }}</span>
                             <span
                                 v-if="matchLabel(c).text"
                                 class="text-xs"
                                 :class="{
-                                    'text-brand-success': matchLabel(c).tone === 'ok',
+                                    'text-brand-teal': matchLabel(c).tone === 'ok',
                                     'text-brand-accent': matchLabel(c).tone === 'flag',
                                     'text-brand-text-soft': matchLabel(c).tone === 'muted',
                                 }"
@@ -545,7 +585,7 @@ async function importResults() {
                             <AlertTriangle class="mt-0.5 h-3.5 w-3.5 shrink-0" />{{ f }}
                         </li>
                     </ul>
-                    <p v-else class="mt-3 flex items-center gap-1 text-xs text-brand-success">
+                    <p v-else class="mt-3 flex items-center gap-1 text-xs text-brand-teal">
                         <CheckCircle2 class="h-3.5 w-3.5 shrink-0" /> Totals agree — ready to import.
                     </p>
 
@@ -580,8 +620,8 @@ async function importResults() {
                 </p>
             </div>
 
-            <div v-if="result" class="mt-4 rounded-lg border border-brand-success/40 bg-brand-success-soft/40 px-4 py-3 text-sm text-brand-text">
-                <p class="flex items-center gap-2 font-semibold text-brand-success">
+            <div v-if="result" class="mt-4 rounded-lg border border-brand-teal/40 bg-brand-teal-soft/40 px-4 py-3 text-sm text-brand-text">
+                <p class="flex items-center gap-2 font-semibold text-brand-teal">
                     <CheckCircle2 class="h-4 w-4" /> Imported: {{ result.updated }} updated, {{ result.created }} created, {{ result.skipped }} skipped.
                 </p>
                 <ul v-if="result.warnings.length" class="mt-2 space-y-1">

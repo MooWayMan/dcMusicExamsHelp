@@ -64,6 +64,33 @@ test('preview runs the checks and reports match status', function () {
         ->assertJsonPath('candidates.0.match.order_found', false);
 });
 
+test('an order that is not found is matched by its Candidate ID, offered and never applied', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $order = Order::factory()->faceToFace()->create(['trinity_order_number' => '1-18849872908']);
+    ExamEntry::create(['order_id' => $order->id, 'candidate_number' => '1823317', 'candidate_name' => 'Chloe Roberts', 'score' => null]);
+
+    $res = $this->actingAs($admin)->postJson('/admin/results-scan/preview', [
+        'candidates' => [scanCandidate('1-18849872906')],
+    ]);
+
+    $res->assertOk()
+        ->assertJsonPath('candidates.0.order_number', '1-18849872906')
+        ->assertJsonPath('candidates.0.match.order_found', false)
+        ->assertJsonPath('candidates.0.match.suggested_order', '1-18849872908');
+});
+
+test('no order is offered when the Candidate ID is on more than one order', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    foreach (['ORD-A', 'ORD-B'] as $number) {
+        $order = Order::factory()->faceToFace()->create(['trinity_order_number' => $number]);
+        ExamEntry::create(['order_id' => $order->id, 'candidate_number' => '1823317', 'candidate_name' => 'Chloe Roberts', 'score' => null]);
+    }
+
+    $this->actingAs($admin)->postJson('/admin/results-scan/preview', [
+        'candidates' => [scanCandidate('NOPE-000')],
+    ])->assertJsonPath('candidates.0.match.suggested_order', null);
+});
+
 // ──────────────────────────────────────────────────────────────────
 // commit — fills, creates, and is non-destructive
 // ──────────────────────────────────────────────────────────────────

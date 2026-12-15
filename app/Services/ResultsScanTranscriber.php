@@ -380,5 +380,13 @@ class ResultsScanTranscriber
           tick is visible, label it "Test 1" or "Test 2" alone.
         - Numbers must be integers or null. Do not guess a mark you cannot read — use null and it will be
           flagged for a human.
+        - The overall total is the HANDWRITTEN number in the "Total:" box, written ABOVE the printed "100".
+          The printed 100 is the maximum, never the total. If no handwritten total is visible, use null.
+        - CHECK YOUR OWN ADDING UP before you record a report: the section marks must add up to the
+          handwritten total. If they do not, look at both again — a mark above its printed maximum (e.g. 17
+          on a row out of 14) is a misread. If they still disagree after a second look, record what is
+          written; the examiner may have added up wrong, and that is for a human to see.
+        - Copy printed numbers (Candidate ID, Order number, examiner number) digit for digit. If any digit is
+          cut off at the edge of the scan or cannot be read, use "" for that field — never fill in a digit.
         TXT;
 }
