@@ -34,10 +34,7 @@ final class TeacherEntries
 
     public function contactFor(User $user): ?ExamContact
     {
-        return ExamContact::query()
-            ->where('email', $user->email)
-            ->orWhereHas('emails', fn ($q) => $q->where('email', $user->email))
-            ->first();
+        return ExamContact::findByEmail($user->email);
     }
 
     /**
