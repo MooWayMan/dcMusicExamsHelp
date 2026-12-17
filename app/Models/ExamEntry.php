@@ -95,6 +95,7 @@ class ExamEntry extends Model
         'submitter_contact_id',
         'certificate_sent_at',
         'report',
+        'enrolment_reference',
     ];
 
     protected function casts(): array
@@ -107,6 +108,23 @@ class ExamEntry extends Model
             'show_on_thank_you' => 'boolean',
             'certificate_sent_at' => 'datetime',
             'report' => 'array',
+        ];
+    }
+
+    /**
+     * The fields that link an entry to its teacher. The contact link puts the
+     * entry on that teacher's dashboard and certificates; the name counts it
+     * for their badge tally and draw tickets. Both always move together, so
+     * every place that links a teacher (the Exam Entries edit window, the
+     * MyTrinity bookers paste) writes them from here.
+     *
+     * @return array{teacher_contact_id: int, teacher_name: string}
+     */
+    public static function teacherLinkFields(ExamContact $contact): array
+    {
+        return [
+            'teacher_contact_id' => $contact->id,
+            'teacher_name' => $contact->name,
         ];
     }
 

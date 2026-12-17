@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ExamEntryController;
 use App\Http\Controllers\Admin\ImpersonationController;
 use App\Http\Controllers\Admin\ImportController;
+use App\Http\Controllers\Admin\MyTrinityBookersController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PageMaintenanceController;
 use App\Http\Controllers\Admin\PaymentDocumentController;
@@ -98,6 +99,8 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
         Route::get('orders/{order}/edit', [OrderController::class, 'edit'])->name('orders.edit');
         Route::put('orders/{order}', [OrderController::class, 'update'])->name('orders.update');
+        Route::post('orders/{order}/mytrinity-bookers/preview', [MyTrinityBookersController::class, 'preview'])->name('orders.mytrinity-bookers.preview');
+        Route::post('orders/{order}/mytrinity-bookers/apply', [MyTrinityBookersController::class, 'apply'])->name('orders.mytrinity-bookers.apply');
 
         // Pending Results — candidates awaiting exam scores
         Route::get('pending-results', [PendingResultsController::class, 'index'])->name('pending-results.index');

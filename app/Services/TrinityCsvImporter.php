@@ -769,6 +769,9 @@ class TrinityCsvImporter
                 'subject' => trim((string) ($data['Subject'] ?? '')),
                 'candidate_number' => $candNumber,
                 'candidate_name' => trim((string) ($data['Candidate Name'] ?? '')),
+                // Trinity's per-candidate enrolment ID; MyTrinity shows the
+                // same value as "Enrolment ID" (see MyTrinityBookers).
+                'enrolment_reference' => trim((string) ($data['Unique Electronic Reference'] ?? '')) ?: null,
                 'price' => self::parsePrice((string) ($data['Price'] ?? '')),
                 'submitter_name' => $submitter['name'],
                 'submitter_email' => $submitter['email'],
@@ -982,6 +985,7 @@ class TrinityCsvImporter
                     if (empty($existing->delivery_method)) $fill['delivery_method'] = $shaped['delivery_method'];
                     if (empty($existing->fee)) $fill['fee'] = $shaped['fee'];
                     if (empty($existing->submitter_contact_id) && $submitterContact) $fill['submitter_contact_id'] = $submitterContact->id;
+                    if (empty($existing->enrolment_reference) && ! empty($c['enrolment_reference'])) $fill['enrolment_reference'] = $c['enrolment_reference'];
                     if ($fill !== []) {
                         $existing->fill($fill)->save();
                         $updated++;
@@ -990,6 +994,7 @@ class TrinityCsvImporter
                     ExamEntry::create([
                         'order_id' => $order->id,
                         'candidate_number' => $c['candidate_number'],
+                        'enrolment_reference' => $c['enrolment_reference'] ?? null,
                         'candidate_name' => $c['candidate_name'],
                         'instrument_id' => $shaped['instrument']['id'] ?? null,
                         'grade' => $shaped['grade'],

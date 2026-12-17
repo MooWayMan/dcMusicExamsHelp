@@ -231,7 +231,7 @@ class ExamEntryController extends Controller
             $contactId = $validated['teacher_contact_id'] ?? null;
             $changes['teacher_contact_id'] = $contactId;
             if ($contactId !== null) {
-                $changes['teacher_name'] = ExamContact::find($contactId)->name;
+                $changes = [...$changes, ...ExamEntry::teacherLinkFields(ExamContact::find($contactId))];
             }
         }
 

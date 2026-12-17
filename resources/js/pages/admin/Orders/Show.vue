@@ -4,6 +4,7 @@ import { Link } from '@inertiajs/vue3'
 import { ArrowLeft, Monitor, MapPin, School, User, Music, Pencil, CheckCircle2, Clock } from 'lucide-vue-next'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyTableConstructor from '@/components/reusables/MyTableConstructor.vue'
+import MyTrinityBookersPanel from '@/components/orders/MyTrinityBookersPanel.vue'
 
 interface ExamEntry {
     id: number
@@ -45,6 +46,10 @@ import { usePageAnimation } from '@/composables/usePageAnimation'
 const { animClass } = usePageAnimation()
 
 function goBack() { window.history.back() }
+
+// Rock & Pop face-to-face bookings live on MyTrinity, which has the booker's
+// email and marks teachers; Trinity Online's export has neither.
+const isRockPopF2F = props.order.delivery_method === 'F2F' && /rock/i.test(props.order.subject_area ?? '')
 
 const examColumns = [
     { key: 'student_name', title: 'Student' },
@@ -236,6 +241,10 @@ const examColumns = [
                 </MyTableConstructor>
                 <p v-else class="py-4 text-center text-base text-brand-text-soft">No exam entries recorded</p>
             </div>
+        </div>
+
+        <div v-if="isRockPopF2F" :class="['mt-6', animClass('fade-up', 3)]">
+            <MyTrinityBookersPanel :order-id="order.id" />
         </div>
     </div>
 </template>
