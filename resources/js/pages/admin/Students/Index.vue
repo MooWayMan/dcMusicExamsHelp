@@ -232,7 +232,7 @@ const families = ['Keyboard', 'Strings', 'Brass', 'Woodwind', 'Voice', 'Percussi
                     <tbody class="divide-y divide-brand-border">
                         <tr v-for="student in students.data" :key="student.id" class="transition-colors hover:bg-brand-surface-soft">
                             <td class="px-4 py-3">
-                                <p class="font-medium text-brand-text">{{ student.full_name }}</p>
+                                <Link :href="`/admin/students/${student.id}`" class="block font-medium text-brand-accent hover:underline">{{ student.full_name }}</Link>
                                 <p v-if="student.email" class="text-sm text-brand-text-soft">{{ student.email }}</p>
                             </td>
                             <td class="px-4 py-3">

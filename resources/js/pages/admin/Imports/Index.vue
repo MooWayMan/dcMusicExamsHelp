@@ -321,7 +321,7 @@ const enrolFile = ref<File | null>(null)
 const enrolOrderNumber = ref<string>('')
 const enrolPreview = ref<{
     order: { id: number; trinity_order_number: string; candidates: number } | null
-    submitter: { name: string; email: string }
+    submitters: string[]
     totals: { rows: number; to_create: number; to_update: number; total_fees: number; commission_estimate: number }
     toCreate: Array<Record<string, unknown>>
     toUpdate: Array<Record<string, unknown>>
@@ -1260,7 +1260,7 @@ function formatRunSummary(run: { type: string; summary: Record<string, unknown> 
                 <h3 class="mb-3 text-base font-semibold text-brand-text">Preview</h3>
                 <div class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                     <div><span class="text-brand-text-soft">Order:</span> {{ enrolPreview.order?.trinity_order_number || 'NOT FOUND' }}</div>
-                    <div><span class="text-brand-text-soft">Submitter:</span> {{ enrolPreview.submitter.name || '—' }}</div>
+                    <div><span class="text-brand-text-soft">{{ enrolPreview.submitters.length > 1 ? `Booked by ${enrolPreview.submitters.length}:` : 'Booked by:' }}</span> {{ enrolPreview.submitters.join(', ') || '—' }}</div>
                     <div><span class="text-brand-text-soft">Candidates:</span> {{ enrolPreview.totals.rows }}</div>
                     <div class="font-semibold"><span class="text-brand-text-soft">Commission est.:</span> &pound;{{ enrolPreview.totals.commission_estimate.toFixed(2) }}</div>
                     <div><span class="text-brand-text-soft">To create:</span> {{ enrolPreview.totals.to_create }}</div>

@@ -124,76 +124,14 @@ class PopulateFromEntries extends Command
         }
 
         // ─── STUDENTS ───
-        // Each unique candidate_name gets a Student record, linked to their teacher
-        $entries = ExamEntry::whereNotNull('candidate_name')
-            ->where('candidate_name', '!=', '')
-            ->get();
-
-        // Group by candidate name (lowercase) to avoid duplicates
-        $uniqueStudents = $entries->groupBy(fn ($e) => strtolower(trim($e->candidate_name)));
-
-        $studentsCreated = 0;
-        $studentsExisted = 0;
-        $studentMap = []; // candidate_name (lowercase) => Student model
-
-        foreach ($uniqueStudents as $nameKey => $studentEntries) {
-            $firstEntry = $studentEntries->first();
-            $fullName = trim($firstEntry->candidate_name);
-            $parts = preg_split('/\s+/', $fullName);
-            $firstName = $parts[0];
-            $lastName = count($parts) > 1 ? implode(' ', array_slice($parts, 1)) : '';
-
-            // Find teacher for this student (use first entry with a teacher)
-            $teacherEntry = $studentEntries->first(fn ($e) => $e->teacher_name);
-            $teacherContact = $teacherEntry
-                ? ($teacherMap[strtolower(trim($teacherEntry->teacher_name))] ?? null)
-                : null;
-
-            // Check if student already exists (by name match)
-            $existing = Student::whereRaw('LOWER(CONCAT(first_name, \' \', last_name)) = ?', [$nameKey])->first();
-
-            if ($existing) {
-                $studentMap[$nameKey] = $existing;
-                $studentsExisted++;
-            } else {
-                if ($dryRun) {
-                    $teacherDisplay = $teacherContact?->name;
-                    $this->line("  Would create student: {$fullName}" . ($teacherDisplay ? " (teacher: {$teacherDisplay})" : ''));
-                    $studentsCreated++;
-                } else {
-                    // Note: instrument is no longer stored on students (column
-                    // dropped 2026-04-26 — students take multiple instruments
-                    // over time). Per-exam instrument lives on exam_entries.
-                    $student = Student::create([
-                        'first_name' => $firstName,
-                        'last_name' => $lastName,
-                        'teacher_contact_id' => $teacherContact?->id,
-                    ]);
-                    $studentMap[$nameKey] = $student;
-                    $studentsCreated++;
-                }
-            }
-        }
-
-        $this->info("Students: {$studentsCreated} created, {$studentsExisted} already existed.");
-
-        // ─── LINK EXAM ENTRIES TO STUDENTS ───
-        if (! $dryRun) {
-            $linked = 0;
-            foreach ($entries as $entry) {
-                if ($entry->student_id) {
-                    continue; // already linked
-                }
-
-                $key = strtolower(trim($entry->candidate_name));
-                $student = $studentMap[$key] ?? null;
-
-                if ($student) {
-                    $entry->update(['student_id' => $student->id]);
-                    $linked++;
-                }
-            }
-            $this->info("Exam entries linked to students: {$linked}");
+        // Every entry gets its student from EntryStudents, the one place the
+        // name / date-of-birth rule lives (17 Dec 2026).
+        if ($dryRun) {
+            $unlinked = ExamEntry::whereNull('student_id')->whereNotNull('candidate_name')->where('candidate_name', '!=', '')->count();
+            $this->line("Would link {$unlinked} exam entries to students.");
+        } else {
+            $done = app(\App\Services\EntryStudents::class)->linkAll();
+            $this->info("Exam entries linked to students: {$done['entries_linked']} ({$done['students_created']} students created).");
         }
 
         // ─── LINK ORDERS TO TEACHERS AND SCHOOLS ───

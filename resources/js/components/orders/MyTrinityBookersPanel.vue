@@ -92,9 +92,7 @@ async function send(action: 'preview' | 'apply') {
         <div class="space-y-4">
             <div class="text-sm">
                 <MyTextConstructor bodyVariant="inherit" spacing="none">
-                    <template #myPara>
-                        On the MyTrinity session page, select and copy the Bookings tab's table, then the Enrolments tab's table (every page), and paste both here. Candidates are matched on their Enrolment ID. Only empty fields are filled: the booker's email, and the teacher where MyTrinity says "(Teacher)".
-                    </template>
+                    On the MyTrinity session page, select and copy the Bookings tab's table, then the Enrolments tab's table (every page), and paste both here. Candidates are matched on their Enrolment ID. Only empty fields are filled: the booker's email, and the teacher where MyTrinity says "(Teacher)".
                 </MyTextConstructor>
             </div>
 
@@ -108,21 +106,19 @@ async function send(action: 'preview' | 'apply') {
             </div>
 
             <div v-if="error" class="text-sm text-brand-danger">
-                <MyTextConstructor bodyVariant="inherit" spacing="none"><template #myPara>{{ error }}</template></MyTextConstructor>
+                <MyTextConstructor bodyVariant="inherit" textColor="inherit" spacing="none">{{ error }}</MyTextConstructor>
             </div>
             <div v-if="done" class="text-sm text-brand-teal">
-                <MyTextConstructor bodyVariant="inherit" spacing="none"><template #myPara>{{ done }}</template></MyTextConstructor>
+                <MyTextConstructor bodyVariant="inherit" textColor="inherit" spacing="none">{{ done }}</MyTextConstructor>
             </div>
 
             <template v-if="plan">
                 <div class="text-sm text-brand-text-soft">
-                    <MyTextConstructor bodyVariant="inherit" spacing="none">
-                        <template #myPara>
-                            {{ plan.rows.length }} enrolments read, {{ plan.bookings_found }} bookings read, {{ plan.changes }} to fill in.
+                    <MyTextConstructor bodyVariant="inherit" textColor="inherit" spacing="none">
+                        {{ plan.rows.length }} enrolments read, {{ plan.bookings_found }} bookings read, {{ plan.changes }} to fill in.
                             <span v-if="plan.unmatched"> {{ plan.unmatched }} not on this order.</span>
                             <span v-if="plan.without_reference"> {{ plan.without_reference }} candidates on this order have no Enrolment ID yet: import this order's Trinity Online enrolment list (Import, box 2) and preview again.</span>
                             <span v-if="!plan.bookings_found"> No Bookings tab found, so no teachers can be linked.</span>
-                        </template>
                     </MyTextConstructor>
                 </div>
                 <MyTableConstructor :data="rows" :columns="columns" row-key="enrolment_reference" size="medium" :striped="true" :bordered="false" :full-width="true" :bare="true">

@@ -117,6 +117,7 @@ Route::middleware(['auth', 'verified', 'admin'])
 
         // Students (read-only — managed via teacher profiles)
         Route::get('students', [StudentController::class, 'index'])->name('students.index');
+        Route::get('students/{student}', [StudentController::class, 'show'])->name('students.show');
 
         // Tasks — launch checklist and ongoing task management
         Route::resource('tasks', TaskController::class)->except(['show']);

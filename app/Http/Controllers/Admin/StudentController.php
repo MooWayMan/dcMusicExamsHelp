@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ExamContact;
 use App\Models\Instrument;
 use App\Models\Student;
+use App\Services\EntryStudents;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -149,6 +150,50 @@ class StudentController extends Controller
                 'sort' => $sortBy,
                 'direction' => $sortDir,
             ],
+        ]);
+    }
+
+    /**
+     * One student and every exam they have taken: across orders, teachers and
+     * candidate numbers (Trinity issues a new number whenever a pupil is
+     * booked afresh). Shows each date of birth the entries carry, so a
+     * mistyped one can be spotted, and other students who may be the same
+     * child (same first name and surname, no matching date of birth).
+     */
+    public function show(Student $student, EntryStudents $students): Response
+    {
+        $student->load([
+            'examEntries' => fn ($q) => $q->with(['instrument:id,name', 'order:id,trinity_order_number', 'teacherContact:id,name'])
+                ->orderByDesc('exam_date')
+                ->orderByDesc('id'),
+        ]);
+        $teacher = $this->resolveTeacherContact($student);
+
+        return Inertia::render('admin/Students/Show', [
+            'student' => [
+                'id' => $student->id,
+                'full_name' => $student->full_name,
+                'email' => $student->email,
+                'teacher' => $teacher ? ['id' => $teacher->id, 'name' => $teacher->name] : null,
+                'dates_of_birth' => $student->examEntries->pluck('date_of_birth')->filter()
+                    ->map(fn ($d) => $d->format('d M Y'))->unique()->values(),
+            ],
+            'entries' => $student->examEntries->map(fn ($e) => [
+                'id' => $e->id,
+                'exam_date' => $e->exam_date?->format('d M Y') ?? '—',
+                'subject_area' => $e->subject_area ?? '—',
+                'instrument' => $e->instrument?->name ?? '—',
+                'grade' => $e->grade ?? '—',
+                'result' => $e->result_band ?? 'Pending',
+                'score' => $e->score,
+                'teacher_name' => $e->teacherContact?->name ?? $e->teacher_name ?? '—',
+                'teacher_contact_id' => $e->teacher_contact_id,
+                'order_id' => $e->order_id,
+                'order_number' => $e->order?->trinity_order_number ?? '—',
+                'candidate_number' => $e->candidate_number ?? '—',
+            ])->values(),
+            'possibleMatches' => $students->possibleMatches($student)
+                ->map(fn ($s) => ['id' => $s->id, 'full_name' => $s->full_name])->values(),
         ]);
     }
 

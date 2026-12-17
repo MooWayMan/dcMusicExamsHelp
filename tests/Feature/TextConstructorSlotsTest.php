@@ -54,3 +54,30 @@ test('no page passes MyTextConstructor a slot it does not have', function () {
         'MyTextConstructor only renders: '.implode(', ', $allowed).'. Any other slot name is dropped by Vue and the text never appears.',
     );
 });
+
+// bodyVariant styles only the default slot; #myPara is drawn in `variant`
+// (body, text-xl and up). So bodyVariant="inherit" with #myPara shows a
+// paragraph far larger than its wrapper asked for (the MyTrinity panel on
+// the order page, 17 Dec 2026).
+test('no page gives MyTextConstructor bodyVariant="inherit" and a #myPara paragraph', function () {
+    $root = resource_path('js');
+    $offenders = [];
+
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root)) as $file) {
+        if (! $file->isFile() || $file->getExtension() !== 'vue') {
+            continue;
+        }
+
+        $source = preg_replace('#<!--.*?-->#s', '', file_get_contents($file->getPathname()));
+
+        preg_match_all('#<MyTextConstructor\b([^>]*)(?<!/)>(.*?)</MyTextConstructor>#s', $source, $blocks, PREG_SET_ORDER);
+
+        foreach ($blocks as [, $attributes, $inner]) {
+            if (str_contains($attributes, 'bodyVariant="inherit"') && preg_match('/(?:#|v-slot:)myPara\b/', $inner)) {
+                $offenders[] = str_replace($root.'/', '', $file->getPathname());
+            }
+        }
+    }
+
+    expect(array_values(array_unique($offenders)))->toBe([], 'bodyVariant="inherit" only reaches the default slot: put the text straight inside MyTextConstructor, not in #myPara.');
+});

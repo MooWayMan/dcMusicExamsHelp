@@ -109,6 +109,7 @@ class ExamEntryController extends Controller
                 'order_number' => $entry->order_number ?? '—',
                 'candidate_number' => $entry->candidate_number,
                 'candidate_name' => $entry->candidate_name,
+                'student_id' => $entry->student_id,
                 'grade' => $entry->grade,
                 'subject_area' => $entry->subject_area,
                 'delivery_method' => $entry->delivery_method,

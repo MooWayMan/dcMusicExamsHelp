@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Jobs\ReadResultsScanPage;
 use App\Models\ExamEntry;
+use App\Services\EntryStudents;
 use App\Models\ImportRun;
 use App\Models\Instrument;
 use App\Models\Order;
@@ -219,9 +220,10 @@ class ResultsScanController extends Controller
                     }
 
                     $entry->fill($fill)->save();
+                    app(EntryStudents::class)->link($entry, $entry->teacher_contact_id);
                     $updated++;
                 } else {
-                    ExamEntry::create([
+                    $newEntry = ExamEntry::create([
                         'order_id' => $order->id,
                         'candidate_number' => $c['candidate_id'] ?: null,
                         'candidate_name' => $c['candidate_name'],
@@ -235,6 +237,7 @@ class ResultsScanController extends Controller
                         'report' => $report,
                         'source' => 'f2f_results_scan',
                     ]);
+                    app(EntryStudents::class)->link($newEntry);
                     $created++;
                 }
             }

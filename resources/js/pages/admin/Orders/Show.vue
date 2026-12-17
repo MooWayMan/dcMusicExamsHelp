@@ -207,7 +207,7 @@ const examColumns = [
                 >
                     <template #cell-student_name="{ row }">
                         <Link v-if="row.student_id"
-                            :href="`/admin/exam-entries?student_id=${row.student_id}&from=order`"
+                            :href="`/admin/students/${row.student_id}`"
                             class="font-medium text-brand-accent hover:underline"
                             @click.stop>
                             {{ row.student_name }}

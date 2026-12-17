@@ -772,6 +772,7 @@ class TrinityCsvImporter
                 // Trinity's per-candidate enrolment ID; MyTrinity shows the
                 // same value as "Enrolment ID" (see MyTrinityBookers).
                 'enrolment_reference' => trim((string) ($data['Unique Electronic Reference'] ?? '')) ?: null,
+                'date_of_birth' => $this->parseDate(trim((string) ($data['Candidate Birth Date'] ?? '')))?->toDateString(),
                 'price' => self::parsePrice((string) ($data['Price'] ?? '')),
                 'submitter_name' => $submitter['name'],
                 'submitter_email' => $submitter['email'],
@@ -848,10 +849,15 @@ class TrinityCsvImporter
             $warnings[] = "Order {$orderNumber} not found — import it on Section 1 (Bulk Orders) first.";
         }
 
-        $submitter = [
-            'name' => $candidates[0]['submitter_name'] ?? '',
-            'email' => $candidates[0]['submitter_email'] ?? '',
-        ];
+        // Every distinct booker, not the first row's: a face-to-face session
+        // has one booking per family or teacher, so the first row's name
+        // ("Michael Kelly", 17 Dec 2026) read as if he had booked them all.
+        $submitters = collect($candidates)
+            ->map(fn ($c) => trim((string) ($c['submitter_name'] ?? '')))
+            ->filter()
+            ->unique(fn ($name) => mb_strtolower($name))
+            ->values()
+            ->all();
 
         $toCreate = [];
         $toUpdate = [];
@@ -878,7 +884,7 @@ class TrinityCsvImporter
                 'trinity_order_number' => $order->trinity_order_number,
                 'candidates' => $order->candidates,
             ] : null,
-            'submitter' => $submitter,
+            'submitters' => $submitters,
             'totals' => [
                 'rows' => count($candidates),
                 'to_create' => count($toCreate),
@@ -986,15 +992,18 @@ class TrinityCsvImporter
                     if (empty($existing->fee)) $fill['fee'] = $shaped['fee'];
                     if (empty($existing->submitter_contact_id) && $submitterContact) $fill['submitter_contact_id'] = $submitterContact->id;
                     if (empty($existing->enrolment_reference) && ! empty($c['enrolment_reference'])) $fill['enrolment_reference'] = $c['enrolment_reference'];
+                    if (empty($existing->date_of_birth) && ! empty($c['date_of_birth'])) $fill['date_of_birth'] = $c['date_of_birth'];
                     if ($fill !== []) {
                         $existing->fill($fill)->save();
                         $updated++;
                     }
+                    app(EntryStudents::class)->link($existing, $existing->teacher_contact_id);
                 } else {
-                    ExamEntry::create([
+                    $createdEntry = ExamEntry::create([
                         'order_id' => $order->id,
                         'candidate_number' => $c['candidate_number'],
                         'enrolment_reference' => $c['enrolment_reference'] ?? null,
+                        'date_of_birth' => $c['date_of_birth'] ?? null,
                         'candidate_name' => $c['candidate_name'],
                         'instrument_id' => $shaped['instrument']['id'] ?? null,
                         'grade' => $shaped['grade'],
@@ -1011,6 +1020,7 @@ class TrinityCsvImporter
                         'notes' => $notes,
                         'source' => 'trinity_enrolment_list',
                     ]);
+                    app(EntryStudents::class)->link($createdEntry);
                     $created++;
                 }
             }
@@ -1402,7 +1412,7 @@ class TrinityCsvImporter
             // `data:populate-from-entries` was run by hand — that gap is why
             // a candidate (Isaac Ellison, 13 Jun 2026) had a certificate but
             // no student row.
-            $this->linkStudentForEntry($entryModel, $teacherContactId);
+            app(EntryStudents::class)->link($entryModel, $teacherContactId);
         });
 
         return ImportRun::create([
@@ -1446,41 +1456,6 @@ class TrinityCsvImporter
 
         return School::whereRaw('LOWER(name) = ?', [strtolower($name)])->first()
             ?? School::create(['name' => $name]);
-    }
-
-    /**
-     * Find or create the Student for a committed exam entry and link it via
-     * exam_entries.student_id. Matches on lowercased "first last" exactly as
-     * `data:populate-from-entries` does, so the two stay consistent and a
-     * re-import can't create a second Student. Sets the student's teacher
-     * contact when we have one and the student doesn't already.
-     */
-    private function linkStudentForEntry(ExamEntry $entry, ?int $teacherContactId): void
-    {
-        $name = trim((string) $entry->candidate_name);
-        if ($name === '') {
-            return;
-        }
-
-        $parts = preg_split('/\s+/', $name);
-        $firstName = $parts[0];
-        $lastName = count($parts) > 1 ? implode(' ', array_slice($parts, 1)) : '';
-
-        $student = Student::whereRaw("LOWER(CONCAT(first_name, ' ', last_name)) = ?", [strtolower($name)])->first();
-
-        if (! $student) {
-            $student = Student::create([
-                'first_name' => $firstName,
-                'last_name' => $lastName,
-                'teacher_contact_id' => $teacherContactId,
-            ]);
-        } elseif ($teacherContactId && ! $student->teacher_contact_id) {
-            $student->update(['teacher_contact_id' => $teacherContactId]);
-        }
-
-        if ($entry->student_id !== $student->id) {
-            $entry->update(['student_id' => $student->id]);
-        }
     }
 
     // ──────────────────────────────────────────────────────────────────

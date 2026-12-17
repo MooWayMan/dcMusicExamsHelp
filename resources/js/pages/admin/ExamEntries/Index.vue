@@ -17,6 +17,7 @@ interface ExamEntryRow {
     order_number: string
     candidate_number: string | null
     candidate_name: string | null
+    student_id: number | null
     grade: string | null
     subject_area: string | null
     delivery_method: string | null
@@ -374,11 +375,18 @@ function submitEdit() {
                                 </Link>
                             </td>
                             <td class="px-4 py-3">
-                                <button v-if="entry.candidate_name" type="button"
-                                    class="text-left font-medium text-brand-accent hover:underline"
-                                    @click="filterByValue(entry.candidate_name)">
-                                    {{ entry.candidate_name }}
-                                </button>
+                                <div v-if="entry.candidate_name" class="flex items-center gap-1">
+                                    <Link v-if="entry.student_id" :href="`/admin/students/${entry.student_id}`"
+                                        class="text-left font-medium text-brand-accent hover:underline">
+                                        {{ entry.candidate_name }}
+                                    </Link>
+                                    <span v-else class="font-medium text-brand-text">{{ entry.candidate_name }}</span>
+                                    <button type="button" :title="`Show only ${entry.candidate_name}`"
+                                        class="cursor-pointer rounded p-1 text-brand-text-soft hover:bg-brand-surface-soft hover:text-brand-accent"
+                                        @click="filterByValue(entry.candidate_name)">
+                                        <Search class="h-3.5 w-3.5" />
+                                    </button>
+                                </div>
                                 <span v-else class="text-brand-text-soft">—</span>
                             </td>
                             <td class="px-4 py-3">

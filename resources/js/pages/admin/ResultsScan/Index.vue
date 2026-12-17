@@ -421,7 +421,7 @@ async function importResults() {
                 <Loader2 v-else class="mb-2 h-8 w-8 animate-spin text-brand-accent" />
                 <div v-if="busy" class="text-sm font-medium">
                     <MyTextConstructor bodyVariant="inherit" spacing="none" alignment="center">
-                        <template #myPara>{{ progress ?? 'Reading the report…' }}</template>
+                        {{ progress ?? 'Reading the report…' }}
                     </MyTextConstructor>
                 </div>
                 <p v-else class="text-sm font-medium text-brand-text">
@@ -447,8 +447,8 @@ async function importResults() {
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <div v-if="busy && progress" class="text-sm text-brand-text-soft">
-                        <MyTextConstructor bodyVariant="inherit" spacing="none">
-                            <template #myPara>{{ progress }}</template>
+                        <MyTextConstructor bodyVariant="inherit" textColor="inherit" spacing="none">
+                            {{ progress }}
                         </MyTextConstructor>
                     </div>
                     <MyButtonConstructor v-if="failedPages.length && pdfPages.length" size="small" variant="ghost" :disabled="busy" @click="retryFailedPages">
@@ -513,8 +513,8 @@ async function importResults() {
 
                     <div v-if="c.match && !c.match.order_found && c.match.suggested_order" class="mb-3 flex flex-wrap items-center gap-2">
                         <div class="text-xs text-brand-accent">
-                            <MyTextConstructor bodyVariant="inherit" spacing="none">
-                                <template #myPara>Candidate ID {{ c.candidate_id }} is on order {{ c.match.suggested_order }}.</template>
+                            <MyTextConstructor bodyVariant="inherit" textColor="inherit" spacing="none">
+                                Candidate ID {{ c.candidate_id }} is on order {{ c.match.suggested_order }}.
                             </MyTextConstructor>
                         </div>
                         <MyButtonConstructor size="small" variant="outline" @click="useSuggestedOrder(c)">Use this order</MyButtonConstructor>
