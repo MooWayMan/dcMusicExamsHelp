@@ -1,6 +1,7 @@
 <!-- resources/js/pages/admin/Students/Show.vue -->
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3'
+import { ArrowLeft, ChevronRight } from 'lucide-vue-next'
 import PageHeader from '@/components/reusables/PageHeader.vue'
 import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
@@ -40,6 +41,8 @@ const props = defineProps<{
 
 const { animClass } = usePageAnimation()
 
+function goBack() { window.history.back() }
+
 const columns = [
     { key: 'exam_date', title: 'Exam date' },
     { key: 'subject_area', title: 'Subject' },
@@ -56,6 +59,19 @@ const subtitle = `${props.entries.length} exam${props.entries.length === 1 ? '' 
 
 <template>
     <div class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <div :class="['mb-4 flex items-center gap-2 text-sm', animClass('fade-up', 0)]">
+            <button type="button" title="Back" class="cursor-pointer rounded-lg p-2 text-brand-text-soft hover:bg-brand-surface-soft hover:text-brand-accent" @click="goBack">
+                <ArrowLeft class="h-5 w-5" />
+            </button>
+            <Link href="/admin/students" class="text-brand-accent hover:underline">
+                <MyTextConstructor bodyVariant="inherit" textColor="inherit" spacing="none">Students</MyTextConstructor>
+            </Link>
+            <ChevronRight class="h-4 w-4 text-brand-text-soft" />
+            <div class="text-brand-text-soft">
+                <MyTextConstructor bodyVariant="inherit" textColor="inherit" spacing="none">{{ student.full_name }}</MyTextConstructor>
+            </div>
+        </div>
+
         <PageHeader :title="student.full_name" :subtitle="subtitle" eyebrow="Student" size="compact" />
 
         <div :class="['mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2', animClass('fade-up', 1)]">
