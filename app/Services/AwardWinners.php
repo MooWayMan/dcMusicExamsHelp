@@ -12,12 +12,13 @@ use Carbon\CarbonInterface;
  * Every finished quarter against every award, for the admin Award Winners
  * table. A cell is one of three things:
  *
- *   won      — the winners' names (a tie lists them all)
+ *   won      — the winners (a tie lists them all), each with where their
+ *              prize has got to and what they asked for
  *   none     — the awards were published, but nobody reached that band
  *   not_done — the draw was never run, or the awards never published
  *
- * Winners come from PrizeLedger::awards(), the same list the Prizes page
- * reads, so the two pages cannot disagree about who won.
+ * Winners and their progress come from PrizeLedger::rows(), the same list
+ * the Prizes page reads, so the two pages cannot disagree.
  *
  * Rows run from the first quarter anything was recorded to the last quarter
  * that has finished, newest first. The quarter in progress is left off: its
@@ -44,6 +45,8 @@ class AwardWinners
     public function table(?CarbonInterface $today = null): array
     {
         $today ??= now();
+
+        $progress = $this->ledger->rows($today)->keyBy('id');
 
         $winners = $this->ledger->awards()
             ->groupBy(fn (array $a) => self::cellKey($a['year'], $a['quarter'], $a['award_key']));
@@ -86,8 +89,17 @@ class AwardWinners
             ];
 
             foreach (array_keys(PrizeLedger::AWARDS) as $awardKey) {
-                $names = $winners->get(self::cellKey($year, $quarter, $awardKey), collect())
-                    ->pluck('winner')
+                $people = $winners->get(self::cellKey($year, $quarter, $awardKey), collect())
+                    ->map(function (array $a) use ($progress) {
+                        $p = $progress->get(PrizeLedger::prizeId($a['quarter'], $a['year'], $a['award_key'], $a['winner']));
+
+                        return [
+                            'name' => $a['winner'],
+                            'stage_label' => $p['stage_label'],
+                            'needs_paul' => $p['needs_paul'],
+                            'choice' => $p['choice'],
+                        ];
+                    })
                     ->values()
                     ->all();
 
@@ -95,11 +107,11 @@ class AwardWinners
 
                 $row[$awardKey] = [
                     'state' => match (true) {
-                        $names !== [] => 'won',
+                        $people !== [] => 'won',
                         ! $isDraw && $published->has($index) => 'none',
                         default => 'not_done',
                     },
-                    'names' => $names,
+                    'winners' => $people,
                 ];
             }
 

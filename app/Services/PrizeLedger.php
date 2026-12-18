@@ -32,6 +32,7 @@ class PrizeLedger
     public const STAGE_LABELS = [
         'email_not_sent' => 'Email not sent',
         'send_card' => 'Claimed: buy and send the card',
+        'buy_card' => 'Told: buy and send the card',
         'waiting_for_claim' => 'Waiting for them to claim',
         'not_used' => 'Card sent, not used yet',
         'unclaimed' => 'Never claimed: back to the prize fund',
@@ -39,7 +40,13 @@ class PrizeLedger
         'done' => 'Used',
     ];
 
-    private const STAGE_ORDER = ['ran_out', 'unclaimed', 'send_card', 'email_not_sent', 'not_used', 'waiting_for_claim', 'done'];
+    /**
+     * Stages that are waiting on Paul, not on the winner. The Prizes page puts
+     * these in To do / Run out and Award Winners marks them.
+     */
+    public const NEEDS_PAUL = ['email_not_sent', 'send_card', 'buy_card', 'unclaimed', 'ran_out'];
+
+    private const STAGE_ORDER = ['ran_out', 'unclaimed', 'send_card', 'buy_card', 'email_not_sent', 'not_used', 'waiting_for_claim', 'done'];
 
     /**
      * Every award a quarter can have, in the order the Award Winners table
@@ -139,6 +146,10 @@ class PrizeLedger
                 $stage = $expired ? 'unclaimed' : 'waiting_for_claim';
             } elseif (in_array('card_sent', $keys, true) && ! $status['card_sent']) {
                 $stage = 'send_card';
+            } elseif (in_array('bought', $keys, true) && ! $status['bought']) {
+                // The teacher draw has no Card sent box: until Bought is
+                // ticked the card cannot have gone, whatever Email sent says.
+                $stage = 'buy_card';
             } else {
                 $stage = $expired ? 'ran_out' : 'not_used';
             }
@@ -158,9 +169,19 @@ class PrizeLedger
             'status' => $status,
             'stage' => $stage,
             'stage_label' => self::STAGE_LABELS[$stage],
+            'needs_paul' => in_array($stage, self::NEEDS_PAUL, true),
+            'choice' => $tick?->prize_choice,
             'expires_on' => $expires?->toDateString(),
             'expires_label' => $expires?->format('j M Y') ?? '—',
         ];
+    }
+
+    /**
+     * The id a prize row carries. Award Winners looks progress up by it.
+     */
+    public static function prizeId(int $quarter, int $year, string $awardKey, string $winner): string
+    {
+        return self::key($quarter, $year, $awardKey, $winner);
     }
 
     private static function key(int $quarter, int $year, string $awardKey, string $winner): string

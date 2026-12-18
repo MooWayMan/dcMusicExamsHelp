@@ -600,10 +600,7 @@ class QuarterEndController extends Controller
         $allowedSteps = is_string($awardKey) ? (PrizeWorkflow::STEPS_BY_AWARD[$awardKey] ?? []) : [];
 
         $validated = $request->validate([
-            'quarter'          => 'required|integer|min:1|max:4',
-            'year'             => 'required|integer|min:2025|max:2030',
-            'award_key'        => 'required|string|in:'.implode(',', array_keys(PrizeWorkflow::STEPS_BY_AWARD)),
-            'winner_full_name' => 'required|string|max:255',
+            ...PrizeWorkflow::winnerRules(),
             'step'             => [
                 'required',
                 'string',
@@ -612,12 +609,12 @@ class QuarterEndController extends Controller
             'value'            => 'required|boolean',
         ]);
 
-        $record = PrizeWorkflow::firstOrNew([
-            'quarter'          => $validated['quarter'],
-            'year'             => $validated['year'],
-            'award_key'        => $validated['award_key'],
-            'winner_full_name' => $validated['winner_full_name'],
-        ]);
+        $record = PrizeWorkflow::forWinner(
+            (int) $validated['quarter'],
+            (int) $validated['year'],
+            $validated['award_key'],
+            $validated['winner_full_name'],
+        );
 
         $record->setStep($validated['step'], (bool) $validated['value']);
         $record->updated_by = $request->user()->id;

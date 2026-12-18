@@ -12,9 +12,16 @@ interface AwardGroup {
   awards: { key: string; label: string }[]
 }
 
+interface AwardWinner {
+  name: string
+  stage_label: string
+  needs_paul: boolean
+  choice: string | null
+}
+
 interface AwardCell {
   state: 'won' | 'none' | 'not_done'
-  names: string[]
+  winners: AwardWinner[]
 }
 
 interface QuarterRow {
@@ -29,8 +36,9 @@ defineProps<{
   table: { groups: AwardGroup[]; rows: QuarterRow[] }
 }>()
 
-// Who won, whether a quarter was done, and which quarters to show are all
-// decided in App\Services\AwardWinners; this only draws them.
+// Who won, where each prize has got to, whether a quarter was done, and which
+// quarters to show are all decided in App\Services\AwardWinners (progress from
+// PrizeLedger, the same as the Prizes page); this only draws them.
 function cell(row: QuarterRow, key: string): AwardCell {
   return row[key] as AwardCell
 }
@@ -40,7 +48,7 @@ function cell(row: QuarterRow, key: string): AwardCell {
   <div>
     <PageHeader
       title="Award Winners"
-      subtitle="Who won what, every quarter. A line means not done yet."
+      subtitle="Who won what, every quarter, and where each prize has got to. A line means not done yet."
       eyebrow="Admin"
       size="compact"
     />
@@ -76,15 +84,23 @@ function cell(row: QuarterRow, key: string): AwardCell {
                 </MyTextConstructor>
 
                 <template v-if="cell(row, award.key).state === 'won'">
-                  <MyTextConstructor
-                    v-for="name in cell(row, award.key).names"
-                    :key="name"
-                    bodyVariant="inherit"
-                    spacing="none"
-                    textColor="text-brand-text"
-                  >
-                    {{ name }}
-                  </MyTextConstructor>
+                  <div v-for="winner in cell(row, award.key).winners" :key="winner.name" class="flex flex-col">
+                    <MyTextConstructor bodyVariant="inherit" spacing="none" textColor="text-brand-text">
+                      {{ winner.name }}
+                    </MyTextConstructor>
+                    <div class="text-xs">
+                      <MyTextConstructor
+                        bodyVariant="inherit"
+                        spacing="none"
+                        :textColor="winner.needs_paul ? 'text-brand-accent' : 'text-brand-text-soft'"
+                      >
+                        {{ winner.stage_label }}
+                      </MyTextConstructor>
+                      <MyTextConstructor v-if="winner.choice" bodyVariant="inherit" spacing="none" textColor="text-brand-text-soft">
+                        Chose: {{ winner.choice }}
+                      </MyTextConstructor>
+                    </div>
+                  </div>
                 </template>
 
                 <MyTextConstructor

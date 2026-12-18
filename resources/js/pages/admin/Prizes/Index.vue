@@ -7,6 +7,7 @@ import PageHeader from '@/components/reusables/PageHeader.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyTableConstructor from '@/components/reusables/MyTableConstructor.vue'
 import PrizeWorkflowChecks, { type PrizeWorkflowStep } from '@/components/PrizeWorkflowChecks.vue'
+import PrizeChoiceInput from '@/components/PrizeChoiceInput.vue'
 
 interface PrizeRow {
   id: string
@@ -22,6 +23,7 @@ interface PrizeRow {
   stage: string
   stage_label: string
   expires_label: string
+  choice: string | null
 }
 
 const props = defineProps<{ prizes: PrizeRow[] }>()
@@ -32,7 +34,7 @@ const SECTIONS = [
   {
     title: 'To do',
     subtitle: 'Winner emails still to send, and claimed prizes still to buy and send.',
-    stages: ['email_not_sent', 'send_card'],
+    stages: ['email_not_sent', 'send_card', 'buy_card'],
   },
   {
     title: 'Run out',
@@ -64,6 +66,7 @@ const columns = [
   { key: 'winner', title: 'Winner' },
   { key: 'amount_label', title: 'Amount' },
   { key: 'stage_label', title: 'Where it is' },
+  { key: 'choice', title: 'Their choice' },
   { key: 'expires_label', title: 'Runs out' },
   { key: 'progress', title: 'Progress' },
 ]
@@ -96,6 +99,16 @@ function refresh() {
         :sortable="false"
         :stack-on-mobile="true"
       >
+        <template #cell-choice="{ row }">
+          <PrizeChoiceInput
+            :quarter="row.quarter"
+            :year="row.year"
+            :award-key="row.award_key"
+            :winner-full-name="row.winner"
+            :initial="row.choice"
+          />
+        </template>
+
         <template #cell-progress="{ row }">
           <PrizeWorkflowChecks
             :quarter="row.quarter"

@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool   $card_sent  Gift card sent to the winner
  * @property bool   $used       Amazon order page shows the card Redeemed
  * @property \Illuminate\Support\Carbon|null $sent_at  When Email sent was ticked
+ * @property string|null $prize_choice  What the winner asked for, e.g. "Amazon voucher"
  * @property int    $updated_by
  */
 class PrizeWorkflow extends Model
@@ -73,6 +74,7 @@ class PrizeWorkflow extends Model
         'card_sent',
         'used',
         'sent_at',
+        'prize_choice',
         'updated_by',
     ];
 
@@ -85,6 +87,46 @@ class PrizeWorkflow extends Model
         'used' => 'boolean',
         'sent_at' => 'datetime',
     ];
+
+    public const CHOICE_MAX = 100;
+
+    /**
+     * The row for one winner, new and unsaved if nothing has been ticked or
+     * typed for them yet. Tick boxes and the prize choice both find it here.
+     */
+    public static function forWinner(int $quarter, int $year, string $awardKey, string $winnerFullName): self
+    {
+        return self::firstOrNew([
+            'quarter' => $quarter,
+            'year' => $year,
+            'award_key' => $awardKey,
+            'winner_full_name' => $winnerFullName,
+        ]);
+    }
+
+    /**
+     * Validation for the four fields that name one winner.
+     *
+     * @return array<string, string>
+     */
+    public static function winnerRules(): array
+    {
+        return [
+            'quarter' => 'required|integer|min:1|max:4',
+            'year' => 'required|integer|min:2025|max:2030',
+            'award_key' => 'required|string|in:'.implode(',', array_keys(self::STEPS_BY_AWARD)),
+            'winner_full_name' => 'required|string|max:255',
+        ];
+    }
+
+    /**
+     * Save what the winner asked for. Blank clears it.
+     */
+    public function setChoice(?string $choice): void
+    {
+        $choice = trim((string) $choice);
+        $this->prize_choice = $choice === '' ? null : $choice;
+    }
 
     /**
      * Tick or untick one box. Ticking Email sent records the day, which is

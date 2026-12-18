@@ -103,6 +103,22 @@ it('flags a teacher draw card that has not been used in 12 months, and clears it
         ->and($row['expires_label'])->toBe('—');
 });
 
+it('keeps a teacher draw in to do until the card is bought, even once the email has gone', function (): void {
+    prizeLedgerDraw('teacher', 3, 2026, 'Maria Nielsen', '2026-11-29', $this->admin->id);
+    prizeLedgerTicks(3, 2026, 'teacher_draw', 'Maria Nielsen', ['sent' => true], '2026-11-29 21:31');
+
+    $row = prizeLedgerRow('Maria Nielsen', '2026-12-18');
+    expect($row['stage'])->toBe('buy_card')
+        ->and($row['stage_label'])->toBe('Told: buy and send the card')
+        ->and($row['needs_paul'])->toBeTrue();
+
+    PrizeWorkflow::first()->forceFill(['bought' => true])->save();
+
+    $row = prizeLedgerRow('Maria Nielsen', '2026-12-18');
+    expect($row['stage'])->toBe('not_used')
+        ->and($row['needs_paul'])->toBeFalse();
+});
+
 it('turns each published top scorer into a prize with their share of the token', function (): void {
     TopScorerPublication::create([
         'quarter' => 2,
