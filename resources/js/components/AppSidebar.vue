@@ -28,6 +28,7 @@ import {
     ClipboardCheck,
     TicketCheck,
     Trophy,
+    PlayCircle,
 } from 'lucide-vue-next';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -62,7 +63,7 @@ const mainNavItems: NavItem[] = [
 //   1. Overview  — single landing screen for the admin
 //   2. People    — Contacts / Schools / Students
 //   3. Exams     — Orders → Exam Entries → Pending Results → Certificates → Quarter End
-//   4. Tools     — Tasks / Roadmap / Page Maintenance / Session Hours
+//   4. Tools     — Tasks / Roadmap / Claude Jobs / Page Maintenance / Session Hours
 
 const adminOverviewNavItems: NavItem[] = [
     {
@@ -201,6 +202,11 @@ const adminToolsNavItems: NavItem[] = [
         title: 'Results Scan',
         href: '/admin/results-scan',
         icon: ClipboardCheck,
+    },
+    {
+        title: 'Claude Jobs',
+        href: '/admin/claude-jobs',
+        icon: PlayCircle,
     },
     {
         title: 'Page Maintenance',

@@ -60,6 +60,15 @@ return [
     |                   consent. Leave blank until the property exists in HubSpot
     |                   (the sync stays inert for service until it is set).
     */
+    // Starting Paul's Claude scheduled tasks from /admin/claude-jobs. Live site
+    // only, so staging can never set off a real job. The endpoint is
+    // Anthropic's experimental "fire" API for a scheduled task.
+    'claude_jobs' => [
+        'enabled' => env('APP_ENV') === 'production',
+        'fire_url' => 'https://api.anthropic.com/v1/claude_code/routines/%s/fire',
+        'version' => '2026-10-21',
+    ],
+
     'hubspot' => [
         'token' => env('APP_ENV') === 'production' ? env('HUBSPOT_API_TOKEN') : null,
         'base_url' => env('HUBSPOT_BASE_URL', 'https://api.hubapi.com'),
