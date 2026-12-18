@@ -25,10 +25,25 @@ watch(() => props.initial, (next) => {
   saved = next ?? ''
 })
 
-async function save() {
+let inFlight: Promise<void> | null = null
+
+// Also called by the Prizes popup before it closes, so a choice typed and
+// not yet blurred is saved before the list is fetched again.
+async function save(): Promise<void> {
+  if (inFlight) await inFlight
   const choice = String(value.value).trim()
   if (choice === saved) return
+  inFlight = post(choice)
+  try {
+    await inFlight
+  } finally {
+    inFlight = null
+  }
+}
 
+defineExpose({ save })
+
+async function post(choice: string): Promise<void> {
   try {
     const res = await fetch('/admin/prizes/choice', {
       method: 'POST',

@@ -6,25 +6,9 @@ import { ChevronDown, ChevronUp } from 'lucide-vue-next'
 import PageHeader from '@/components/reusables/PageHeader.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyTableConstructor from '@/components/reusables/MyTableConstructor.vue'
-import PrizeWorkflowChecks, { type PrizeWorkflowStep } from '@/components/PrizeWorkflowChecks.vue'
-import PrizeChoiceInput from '@/components/PrizeChoiceInput.vue'
-
-interface PrizeRow {
-  id: string
-  quarter: number
-  year: number
-  quarter_label: string
-  award_key: string
-  prize: string
-  winner: string
-  amount_label: string
-  steps: PrizeWorkflowStep[]
-  status: Record<string, boolean>
-  stage: string
-  stage_label: string
-  expires_label: string
-  choice: string | null
-}
+import PrizeWorkflowChecks from '@/components/PrizeWorkflowChecks.vue'
+import PrizeProgressPopup from '@/components/PrizeProgressPopup.vue'
+import type { PrizeRow } from '@/types/prizes'
 
 const props = defineProps<{ prizes: PrizeRow[] }>()
 
@@ -71,8 +55,19 @@ const columns = [
   { key: 'progress', title: 'Progress' },
 ]
 
-// A tick can move a prize to another table, so fetch the list again.
-function refresh() {
+// A tick saves at once and opens the prize's popup with that box ticked, so
+// a catch-up (Claimed, Bought, Card sent) is done in one place. The list is
+// fetched again only when the popup closes, so the row moves once.
+const openPrize = ref<PrizeRow | null>(null)
+const openStatus = ref<Record<string, boolean>>({})
+
+function openPopup(row: PrizeRow, status: Record<string, boolean>) {
+  openStatus.value = { ...status }
+  openPrize.value = row
+}
+
+function onPopupClosed() {
+  openPrize.value = null
   router.reload({ only: ['prizes'] })
 }
 </script>
@@ -100,13 +95,11 @@ function refresh() {
         :stack-on-mobile="true"
       >
         <template #cell-choice="{ row }">
-          <PrizeChoiceInput
-            :quarter="row.quarter"
-            :year="row.year"
-            :award-key="row.award_key"
-            :winner-full-name="row.winner"
-            :initial="row.choice"
-          />
+          <div class="w-44">
+            <MyButtonConstructor size="small" variant="outline" :full-width="true" @click="openPopup(row, row.status)">
+              {{ row.choice || 'Add their choice' }}
+            </MyButtonConstructor>
+          </div>
         </template>
 
         <template #cell-progress="{ row }">
@@ -117,7 +110,7 @@ function refresh() {
             :winner-full-name="row.winner"
             :steps="row.steps"
             :initial="row.status"
-            @saved="refresh"
+            @saved="(status) => openPopup(row, status)"
           />
         </template>
       </MyTableConstructor>
@@ -128,5 +121,7 @@ function refresh() {
         </MyButtonConstructor>
       </div>
     </div>
+
+    <PrizeProgressPopup :prize="openPrize" :status="openStatus" @closed="onPopupClosed" />
   </div>
 </template>
