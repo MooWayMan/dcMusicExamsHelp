@@ -36,6 +36,7 @@ class ClaudeJobs
                 'description' => $job->description,
                 'schedule_label' => $job->schedule_label,
                 'trigger_id' => $job->trigger_id,
+                'has_token' => $job->token !== null,
                 'last_started_label' => $job->last_started_at?->timezone('Europe/London')->format('D j M, H:i'),
                 'last_started_by' => $job->startedBy?->name,
                 'last_session_url' => $job->last_session_url,
@@ -78,6 +79,10 @@ class ClaudeJobs
     {
         if (! config('services.claude_jobs.enabled')) {
             return ['ok' => false, 'message' => 'Jobs only start from the live site.', 'session_url' => null];
+        }
+
+        if ($job->token === null) {
+            return ['ok' => false, 'message' => "This job hasn't got its token yet. Press Edit and paste it in.", 'session_url' => null];
         }
 
         try {

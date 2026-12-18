@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $description
  * @property string|null $schedule_label
  * @property string $trigger_id
- * @property string $token
+ * @property string|null $token  Null until Paul pastes it in
  * @property \Illuminate\Support\Carbon|null $last_started_at
  * @property int|null $last_started_by
  * @property string|null $last_session_url

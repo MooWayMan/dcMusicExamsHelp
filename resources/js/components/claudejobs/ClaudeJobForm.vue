@@ -12,6 +12,7 @@ export interface ClaudeJobRow {
   description: string | null
   schedule_label: string | null
   trigger_id: string
+  has_token: boolean
   last_started_label: string | null
   last_started_by: string | null
   last_session_url: string | null
@@ -19,7 +20,7 @@ export interface ClaudeJobRow {
 }
 
 // Add a job (no job given) or change one. The token is never sent to the page:
-// on an existing job a blank token box keeps the token it already has.
+// on a job that already has one, a blank token box keeps it.
 const props = defineProps<{ job?: ClaudeJobRow }>()
 const emit = defineEmits<{ (e: 'done'): void }>()
 
@@ -55,7 +56,7 @@ function submit() {
       v-model="form.token"
       type="password"
       size="compact"
-      :label="job ? 'Token (leave blank to keep the saved one)' : 'Token from Claude'"
+      :label="job?.has_token ? 'Token (leave blank to keep the saved one)' : 'Token from Claude'"
       placeholder="sk-ant-oat01-…"
       autocomplete="off"
       :error="form.errors.token"

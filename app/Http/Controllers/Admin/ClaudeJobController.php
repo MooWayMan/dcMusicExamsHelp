@@ -72,7 +72,8 @@ class ClaudeJobController extends Controller
                     }
                 },
             ],
-            'token' => [$job ? 'nullable' : 'required', 'string', 'max:500'],
+            // Required until the job has a token; after that a blank box keeps it.
+            'token' => [$job?->token !== null ? 'nullable' : 'required', 'string', 'max:500'],
         ]);
 
         return $data;

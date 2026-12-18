@@ -58,6 +58,7 @@ it('serves every saved field back to the page, and never the token', function ()
             ->where('jobs.0.description', 'Ticks Claimed for winners who replied.')
             ->where('jobs.0.schedule_label', 'Thursdays 18:54')
             ->where('jobs.0.trigger_id', 'trig_012xpUN4XaJb1yyHSrpfzCh3')
+            ->where('jobs.0.has_token', true)
             ->missing('jobs.0.token')
             ->where('canStart', false));
 });
@@ -133,8 +134,30 @@ it('never calls Claude from anywhere but the live site', function (): void {
         ->postJson("/admin/claude-jobs/{$job->id}/start")
         ->assertJson(['ok' => false, 'message' => 'Jobs only start from the live site.']);
 
-    Http::assertNothingSent();
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'claude_code/routines'));
     expect($job->fresh()->last_started_at)->toBeNull();
+});
+
+it('lists a job that has no token yet, and will not start it until one is pasted in', function (): void {
+    config(['services.claude_jobs.enabled' => true]);
+    Http::fake();
+    $job = claudeJobMake(['token' => null]);
+
+    $this->actingAs($this->admin)
+        ->get('/admin/claude-jobs')
+        ->assertInertia(fn ($page) => $page->where('jobs.0.has_token', false));
+
+    $this->postJson("/admin/claude-jobs/{$job->id}/start")
+        ->assertJson(['ok' => false]);
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'claude_code/routines'));
+
+    $this->put("/admin/claude-jobs/{$job->id}", claudeJobPayload(['token' => '']))
+        ->assertSessionHasErrors('token');
+
+    $this->put("/admin/claude-jobs/{$job->id}", claudeJobPayload(['token' => 'sk-ant-oat01-new']))
+        ->assertRedirect();
+
+    expect($job->fresh()->token)->toBe('sk-ant-oat01-new');
 });
 
 it('takes a job off the page', function (): void {

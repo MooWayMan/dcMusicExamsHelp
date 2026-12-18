@@ -97,14 +97,17 @@ function remove(job: ClaudeJobRow) {
             </div>
 
             <div class="flex gap-2">
-              <MyButtonConstructor size="small" :icon="Play" :disabled="! canStart || starting !== null" @click="start(job)">Run now</MyButtonConstructor>
+              <MyButtonConstructor size="small" :icon="Play" :disabled="! canStart || ! job.has_token || starting !== null" @click="start(job)">Run now</MyButtonConstructor>
               <MyButtonConstructor size="small" variant="outline" :icon="Pencil" @click="editing = job.id">Edit</MyButtonConstructor>
               <MyButtonConstructor size="small" variant="outline" :icon="Trash2" @click="remove(job)">Remove</MyButtonConstructor>
             </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-3 text-xs">
-            <MyTextConstructor v-if="starting === job.id" bodyVariant="inherit" spacing="none" textColor="text-brand-text-soft">
+            <MyTextConstructor v-if="! job.has_token" bodyVariant="inherit" spacing="none" textColor="text-brand-accent">
+              Needs its token before Run now works: press Edit and paste it in.
+            </MyTextConstructor>
+            <MyTextConstructor v-else-if="starting === job.id" bodyVariant="inherit" spacing="none" textColor="text-brand-text-soft">
               Asking Claude to start it…
             </MyTextConstructor>
             <MyTextConstructor v-else-if="results[job.id]" bodyVariant="inherit" spacing="none" :textColor="results[job.id].ok ? 'text-brand-accent' : 'text-brand-danger'">
