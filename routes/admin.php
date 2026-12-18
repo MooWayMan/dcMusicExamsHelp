@@ -4,7 +4,6 @@
 
 use App\Http\Controllers\Admin\AddressLabelController;
 use App\Http\Controllers\Admin\CertificateController;
-use App\Http\Controllers\Admin\ClaudeJobController;
 use App\Http\Controllers\Admin\ContactController;
 use App\Http\Controllers\Admin\ContactLogController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -205,11 +204,6 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::get('quick-replies', [QuickRepliesController::class, 'index'])->name('quick-replies.index');
 
         // Session Logs — daily hours tracking
-        Route::get('claude-jobs', [ClaudeJobController::class, 'index'])->name('claude-jobs.index');
-        Route::post('claude-jobs', [ClaudeJobController::class, 'store'])->name('claude-jobs.store');
-        Route::put('claude-jobs/{claudeJob}', [ClaudeJobController::class, 'update'])->name('claude-jobs.update');
-        Route::delete('claude-jobs/{claudeJob}', [ClaudeJobController::class, 'destroy'])->name('claude-jobs.destroy');
-        Route::post('claude-jobs/{claudeJob}/start', [ClaudeJobController::class, 'start'])->name('claude-jobs.start');
         Route::get('session-logs', [SessionLogController::class, 'index'])->name('session-logs.index');
         Route::post('session-logs', [SessionLogController::class, 'store'])->name('session-logs.store');
         Route::put('session-logs/{sessionLog}', [SessionLogController::class, 'update'])->name('session-logs.update');
