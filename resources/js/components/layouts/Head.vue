@@ -55,7 +55,7 @@ const computedOgDescription = computed(() => {
   return props.ogDescription || computedDescription.value
 })
 
-const DEFAULT_OG_IMAGE = 'https://dcmusicexamshelp.s3.eu-west-2.amazonaws.com/logos/musicexamshelp_logo2.png'
+const DEFAULT_OG_IMAGE = 'https://musicexams.help/images/social-share.png'
 
 const computedOgImage = computed(() => {
   return props.ogImage || DEFAULT_OG_IMAGE

@@ -138,9 +138,23 @@
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600" rel="stylesheet" />
 
+        @php($shareDescription = 'Book Trinity College London music exams through centre 120. Digital and face-to-face grades, free certificates, recognition and incentives for students and teachers.')
         @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
         <x-inertia::head>
             <title>{{ config('app.name', 'Laravel') }}</title>
+            {{-- Link previews: LinkedIn, Facebook and WhatsApp read this HTML
+                 without running JavaScript, so Head.vue alone left shared links
+                 with no picture. data-inertia hands each tag over to Head.vue
+                 in the browser, so a page never ends up with two sets. --}}
+            <meta name="description" content="{{ $shareDescription }}" data-inertia="">
+            <meta property="og:type" content="website" data-inertia="">
+            <meta property="og:site_name" content="musicExams.help" data-inertia="">
+            <meta property="og:title" content="musicExams.help: help with Trinity music exams" data-inertia="">
+            <meta property="og:description" content="{{ $shareDescription }}" data-inertia="">
+            <meta property="og:image" content="{{ asset('images/social-share.png') }}" data-inertia="">
+            <meta property="og:image:width" content="1200" data-inertia="">
+            <meta property="og:image:height" content="627" data-inertia="">
+            <meta name="twitter:card" content="summary_large_image" data-inertia="">
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
