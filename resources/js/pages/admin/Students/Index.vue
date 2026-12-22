@@ -5,8 +5,10 @@ import { ref, watch } from 'vue'
 import { Search, Music, Users, BookOpen, ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import PageHeader from '@/components/reusables/PageHeader.vue'
 import { usePageAnimation } from '@/composables/usePageAnimation'
+import { useRememberListUrl } from '@/composables/useListReturn'
 
 const { animClass } = usePageAnimation()
+useRememberListUrl('/admin/students')
 
 interface InstrumentChip {
     id: number

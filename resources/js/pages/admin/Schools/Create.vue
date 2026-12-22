@@ -3,6 +3,9 @@
 import { useForm, Link } from '@inertiajs/vue3'
 import { ArrowLeft, Save, X } from 'lucide-vue-next'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
+import { useListReturnHref } from '@/composables/useListReturn'
+
+const schoolsHref = useListReturnHref('/admin/schools')
 
 const form = useForm({
     name: '',
@@ -80,7 +83,7 @@ function goBack() { window.history.back() }
             </div>
 
             <div class="flex items-center justify-end gap-3">
-                <Link href="/admin/schools">
+                <Link :href="schoolsHref">
                     <MyButtonConstructor variant="ghost" size="large" :icon="X">Cancel</MyButtonConstructor>
                 </Link>
                 <MyButtonConstructor variant="primary" size="large" :icon="Save" type="submit" :disabled="form.processing">

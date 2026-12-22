@@ -5,6 +5,9 @@ import { useForm, Link } from '@inertiajs/vue3'
 import { ArrowLeft, Save, X, Plus, Trash2 } from 'lucide-vue-next'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import { usePageAnimation } from '@/composables/usePageAnimation'
+import { useListReturnHref } from '@/composables/useListReturn'
+
+const ordersHref = useListReturnHref('/admin/orders')
 
 interface Teacher { id: number; name: string; email?: string }
 interface School { id: number; name: string }
@@ -253,7 +256,7 @@ function inputClass() {
 
             <!-- Actions -->
             <div class="flex items-center justify-end gap-3">
-                <Link href="/admin/orders">
+                <Link :href="ordersHref">
                     <MyButtonConstructor variant="ghost" size="large" :icon="X">Cancel</MyButtonConstructor>
                 </Link>
                 <MyButtonConstructor variant="primary" size="large" :icon="Save" type="submit" :disabled="form.processing">

@@ -5,6 +5,7 @@ import { ref, watch } from 'vue'
 import { Plus, Search, Eye, Pencil, Trash2, MapPin, Phone } from 'lucide-vue-next'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import PageHeader from '@/components/reusables/PageHeader.vue'
+import { useRememberListUrl } from '@/composables/useListReturn'
 
 interface SchoolContact {
     id: number
@@ -39,6 +40,8 @@ const props = defineProps<{
     schools: PaginatedData
     filters: { search: string | null; sort: string; direction: string }
 }>()
+
+useRememberListUrl('/admin/schools')
 
 const search = ref(props.filters.search ?? '')
 let searchTimeout: ReturnType<typeof setTimeout>

@@ -5,6 +5,7 @@ import { ref, watch } from 'vue'
 import { Search, Eye, Monitor, MapPin, TrendingUp, ChevronLeft, ChevronRight, Plus, CheckCircle2, Clock } from 'lucide-vue-next'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import PageHeader from '@/components/reusables/PageHeader.vue'
+import { useRememberListUrl } from '@/composables/useListReturn'
 
 interface Order {
     id: number
@@ -46,6 +47,8 @@ const props = defineProps<{
     periodOptions: { quarters: PeriodOption[]; years: PeriodOption[] }
     filters: { search: string | null; method: string | null; status: string | null; paid: string | null; entries: string | null; period: string | null; sort: string; direction: string }
 }>()
+
+useRememberListUrl('/admin/orders')
 
 const search = ref(props.filters.search ?? '')
 let searchTimeout: ReturnType<typeof setTimeout>

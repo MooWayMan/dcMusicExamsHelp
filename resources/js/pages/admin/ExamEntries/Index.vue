@@ -8,8 +8,10 @@ import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyInputConstructor from '@/components/reusables/MyInputConstructor.vue'
 import { usePageAnimation } from '@/composables/usePageAnimation'
+import { useListReturnHref } from '@/composables/useListReturn'
 
 const { animClass } = usePageAnimation()
+const studentsHref = useListReturnHref('/admin/students')
 
 interface ExamEntryRow {
     id: number
@@ -215,7 +217,7 @@ function submitEdit() {
     <div class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <!-- Back link when coming from students -->
         <div v-if="filters.from === 'students'" :class="['mb-4', animClass('fade-up', 0)]">
-            <Link href="/admin/students"
+            <Link :href="studentsHref"
                 class="inline-flex items-center gap-2 text-brand-text-soft transition-colors hover:text-brand-accent">
                 <ArrowLeft class="h-5 w-5" />
                 <span class="text-base font-medium">Students</span>

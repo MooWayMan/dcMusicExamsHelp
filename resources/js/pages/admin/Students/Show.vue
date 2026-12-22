@@ -7,6 +7,7 @@ import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import MyTableConstructor from '@/components/reusables/MyTableConstructor.vue'
 import { usePageAnimation } from '@/composables/usePageAnimation'
+import { useListReturnHref } from '@/composables/useListReturn'
 
 // One student and every exam they have taken, whichever teacher booked it and
 // whatever candidate number Trinity gave it. Entries are joined to the student
@@ -40,6 +41,7 @@ const props = defineProps<{
 }>()
 
 const { animClass } = usePageAnimation()
+const studentsHref = useListReturnHref('/admin/students')
 
 function goBack() { window.history.back() }
 
@@ -63,7 +65,7 @@ const subtitle = `${props.entries.length} exam${props.entries.length === 1 ? '' 
             <button type="button" title="Back" class="cursor-pointer rounded-lg p-2 text-brand-text-soft hover:bg-brand-surface-soft hover:text-brand-accent" @click="goBack">
                 <ArrowLeft class="h-5 w-5" />
             </button>
-            <Link href="/admin/students" class="text-brand-accent hover:underline">
+            <Link :href="studentsHref" class="text-brand-accent hover:underline">
                 <MyTextConstructor bodyVariant="inherit" textColor="inherit" spacing="none">Students</MyTextConstructor>
             </Link>
             <ChevronRight class="h-4 w-4 text-brand-text-soft" />
