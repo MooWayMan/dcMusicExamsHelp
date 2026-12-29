@@ -95,7 +95,7 @@ return [
                     'You provide the room, a suitable piano and a steward. The steward must be a responsible adult, other than the teacher, with a current DBS check.',
                     'If the day can’t go ahead, your pupils move to one of my normal exam days.',
                 ]],
-                ['text' => 'A digital piano is fine up to Grade 5 if it meets Trinity’s requirements and every candidate agrees beforehand. For Grade 6 and above, please ask me first.'],
+                ['text' => 'A digital piano is fine for any grade if it meets Trinity’s requirements and every candidate agrees beforehand. Diplomas need an acoustic piano.'],
             ],
         ],
         [
