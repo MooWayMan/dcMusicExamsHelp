@@ -71,6 +71,7 @@ const navigation = computed<NavItem[]>(() => {
       children: [
         { name: 'For Teachers', href: '/for-teachers' },
         { name: 'Teacher Awards', href: '/for-teachers/awards' },
+        { name: 'Earn Commission', href: '/teacher-commission' },
         { name: 'For Parents', href: '/for-parents' },
         { name: 'For Students', href: '/for-students' },
         { name: 'Books', href: '/books' },

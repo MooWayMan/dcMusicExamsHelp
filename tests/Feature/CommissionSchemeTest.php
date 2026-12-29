@@ -1,0 +1,242 @@
+<?php
+
+// tests/Feature/CommissionSchemeTest.php
+//
+// The teacher commission scheme: the public page, joining it, the emails and
+// the admin list. The calculator's sums are in tests/js/commission.test.ts.
+
+use App\Mail\CommissionMemberJoined;
+use App\Mail\CommissionWelcome;
+use App\Models\CommissionMember;
+use App\Models\Subscriber;
+use App\Models\User;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
+use Symfony\Component\Process\Process;
+
+uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+function commissionForm(array $overrides = []): array
+{
+    return [
+        'name' => 'Tina Teacher',
+        'email' => 'Tina@Example.com',
+        'joining_as' => 'teacher',
+        'school_name' => null,
+        'pupils_per_year' => '5-9',
+        'agreed' => true,
+        'rules_version' => config('commission_rules.version'),
+        'marketing_consent' => false,
+        'source' => null,
+        'website_url' => '',
+        ...$overrides,
+    ];
+}
+
+beforeEach(function () {
+    Mail::fake();
+});
+
+test('the calculator sums are right', function () {
+    $process = new Process(
+        ['node', '--import', './tests/js/register-alias.mjs', '--test', 'tests/js/commission.test.ts'],
+        base_path(),
+    );
+    $process->setTimeout(120);
+    $process->run();
+
+    expect($process->isSuccessful())->toBeTrue($process->getOutput().$process->getErrorOutput());
+});
+
+test('the page gets its figures from config', function () {
+    $this->get('/teacher-commission')->assertOk()->assertInertia(
+        fn ($page) => $page
+            ->component('TeacherCommission')
+            ->where('year', 2027)
+            ->where('digitalPercent', 12)
+            ->where('faceToFace.0.percent', 10)
+            ->where('faceToFace.1.from', 10)
+            ->where('rulesVersion', config('commission_rules.version'))
+            ->has('pupilBands', 4)
+    );
+});
+
+test('the rules say the same figures as config', function () {
+    $rules = json_encode(config('commission_rules.sections'), JSON_UNESCAPED_UNICODE);
+
+    expect($rules)
+        ->toContain('Digital practical grades and diplomas: '.config('commission.digital_percent').'% of the exam fee')
+        ->toContain('The exam date is in '.config('commission.year').'.');
+
+    foreach (config('commission.face_to_face') as $rate) {
+        $band = $rate['to'] ? "{$rate['from']} to {$rate['to']}" : "{$rate['from']} or more";
+        expect($rules)->toContain("Face-to-face, {$band} pupils in one session: {$rate['percent']}% of the exam fees");
+    }
+});
+
+test('a teacher can join, and what they agreed to is saved', function () {
+    $this->postJson('/teacher-commission/join', commissionForm(['source' => 'Facebook']))
+        ->assertOk()
+        ->assertJson(['success' => true, 'emailed' => true]);
+
+    $member = CommissionMember::sole();
+
+    expect($member->name)->toBe('Tina Teacher')
+        ->and($member->email)->toBe('tina@example.com')
+        ->and($member->joining_as)->toBe('teacher')
+        ->and($member->school_name)->toBe('')
+        ->and($member->pupils_per_year)->toBe('5-9')
+        ->and($member->rules_version)->toBe(config('commission_rules.version'))
+        ->and($member->rules_agreed['sections'])->toHaveCount(count(config('commission_rules.sections')))
+        ->and($member->agreed_at)->not->toBeNull()
+        ->and($member->source)->toBe('facebook');
+
+    Mail::assertSent(CommissionWelcome::class, fn ($mail) => $mail->hasTo('tina@example.com'));
+    Mail::assertSent(CommissionMemberJoined::class, fn ($mail) => $mail->hasTo('musicexams@musicexams.help'));
+});
+
+test('a school must give its name', function () {
+    $this->postJson('/teacher-commission/join', commissionForm(['joining_as' => 'school']))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('school_name');
+
+    $this->postJson('/teacher-commission/join', commissionForm(['joining_as' => 'school', 'school_name' => 'Hilltop Music']))
+        ->assertOk();
+
+    expect(CommissionMember::sole()->school_name)->toBe('Hilltop Music');
+});
+
+test('someone who teaches privately and for a school can join as both', function () {
+    $this->postJson('/teacher-commission/join', commissionForm())->assertOk();
+    $this->postJson('/teacher-commission/join', commissionForm(['joining_as' => 'school', 'school_name' => 'Hilltop Music']))->assertOk();
+
+    expect(CommissionMember::count())->toBe(2);
+});
+
+test('joining again keeps the first record and does not tell Paul twice', function () {
+    $this->postJson('/teacher-commission/join', commissionForm())->assertOk();
+    $this->postJson('/teacher-commission/join', commissionForm(['name' => 'Someone Else', 'pupils_per_year' => '20+']))->assertOk();
+
+    expect(CommissionMember::sole()->name)->toBe('Tina Teacher');
+    Mail::assertSentCount(3);
+    Mail::assertSent(CommissionMemberJoined::class, 1);
+});
+
+test('a new version of the rules is a new record beside the old one', function () {
+    $first = config('commission_rules.version');
+    $this->postJson('/teacher-commission/join', commissionForm())->assertOk();
+
+    config(['commission_rules.version' => $first + 1]);
+    $this->postJson('/teacher-commission/join', commissionForm())->assertOk();
+
+    expect(CommissionMember::orderBy('rules_version')->pluck('rules_version')->all())->toBe([$first, $first + 1]);
+});
+
+test('nobody joins without agreeing, or by agreeing to rules that have changed', function (array $bad, string $field) {
+    $this->postJson('/teacher-commission/join', commissionForm($bad))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors($field);
+
+    expect(CommissionMember::count())->toBe(0);
+    Mail::assertNothingSent();
+})->with([
+    'box not ticked' => [['agreed' => false], 'agreed'],
+    'old rules' => [['rules_version' => 0], 'rules_version'],
+    'no pupils chosen' => [['pupils_per_year' => ''], 'pupils_per_year'],
+    'a link as a name' => [['name' => 'See https://spam.example'], 'name'],
+    'a markdown link as a name' => [['name' => '[Click](spam)'], 'name'],
+]);
+
+test('honeypot: a bot is thanked and nothing is saved or sent', function () {
+    $this->postJson('/teacher-commission/join', commissionForm(['website_url' => 'https://spam.example']))
+        ->assertOk()
+        ->assertJson(['success' => true]);
+
+    expect(CommissionMember::count())->toBe(0);
+    Mail::assertNothingSent();
+});
+
+test('throttle: the sixth try in a minute is refused', function () {
+    for ($i = 1; $i <= 5; $i++) {
+        $this->postJson('/teacher-commission/join', commissionForm(['email' => "t{$i}@example.com"]))->assertOk();
+    }
+
+    $this->postJson('/teacher-commission/join', commissionForm(['email' => 't6@example.com']))->assertStatus(429);
+});
+
+test('only the optional tick adds someone to the mailing list', function () {
+    $this->postJson('/teacher-commission/join', commissionForm())->assertOk();
+    expect(Subscriber::count())->toBe(0);
+
+    $this->postJson('/teacher-commission/join', commissionForm(['email' => 'news@example.com', 'marketing_consent' => true]))->assertOk();
+
+    expect(Subscriber::sole())
+        ->email->toBe('news@example.com')
+        ->source->toBe('commission_scheme')
+        ->marketing_consent_at->not->toBeNull();
+});
+
+test('an existing subscriber keeps their own details when they tick the box', function () {
+    Subscriber::factory()->create(['name' => 'T. Teacher', 'email' => 'Tina@example.com', 'source' => 'website', 'marketing_consent_at' => null]);
+
+    $this->postJson('/teacher-commission/join', commissionForm(['marketing_consent' => true]))->assertOk();
+
+    expect(Subscriber::sole())
+        ->name->toBe('T. Teacher')
+        ->source->toBe('website')
+        ->marketing_consent_at->not->toBeNull();
+});
+
+test('the welcome email carries every rule they agreed to', function () {
+    $this->postJson('/teacher-commission/join', commissionForm())->assertOk();
+
+    $html = html_entity_decode((new CommissionWelcome(CommissionMember::sole()))->render(), ENT_QUOTES);
+
+    expect($html)->toContain('Hi Tina');
+    foreach (config('commission_rules.sections') as $section) {
+        expect($html)->toContain($section['title']);
+        foreach ($section['blocks'] as $block) {
+            foreach ($block['list'] ?? [$block['text']] as $line) {
+                expect($html)->toContain($line);
+            }
+        }
+    }
+});
+
+test('the email to Paul says who joined', function () {
+    $this->postJson('/teacher-commission/join', commissionForm(['joining_as' => 'school', 'school_name' => 'Hilltop Music']))->assertOk();
+
+    expect((new CommissionMemberJoined(CommissionMember::sole()))->render())
+        ->toContain('Tina Teacher')
+        ->toContain('Hilltop Music')
+        ->toContain('/admin/commission-members');
+});
+
+test('the site has nowhere to keep bank details', function () {
+    foreach (Schema::getColumnListing('commission_members') as $column) {
+        expect($column)->not->toMatch('/bank|sort_code|account|iban/');
+    }
+});
+
+test('the admin list is for admins only', function () {
+    $this->get('/admin/commission-members')->assertRedirect('/login');
+
+    $this->actingAs(User::factory()->create(['role' => 'teacher']))
+        ->get('/admin/commission-members')
+        ->assertForbidden();
+});
+
+test('the admin list shows who joined', function () {
+    $this->postJson('/teacher-commission/join', commissionForm())->assertOk();
+
+    $this->actingAs(User::factory()->create(['role' => 'admin']))
+        ->get('/admin/commission-members')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('admin/CommissionMembers/Index')
+            ->has('members', 1)
+            ->where('members.0.name', 'Tina Teacher')
+            ->where('members.0.joining_as', 'Teacher')
+            ->where('members.0.pupils', '5 to 9')
+            ->where('members.0.source', 'Not known'));
+});

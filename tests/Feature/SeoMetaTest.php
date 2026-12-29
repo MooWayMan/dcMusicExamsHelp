@@ -14,7 +14,7 @@ $publicPages = [
     'ExamGuideExpect', 'ExamGuideUcas', 'ExamGuideSyllabuses', 'ExamGuideOwnChoice', 'ExamGuideSpecialNeeds', 'Books',
     'TrinityExamInformation', 'SwitchToCentre120', 'TeacherAwards', 'Incentives',
     'ExamFees', 'Contact', 'ThankYou', 'PrivacyPolicy', 'TermsOfUse',
-    'CookiePolicy', 'Sitemap',
+    'CookiePolicy', 'Sitemap', 'TeacherCommission', 'CommissionRules',
 ];
 
 test('MyTextConstructor supports a titleTag prop', function () {

@@ -167,6 +167,21 @@ test('GET /for-teachers/awards returns 200', function () {
         ->assertStatus(200);
 });
 
+test('GET /teacher-commission returns 200', function () {
+    $this->get('/teacher-commission')
+        ->assertStatus(200);
+});
+
+test('GET /teacher-commission with utm params returns 200', function () {
+    $this->get('/teacher-commission?utm_source=facebook&utm_medium=paid&utm_campaign=commission_2027')
+        ->assertStatus(200);
+});
+
+test('GET /teacher-commission/rules returns 200', function () {
+    $this->get('/teacher-commission/rules')
+        ->assertStatus(200);
+});
+
 test('GET /contact returns 200', function () {
     $this->get('/contact')
         ->assertStatus(200);

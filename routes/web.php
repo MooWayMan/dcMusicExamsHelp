@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ImpersonationController;
+use App\Http\Controllers\CommissionSchemeController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PiecePlanController;
@@ -81,6 +82,9 @@ Route::inertia('/faq', 'Faq')->name('faq');
 Route::inertia('/for-teachers', 'ForTeachers')->name('for-teachers');
 Route::redirect('/for-teachers/faber-discounts', '/books', 301);
 Route::inertia('/for-teachers/awards', 'TeacherAwards')->name('teacher-awards');
+// Teacher commission scheme: the page and sign-up form, and the rules.
+Route::get('/teacher-commission', [CommissionSchemeController::class, 'show'])->name('teacher-commission');
+Route::get('/teacher-commission/rules', [CommissionSchemeController::class, 'rules'])->name('teacher-commission.rules');
 Route::inertia('/switch-to-centre-120', 'SwitchToCentre120')->name('switch-to-centre-120');
 Route::inertia('/trinity-exam-information', 'TrinityExamInformation')->name('trinity-exam-information');
 Route::inertia('/for-parents', 'ForParents')->name('for-parents');
@@ -137,6 +141,7 @@ Route::middleware('throttle:5,1')->group(function () {
     // existing newsletter forms keep working.
     Route::post('/lead-magnet/subscribe', [SubscriberController::class, 'leadMagnet'])->name('lead-magnet.subscribe');
     Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
+    Route::post('/teacher-commission/join', [CommissionSchemeController::class, 'join'])->name('teacher-commission.join');
 });
 
 // Anonymous page-open / button-press counter (App\Services\SiteStats).

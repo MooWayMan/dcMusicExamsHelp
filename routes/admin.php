@@ -4,6 +4,7 @@
 
 use App\Http\Controllers\Admin\AddressLabelController;
 use App\Http\Controllers\Admin\CertificateController;
+use App\Http\Controllers\Admin\CommissionMemberController;
 use App\Http\Controllers\Admin\ContactController;
 use App\Http\Controllers\Admin\ContactLogController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -81,6 +82,9 @@ Route::middleware(['auth', 'verified', 'admin'])
 
         // Subscribers — newsletter + lead-magnet sign-ups (separate from users)
         Route::get('subscribers', [SubscriberController::class, 'index'])->name('subscribers.index');
+
+        // Teachers and schools who joined the commission scheme (read only)
+        Route::get('commission-members', [CommissionMemberController::class, 'index'])->name('commission-members.index');
 
         // Dashboard
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');

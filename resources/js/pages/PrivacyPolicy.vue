@@ -20,7 +20,7 @@ const pageMeta = {
   canonicalUrl: 'https://musicexams.help/privacy',
 }
 
-const lastUpdated = '10 May 2026'
+const lastUpdated = '29 December 2026'
 </script>
 
 <template>
@@ -105,6 +105,16 @@ const lastUpdated = '10 May 2026'
               school affiliations, instruments taught, and a record of exam entries made through the centre.
               This information helps us provide support and administer the rewards and recognition programme.
             </p>
+            <div class="mt-3 text-base md:text-lg">
+              <MyTextConstructor bodyVariant="inherit" spacing="none"><strong>Teacher commission scheme</strong></MyTextConstructor>
+            </div>
+            <div class="mt-1 text-base md:text-lg">
+              <MyTextConstructor bodyVariant="inherit" spacing="none">
+                If you join, we use your name, contact details, pupil numbers, matched exam entries and payment records
+                to run the scheme and pay you. Our lawful basis is contract. Bank details are kept in our business
+                banking app, not on this website. We keep payment records for as long as tax law requires.
+              </MyTextConstructor>
+            </div>
             <p class="mt-3 text-base font-semibold text-brand-text sm:text-base md:text-lg">Augmentation from public sources</p>
             <p class="mt-1 text-base leading-relaxed text-brand-text sm:text-base md:text-lg">
               For contacts who interact with us — teachers, parents, and students booking exams — we may augment our records

@@ -20,6 +20,7 @@ import examGuideSyllabuses from '@/data/faqs/examGuideSyllabuses'
 import examGuideOwnChoice from '@/data/faqs/examGuideOwnChoice'
 import examGuideSpecialNeeds from '@/data/faqs/examGuideSpecialNeeds'
 import switchToCentre120 from '@/data/faqs/switchToCentre120'
+import teacherCommission from '@/data/faqs/teacherCommission'
 import contact from '@/data/faqs/contact'
 import welcome from '@/data/faqs/welcome'
 
@@ -39,6 +40,7 @@ export const FAQ_PAGES: FaqPage[] = [
   examGuideOwnChoice,
   examGuideSpecialNeeds,
   switchToCentre120,
+  teacherCommission,
   contact,
   welcome,
 ]

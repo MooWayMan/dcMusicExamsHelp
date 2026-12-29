@@ -50,6 +50,8 @@ const sections: SitemapSection[] = [
       { name: 'For Teachers', href: '/for-teachers' },
       { name: 'Switch to Centre 120', href: '/switch-to-centre-120' },
       { name: 'Teacher Awards', href: '/for-teachers/awards' },
+      { name: 'Earn Commission', href: '/teacher-commission' },
+      { name: 'Commission Scheme Rules', href: '/teacher-commission/rules' },
     ],
   },
   {

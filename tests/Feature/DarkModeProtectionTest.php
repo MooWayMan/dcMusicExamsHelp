@@ -29,6 +29,8 @@ dataset('public_pages', [
     '/books',
     '/for-teachers',
     '/for-teachers/awards',
+    '/teacher-commission',
+    '/teacher-commission/rules',
     '/for-parents',
     '/for-students',
     '/incentives',

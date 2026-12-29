@@ -12,6 +12,8 @@ export const PUBLIC_PAGES: readonly string[] = [
     'ForTeachers',
     'TeacherAwards',
     'SwitchToCentre120',
+    'TeacherCommission',
+    'CommissionRules',
     'TrinityExamInformation',
     'ForParents',
     'ForStudents',

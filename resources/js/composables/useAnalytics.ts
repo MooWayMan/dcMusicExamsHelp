@@ -36,6 +36,7 @@ declare global {
 const META_EVENT_MAP: Record<string, string> = {
   lead_form_submit: 'Lead',
   booking_click: 'InitiateCheckout',
+  commission_join: 'CompleteRegistration',
 }
 
 export function useAnalytics() {

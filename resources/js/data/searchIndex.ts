@@ -51,6 +51,22 @@ const topicEntries: SearchEntry[] = [
     keywords: ['teacher awards', 'badges', 'tiers', 'appreciation', 'prize draw', 'gift token'],
   },
   {
+    id: 'page-teacher-commission',
+    title: 'Earn Commission on Music Exams',
+    snippet: 'Music teachers and schools: join free and earn commission when your pupils take Trinity digital music exams through centre 120.',
+    url: '/teacher-commission',
+    section: 'Pages',
+    keywords: ['commission', 'teacher commission', 'earn commission', 'earn', 'get paid', 'commission scheme'],
+  },
+  {
+    id: 'page-commission-rules',
+    title: 'Commission Scheme Rules',
+    snippet: 'What the teacher commission scheme pays, which exams count and when you are paid.',
+    url: '/teacher-commission/rules',
+    section: 'Pages',
+    keywords: ['commission rules', 'scheme rules', 'commission terms'],
+  },
+  {
     id: 'page-for-parents',
     title: 'For Parents',
     snippet: 'Clear guidance for parents on how Trinity music exams work, results, certificates and how centre 120 supports your child and their teacher.',

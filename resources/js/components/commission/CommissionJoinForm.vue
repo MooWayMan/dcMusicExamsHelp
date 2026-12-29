@@ -1,0 +1,170 @@
+<!-- resources/js/components/commission/CommissionJoinForm.vue -->
+<!-- The commission scheme sign-up. Never asks for bank details: Paul asks for those himself when a payment is due. -->
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue'
+import { CheckCircle } from 'lucide-vue-next'
+import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
+import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
+import MyCheckboxConstructor from '@/components/reusables/MyCheckboxConstructor.vue'
+import MyInputConstructor from '@/components/reusables/MyInputConstructor.vue'
+import MySelectConstructor, { type SelectOption } from '@/components/reusables/MySelectConstructor.vue'
+import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
+import { useAnalytics } from '@/composables/useAnalytics'
+import { sendJson } from '@/lib/sendJson'
+
+const props = defineProps<{
+  rulesVersion: number
+  pupilBands: SelectOption<string>[]
+}>()
+
+const { trackEvent } = useAnalytics()
+
+const joiningAs: SelectOption<string>[] = [
+  { value: 'teacher', label: 'A teacher' },
+  { value: 'school', label: 'A school I run' },
+]
+
+const form = reactive({
+  name: '',
+  email: '',
+  joining_as: 'teacher',
+  school_name: '',
+  pupils_per_year: '',
+  agreed: false,
+  marketing_consent: false,
+  // Honeypot: a real visitor never fills it. See docs/dev-rules.md "Public forms".
+  website_url: '',
+})
+
+const sending = ref(false)
+const joined = ref(false)
+const emailed = ref(false)
+const error = ref('')
+
+// Correcting anything clears the last message, so an old one never lingers.
+watch(form, () => {
+  error.value = ''
+})
+
+const isSchool = computed(() => form.joining_as === 'school')
+
+function missing(): string {
+  if (!form.name.trim() || !form.email.trim()) return 'Please enter your name and email.'
+  if (isSchool.value && !form.school_name.trim()) return "Please enter the school's name."
+  if (!form.pupils_per_year) return 'Please choose roughly how many exam pupils you have a year.'
+  if (!form.agreed) return 'Please tick the box to agree to the scheme rules.'
+  return ''
+}
+
+async function join() {
+  error.value = missing()
+  if (error.value || sending.value) return
+
+  sending.value = true
+
+  try {
+    const response = await sendJson('/teacher-commission/join', 'POST', {
+      ...form,
+      school_name: isSchool.value ? form.school_name : null,
+      rules_version: props.rulesVersion,
+      source: new URLSearchParams(window.location.search).get('utm_source'),
+    })
+    const data = await response.json().catch(() => ({}))
+
+    if (!response.ok) {
+      error.value =
+        response.status === 422 && data.errors
+          ? Object.values(data.errors as Record<string, string[]>).flat().join(' ')
+          : response.status === 429
+            ? 'Too many tries in a row. Please wait a minute and try again.'
+            : 'Something went wrong. Please refresh the page and try again, or email me.'
+      return
+    }
+
+    emailed.value = data.emailed === true
+    joined.value = true
+    trackEvent('commission_join', { joining_as: form.joining_as }, form.joining_as)
+  } catch {
+    error.value = 'Something went wrong. Please check your connection and try again.'
+  } finally {
+    sending.value = false
+  }
+}
+</script>
+
+<template>
+  <MyCardConstructor padding="large">
+    <div v-if="joined" role="status" class="flex flex-col items-center gap-3 py-8 text-center">
+      <CheckCircle class="h-12 w-12 text-brand-accent" />
+      <MyTextConstructor variant="subheading" fontFamily="display" alignment="center" spacing="none">
+        <template #myTitle>You're in</template>
+      </MyTextConstructor>
+      <div class="text-lg">
+        <MyTextConstructor bodyVariant="inherit" alignment="center" spacing="none">
+          <template v-if="emailed">I've emailed you a copy of the rules. If it isn't there in a few minutes, check your spam folder.</template>
+          <template v-else>You've joined, but the email with your copy of the rules didn't send. Please email me and I'll send it.</template>
+        </MyTextConstructor>
+      </div>
+      <div class="text-lg">
+        <MyTextConstructor bodyVariant="inherit" alignment="center" spacing="none">
+          Just use <strong>120</strong> as the referral code on your next digital booking.
+        </MyTextConstructor>
+      </div>
+    </div>
+
+    <form v-else class="relative flex flex-col gap-5" novalidate @submit.prevent="join">
+      <input
+        v-model="form.website_url"
+        type="text"
+        name="website_url"
+        tabindex="-1"
+        autocomplete="off"
+        aria-hidden="true"
+        class="absolute -left-[10000px] h-0 w-0 opacity-0"
+      />
+
+      <MyInputConstructor v-model="form.name" label="Your name" labelSize="small" size="small" name="name" autocomplete="name" required />
+      <MyInputConstructor v-model="form.email" type="email" label="Email" labelSize="small" size="small" name="email" autocomplete="email" required />
+
+      <div class="grid gap-5 sm:grid-cols-2">
+        <MySelectConstructor v-model="form.joining_as" :options="joiningAs" label="I'm joining as" />
+        <MySelectConstructor v-model="form.pupils_per_year" :options="pupilBands" label="Exam pupils a year, roughly" placeholder="Choose" />
+      </div>
+
+      <MyInputConstructor
+        v-if="isSchool"
+        v-model="form.school_name"
+        label="School's name"
+        labelSize="small"
+        size="small"
+        name="organization"
+        autocomplete="organization"
+        required
+      />
+
+      <div class="flex flex-col gap-3">
+        <div class="flex flex-col gap-1">
+          <MyCheckboxConstructor v-model="form.agreed" label="I've read and agree to the scheme rules" />
+          <div class="pl-7 text-base">
+            <MyTextConstructor bodyVariant="inherit" spacing="none">
+              <a href="/teacher-commission/rules" target="_blank" class="font-semibold text-brand-accent-dark underline">Read the scheme rules</a>
+            </MyTextConstructor>
+          </div>
+        </div>
+        <MyCheckboxConstructor v-model="form.marketing_consent" label="Send me exam news and offers too (optional)" />
+      </div>
+
+      <div v-if="error" role="alert" class="text-base font-medium">
+        <MyTextConstructor bodyVariant="inherit" textColor="!text-brand-danger" spacing="none">{{ error }}</MyTextConstructor>
+      </div>
+
+      <MyButtonConstructor type="submit" variant="secondary" size="large" fullWidth :disabled="sending">Join free</MyButtonConstructor>
+
+      <div class="text-sm">
+        <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" alignment="center" spacing="none">
+          How I look after your details: <a href="/privacy" target="_blank" class="underline">privacy policy</a>
+        </MyTextConstructor>
+      </div>
+    </form>
+  </MyCardConstructor>
+</template>
