@@ -188,8 +188,8 @@ const linkClass = 'font-semibold text-brand-accent-dark underline hover:opacity-
         </MyTextConstructor>
         <div class="mt-3 max-w-3xl text-base">
           <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" spacing="none">
-            Exams in Liverpool and Wirral, three times a year. Everyone you enter in the same session counts, Classical
-            &amp; Jazz and Rock &amp; Pop together. The rate you reach is paid on all of them.
+            Exams in Liverpool and Wirral, three times a year. Classical &amp; Jazz and Rock &amp; Pop are counted
+            separately. The rate you reach is paid on all your pupils in that session.
           </MyTextConstructor>
         </div>
 
