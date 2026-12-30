@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\CommissionLedger;
 use App\Services\TrinityCsvImporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
@@ -90,7 +91,7 @@ test('nothing is owed until Trinity confirms the exam and its month has ended', 
 
     expect($mine['due'])->toBe(0)
         ->and($mine['waiting'])->toBe(1368)
-        ->and(array_column($mine['rows'], 'note'))->toBe(['Waiting for Trinity to confirm it', 'Paid after the end of the month']);
+        ->and(array_column($mine['rows'], 'note'))->toBe(['Waiting for Trinity to confirm it', 'Waiting: paid after the end of the month']);
 
     $this->travelTo('2027-03-01 09:00:00');
     expect(ledgerFor('tina@example.test')['due'])->toBe(684);
@@ -132,6 +133,8 @@ test('Liverpool and Wirral add up; Rock & Pop, another term and digital do not',
     $mine = ledgerFor('tina@example.test');
 
     expect(array_count_values(array_column($mine['rows'], 'state')))->toBe(['confirmed' => 6, 'too_few' => 8])
+        ->and(array_count_values(array_column($mine['rows'], 'type')))
+        ->toEqual(['Digital' => 1, 'Face-to-face, Classical & Jazz' => 9, 'Face-to-face, Rock & Pop' => 4])
         ->and($mine['due'])->toBe(5 * 600 + 684);
 });
 
@@ -230,7 +233,7 @@ test('paying records it, emails the list, and cannot be done twice', function ()
         $html = $mail->render();
 
         return $mail->hasTo('tina@example.test')
-            && str_contains($html, '£16.44') && str_contains($html, 'Ben B') && ! str_contains($html, 'Ben Brown');
+            && str_contains($html, '£16.44') && str_contains($html, 'Ben B') && str_contains($html, 'Grade 2, Digital') && ! str_contains($html, 'Ben Brown');
     });
 
     $mine = ledgerFor('tina@example.test');
@@ -309,4 +312,38 @@ test('the import saves the booking date, and a file without one never wipes it',
     app(TrinityCsvImporter::class)->commitEnrolmentList($file(''), '1-555', null);
 
     expect(ExamEntry::sole()->booked_on->toDateString())->toBe('2027-01-16');
+});
+
+test('the demo adds exams to try the pages with, and takes away only its own', function () {
+    ledgerMember('Real Teacher', 'real@example.test');
+    ledgerEntry('real@example.test');
+    $before = [ExamEntry::count(), Order::count(), User::withTrashed()->count(), ExamContact::withTrashed()->count(), CommissionMember::count()];
+
+    $this->artisan('commission:demo')->assertSuccessful();
+    $this->artisan('commission:demo')->assertSuccessful(); // twice is the same as once
+
+    $due = app(CommissionLedger::class)->all()->map(fn (array $row) => $row['due'])->values()->sort()->values()->all();
+    expect($due)->toBe([684, 684, 2844, 1644 + 6 * 700]);
+
+    $tina = app(CommissionLedger::class)->forEmail('tina@commission-demo.test');
+    $this->actingAs(User::factory()->create(['role' => 'admin']))->post('/admin/commission-payments', [
+        'payee' => $tina['payee']->key, 'total_pence' => $tina['due'], 'paid_on' => '2027-04-12',
+    ])->assertSessionHasNoErrors();
+    User::where('role', 'admin')->forceDelete();
+
+    $this->artisan('commission:demo --remove')->assertSuccessful();
+
+    expect([ExamEntry::count(), Order::count(), User::withTrashed()->count(), ExamContact::withTrashed()->count(), CommissionMember::count()])->toBe($before)
+        ->and(CommissionPayment::count())->toBe(0)
+        ->and(app(CommissionLedger::class)->today()->toDateString())->toBe('2027-02-26');
+});
+
+test('the demo never runs on the live site, and nor does its pretend date', function () {
+    Cache::forever(CommissionLedger::PRETEND_TODAY, '2027-04-12');
+    app()->detectEnvironment(fn () => 'production');
+
+    $this->artisan('commission:demo')->assertFailed();
+
+    expect(CommissionMember::count())->toBe(0)
+        ->and(app(CommissionLedger::class)->today()->toDateString())->toBe('2027-02-26');
 });

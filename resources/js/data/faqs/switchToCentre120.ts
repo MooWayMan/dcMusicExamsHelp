@@ -14,7 +14,7 @@ const page: FaqPage = {
     },
     {
       question: 'How exactly do I add centre 120 at booking?',
-      answer: 'Easiest: click the <strong>Book a Trinity Exam</strong> button on this page — for digital bookings we automatically pre-fill <strong>120</strong> in the referral code field for you. Just verify it\'s still in the box before paying, as a page refresh can occasionally clear it. Or, if you book through Trinity directly, type <strong>120</strong> in the "referral code" field at checkout. Face-to-face bookings at our Liverpool or Wirral venues are linked to centre 120 automatically — no code needed.',
+      answer: 'For digital exams, type <strong>120</strong> in the "referral code" box near the start of your booking. Trinity doesn\'t fill it in or remember it, so do this every time you book. The <strong>Book a Trinity Exam</strong> button on this page takes you to the right place. Face-to-face bookings at our Liverpool or Wirral venues are linked to centre 120 automatically — no code needed.',
     },
     {
       question: 'I currently book with another centre. Can I switch?',

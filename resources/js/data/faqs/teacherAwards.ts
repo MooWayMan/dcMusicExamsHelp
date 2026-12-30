@@ -26,7 +26,7 @@ const page: FaqPage = {
     },
     {
       question: 'How are my entries tracked?',
-      answer: 'We track entries through Trinity\'s centre 120 booking records. For digital exams, our link pre-fills centre 120 automatically when you use the Book Your Exam button — but if you refresh the page or use the back button the code can disappear. Always check the referral code box says 120 before you book. For face-to-face exams in Liverpool or Wirral, your entry is automatically connected to centre 120 — no code needed.',
+      answer: 'We track entries through Trinity\'s centre 120 booking records. For digital exams, type 120 in the referral code box every time you book. Trinity no longer fills it in for you. Without it, we can\'t count the entry. For face-to-face exams in Liverpool or Wirral, your entry is automatically connected to centre 120 — no code needed.',
     },
     {
       question: 'Do entries reset or carry over?',

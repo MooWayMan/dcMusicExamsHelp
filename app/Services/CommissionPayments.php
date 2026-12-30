@@ -59,7 +59,7 @@ final class CommissionPayments
                     $payment->exams()->create([
                         'exam_entry_id' => $exam['source_id'],
                         'candidate_name' => $exam['candidate'],
-                        'exam' => $exam['exam'],
+                        'exam' => implode(', ', array_filter([$exam['exam'], $exam['type']])),
                         'exam_date' => $exam['exam_date'] ? date('Y-m-d', strtotime($exam['exam_date'])) : null,
                         'amount_pence' => $exam['due'],
                     ]);

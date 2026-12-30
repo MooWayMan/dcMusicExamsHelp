@@ -11,6 +11,7 @@ use App\Support\Grade;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * What each scheme member has earned. Reads only: every page that shows a
@@ -44,8 +45,21 @@ final class CommissionLedger
     /** Paul's answers to a CHECK. */
     public const DECISIONS = ['count', 'skip'];
 
+    public const PRETEND_TODAY = 'commission-demo-today';
+
     // Trinity subjects outside the scheme: theory, drama and English language.
     private const NOT_MUSIC = '/theory|drama|speech|acting|shakespeare|musical theatre|choral speaking|performance arts|communication skills|spoken english|english language|esol|\bgese\b|\bise\b/i';
+
+    /**
+     * Today in the UK. While the demo exams (commission:demo) are in, it is
+     * the pretend date they are set around. Never on the live site.
+     */
+    public function today(): CarbonImmutable
+    {
+        $pretend = app()->isProduction() ? null : Cache::get(self::PRETEND_TODAY);
+
+        return CarbonImmutable::parse($pretend ?? now())->timezone('Europe/London');
+    }
 
     /**
      * Every member and their exams.
@@ -54,7 +68,7 @@ final class CommissionLedger
      */
     public function all(?CarbonInterface $today = null): Collection
     {
-        $today = CarbonImmutable::parse($today ?? now())->timezone('Europe/London');
+        $today = $today ? CarbonImmutable::parse($today)->timezone('Europe/London') : $this->today();
         $payees = CommissionPayee::all();
 
         if ($payees->isEmpty()) {
@@ -115,6 +129,8 @@ final class CommissionLedger
                 'id' => $r['entry_id'],
                 'candidate' => $r['candidate'],
                 'exam' => $r['exam'],
+                'type' => $r['type'],
+                'percent' => $r['percent'],
                 'exam_date' => $r['exam_date'],
                 'pence' => $r['pence'],
                 'state' => $r['state'],
@@ -190,6 +206,7 @@ final class CommissionLedger
                     'source_id' => $line->exam_entry_id,
                     'candidate' => $line->candidate_name,
                     'exam' => $line->exam,
+                    'type' => '', // already in the line's own exam text
                     'exam_date' => $line->exam_date?->format('j M Y'),
                     'pence' => 0,
                     'state' => self::NOT_COUNTED,
@@ -221,6 +238,7 @@ final class CommissionLedger
             'candidate' => (string) $entry->candidate_name,
             'show_full_name' => (bool) $entry->show_full_name,
             'exam' => trim(($entry->instrument?->name ?? '').' '.Grade::label($entry->grade)) ?: 'Exam',
+            'type' => $this->typeLabel($entry, $method),
             'exam_date' => $date->format('j M Y'),
             'exam_on' => $date,
             'fee_pence' => (int) round((float) $entry->fee * 100),
@@ -351,7 +369,7 @@ final class CommissionLedger
             return ['state' => self::CONFIRMED, 'note' => '', 'due' => $row['pence'] - $paid] + $row;
         }
 
-        return ['note' => $row['confirmed'] ? 'Paid after the end of the month' : 'Waiting for Trinity to confirm it'] + $row;
+        return ['note' => $row['confirmed'] ? 'Waiting: paid after the end of the month' : 'Waiting for Trinity to confirm it'] + $row;
     }
 
     /**
@@ -399,9 +417,22 @@ final class CommissionLedger
      */
     private function session(ExamEntry $entry, CarbonImmutable $date): string
     {
-        $family = str_contains(mb_strtolower("{$entry->subject_area} {$entry->order->subject_area}"), 'rock') ? 'rock' : 'classical';
+        return ($this->isRockAndPop($entry) ? 'rock' : 'classical').'-'.$date->year.'-'.(int) ceil($date->month / 4);
+    }
 
-        return $family.'-'.$date->year.'-'.(int) ceil($date->month / 4);
+    private function isRockAndPop(ExamEntry $entry): bool
+    {
+        return str_contains(mb_strtolower("{$entry->subject_area} {$entry->order->subject_area}"), 'rock');
+    }
+
+    /** Digital or face-to-face, which are paid differently, and which session a face-to-face pupil counts in. */
+    private function typeLabel(ExamEntry $entry, ?string $method): string
+    {
+        return match ($method) {
+            'digital' => 'Digital',
+            'face_to_face' => 'Face-to-face, '.($this->isRockAndPop($entry) ? 'Rock & Pop' : 'Classical & Jazz'),
+            default => 'Not known',
+        };
     }
 
     private function method(ExamEntry $entry): ?string

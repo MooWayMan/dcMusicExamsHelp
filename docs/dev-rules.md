@@ -65,7 +65,7 @@ Trinity uses THREE separate booking websites. All "Book Your Exam" buttons open 
 
 | Exam Type | URL | Code 120? |
 |---|---|---|
-| Digital (all) | `https://booking.trinitycollege.com/?larCode=120` | YES |
+| Digital (all) | `https://my-trinity.trinitycollege.com/music/digital-grades-and-diplomas/teacher` | YES, typed by the booker every time (Trinity, 22 Sep 2026: links can no longer fill it in) |
 | Rock & Pop F2F | `https://my-trinity.trinitycollege.com/music/grades-and-diplomas/` | NO (auto) |
 | Classical & Jazz F2F | `https://musicbooking.trinitycollege.co.uk/OEWeb/loadExamDtl.do` | NO (auto) |
 

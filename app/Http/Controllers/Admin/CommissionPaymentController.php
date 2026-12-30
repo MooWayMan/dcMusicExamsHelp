@@ -21,12 +21,12 @@ use Illuminate\Validation\Rule;
  */
 class CommissionPaymentController extends Controller
 {
-    public function store(Request $request, CommissionPayments $payments): RedirectResponse
+    public function store(Request $request, CommissionPayments $payments, CommissionLedger $ledger): RedirectResponse
     {
         $data = $request->validate([
             'payee' => ['required', 'string', 'max:300'],
             'total_pence' => ['required', 'integer', 'min:1'],
-            'paid_on' => ['required', 'date_format:Y-m-d', 'after:2026-12-31', 'before_or_equal:'.now('Europe/London')->toDateString()],
+            'paid_on' => ['required', 'date_format:Y-m-d', 'after:2026-12-31', 'before_or_equal:'.$ledger->today()->toDateString()],
         ], ['paid_on.before_or_equal' => 'The payment date can’t be in the future.']);
 
         ['payment' => $payment, 'emailed' => $emailed] = $payments->record(

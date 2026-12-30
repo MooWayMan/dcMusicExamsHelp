@@ -75,7 +75,7 @@ TEXT,
                 'body' => <<<'TEXT'
 Hi [Name], good to hear from you! Hope you're well.
 
-Easiest path: head to https://musicexams.help/for-teachers, tap the menu (top-right) → Book Your Exam → pick the right exam type (Theory, F2F, or Digital). It routes you to the right system with my code already filled in. No manual entry needed.
+Easiest path: head to https://musicexams.help/for-teachers, tap the menu (top-right) → Book Your Exam → pick the right exam type (Theory, F2F, or Digital). It takes you to the right system. For digital exams, type **120** in the referral code box, as Trinity no longer fills it in.
 
 While you're there you'll see what students get on top of their Trinity cert (recognition awards, quarterly prize draw, Faber book discounts).
 

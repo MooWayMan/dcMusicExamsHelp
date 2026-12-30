@@ -86,12 +86,12 @@ const steps = [
   {
     step: 1,
     title: "Book your student's Trinity exam as normal",
-    detail: 'Use Trinity\'s digital booking system the way you always have. Pick the subject, grade, candidate and date. No new system to learn.',
+    detail: 'Digital exams are now booked on MyTrinity, Trinity\'s own booking site. Your existing Trinity login should still work.',
   },
   {
     step: 2,
     title: 'Enter centre 120 in the referral code box',
-    detail: 'On the Trinity booking screen, find the "referral code" box and type <strong>120</strong>. That\'s it — your student\'s entry is now linked to musicExams.help at no extra cost. <em>(Tip: refreshing the booking page can clear the code, so check it\'s still there before paying.)</em>',
+    detail: 'Near the start of the booking, find the "referral code" box and type <strong>120</strong>. That\'s it — your student\'s entry is now linked to musicExams.help at no extra cost. <em>(Trinity doesn\'t remember it, so type it every time you book.)</em>',
   },
   {
     step: 3,

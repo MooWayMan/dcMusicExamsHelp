@@ -26,7 +26,7 @@ class CommissionMemberController extends Controller
         $all = $ledger->all();
 
         return Inertia::render('admin/CommissionMembers/Index', [
-            'today' => now('Europe/London')->toDateString(),
+            'today' => $ledger->today()->toDateString(),
             'minimum' => (int) config('commission.minimum_payment_pence'),
             'toPay' => $all
                 ->filter(fn (array $row) => $row['due'] !== 0)
@@ -40,7 +40,7 @@ class CommissionMemberController extends Controller
                     'exams' => collect($row['rows'])->where('due', '!=', 0)->map(fn (array $exam) => [
                         'id' => $exam['source_id'],
                         'candidate' => $exam['candidate'],
-                        'exam' => $exam['exam'],
+                        'exam' => implode(', ', array_filter([$exam['exam'], $exam['type']])),
                         'exam_date' => $exam['exam_date'],
                         'due' => $exam['due'],
                     ])->values(),
@@ -52,7 +52,7 @@ class CommissionMemberController extends Controller
                     ->map(fn (array $exam) => [
                         'id' => $exam['entry_id'],
                         'candidate' => $exam['candidate'],
-                        'exam' => $exam['exam'],
+                        'exam' => "{$exam['exam']}, {$exam['type']}",
                         'exam_date' => $exam['exam_date'],
                         'member' => $row['payee']->name,
                         'why' => $exam['note'],

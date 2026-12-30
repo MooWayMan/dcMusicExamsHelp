@@ -11,7 +11,7 @@ const page: FaqPage = {
     {
       question: 'Do I book through this website?',
       answer:
-        'No — when you click Book Your Exam, you will see a short menu asking which type of exam you want. Each option takes you to the correct Trinity booking system. For digital exams, our link pre-fills centre 120 automatically, but if you refresh or go back it can disappear — always check the referral code box says 120 before you book. For face-to-face exams, your entry is automatically connected to centre 120.',
+        'No — when you click Book Your Exam, you will see a short menu asking which type of exam you want. Each option takes you to the correct Trinity booking system. For digital exams, type 120 in the referral code box every time you book. Trinity no longer fills it in for you. For face-to-face exams, your entry is automatically connected to centre 120.',
     },
     {
       question: 'Who is this for?',

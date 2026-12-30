@@ -8,6 +8,8 @@ export interface CommissionExam {
   id: number
   candidate: string
   exam: string
+  type: string
+  percent: number
   exam_date: string
   pence: number
   state: CommissionState

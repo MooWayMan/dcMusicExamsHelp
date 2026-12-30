@@ -1,6 +1,6 @@
 <!-- resources/js/components/BookingModal.vue -->
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { watch, onMounted, onUnmounted, type Component } from 'vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import { Monitor, Users, Music, BookOpen, Mail, X } from 'lucide-vue-next'
 import { useAnalytics } from '@/composables/useAnalytics'
@@ -16,18 +16,36 @@ const emit = defineEmits<{
   (e: 'close'): void
 }>()
 
-const bookingOptions = [
+interface BookingOption {
+  id: string
+  icon: Component
+  title: string
+  subtitle: string
+  detail: string
+  url: string
+  mustDo?: string
+  iconBg: string
+  iconColor: string
+  borderColor: string
+  note: string
+}
+
+const bookingOptions: BookingOption[] = [
   {
     id: 'digital',
     icon: Monitor,
     title: 'Digital Exam',
     subtitle: 'Classical & Jazz or Rock & Pop',
     detail: 'Record anywhere on your own schedule — at home, school or studio. Submit online within 28 days of booking.',
-    url: 'https://booking.trinitycollege.com/?larCode=120',
+    // Digital booking moved to MyTrinity in October 2026. Trinity's email of
+    // 22 Sep 2026: links can no longer fill the referral code in, so the
+    // booker has to type 120 every time. Without it the booking is not ours.
+    url: 'https://my-trinity.trinitycollege.com/music/digital-grades-and-diplomas/teacher',
+    mustDo: 'Type 120 in the referral code box',
     iconBg: 'bg-brand-accent/10',
     iconColor: 'text-brand-accent',
     borderColor: 'border-brand-accent',
-    note: 'Centre 120 is applied automatically',
+    note: 'Opens MyTrinity. Parents and adult learners: choose Candidates at the top of the page.',
   },
   {
     id: 'f2f-classical',
@@ -79,7 +97,7 @@ const bookingOptions = [
   },
 ]
 
-const handleOptionClick = (option: typeof bookingOptions[number]) => {
+const handleOptionClick = (option: BookingOption) => {
   // Fire GA4 conversion event BEFORE opening the new tab so the request
   // has time to flush. `option.id` lets us see in GA4 which option
   // attracted the click ('through-rep' is an email to Paul, not a Trinity system) — useful for ad optimisation
@@ -228,6 +246,10 @@ onUnmounted(() => {
                     <p class="mt-0.5 text-xs font-medium text-brand-accent sm:text-sm">
                       {{ option.subtitle }}
                     </p>
+                    <!-- Shown on phones too: a booking without it is lost to centre 120. -->
+                    <div v-if="option.mustDo" class="mt-1.5 text-sm font-semibold sm:text-base">
+                      <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text" spacing="none">{{ option.mustDo }}</MyTextConstructor>
+                    </div>
                     <!-- Detail & note hidden on mobile, shown on sm+ -->
                     <p class="mt-1.5 hidden text-sm leading-snug text-brand-text-soft sm:block sm:text-base">
                       {{ option.detail }}

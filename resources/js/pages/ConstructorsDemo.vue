@@ -22,7 +22,7 @@ const runnerTextItems = [
     id: 1,
     title: 'Go to official booking',
     subTitle: 'Continue to the Trinity booking route when you are ready.',
-    url: 'https://booking.trinitycollege.com/?larCode=120',
+    url: '#',
   },
   {
     id: 2,
