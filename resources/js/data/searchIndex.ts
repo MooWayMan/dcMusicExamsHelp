@@ -53,7 +53,7 @@ const topicEntries: SearchEntry[] = [
   {
     id: 'page-teacher-commission',
     title: 'Earn Commission on Music Exams',
-    snippet: 'Music teachers and schools: join free and earn commission when your pupils take Trinity digital music exams through centre 120.',
+    snippet: 'Music teachers and schools: earn commission when your pupils take Trinity digital music exams through centre 120.',
     url: '/teacher-commission',
     section: 'Pages',
     keywords: ['commission', 'teacher commission', 'earn commission', 'earn', 'get paid', 'commission scheme'],

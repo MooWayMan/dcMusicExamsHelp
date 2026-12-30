@@ -41,3 +41,11 @@ test('no new page draws its own popup overlay', function () {
 test('the overlay baseline only lists files that still need moving', function () {
     expect(array_values(array_diff(HAND_ROLLED_OVERLAY_BASELINE, handRolledOverlayFiles())))->toBe([]);
 });
+
+test('the popup touches document only once it is in a browser', function () {
+    $source = guardSources()['resources/js/components/reusables/MyModalConstructor.vue'];
+
+    expect($source)
+        ->not->toContain('immediate: true')
+        ->toContain('onMounted(() => follow(props.open))');
+});

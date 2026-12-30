@@ -1,6 +1,6 @@
 <!-- resources/js/components/reusables/MyModalConstructor.vue -->
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { X } from 'lucide-vue-next'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
@@ -41,7 +41,7 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
-watch(() => props.open, async (isOpen) => {
+async function follow(isOpen: boolean) {
   if (isOpen) {
     document.addEventListener('keydown', onKeydown)
     await nextTick()
@@ -49,7 +49,12 @@ watch(() => props.open, async (isOpen) => {
   } else {
     document.removeEventListener('keydown', onKeydown)
   }
-}, { immediate: true })
+}
+
+// Not `immediate`: that also runs while the page is drawn on the server, where
+// there is no `document`, and it took the whole Vite server down (30 Dec 2026).
+onMounted(() => follow(props.open))
+watch(() => props.open, follow)
 
 onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 </script>

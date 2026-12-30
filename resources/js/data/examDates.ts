@@ -24,7 +24,8 @@ export interface ExamVenue {
   area: string
   // Getting in and up to the exam room, shown under the venue's name.
   // Paul, 9 Dec 2026: Learn Music has caused problems in the past, so its
-  // steps and stairs are said up front; Wirral needs no note.
+  // steps and stairs are said up front; Wirral says it has
+  // none (Emily, 30 Dec 2026), so nobody takes Learn Music's note as both.
   access?: string
   days: ExamDay[]
 }
@@ -69,6 +70,7 @@ export const EXAM_VENUES: ExamVenue[] = [
   {
     name: 'Wirral — Wirral School of Music / Tafelmusik',
     area: 'CH43',
+    access: 'There are no steps or stairs at this venue, and wheelchair access is fine.',
     days: [
       { exam: CLASSICAL, date: '2027-03-05' },
       { exam: CLASSICAL, date: '2027-07-09' },

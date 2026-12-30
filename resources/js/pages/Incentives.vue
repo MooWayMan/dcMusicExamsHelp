@@ -12,6 +12,7 @@ import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyGlassCardConstructor from '@/components/reusables/MyGlassCardConstructor.vue'
 import MyAccordionConstructor from '@/components/reusables/MyAccordionConstructor.vue'
 import MyFooter from '@/components/layouts/MyFooter.vue'
+import CommissionPromo from '@/components/commission/CommissionPromo.vue'
 import PageMaintenance from '@/components/reusables/PageMaintenance.vue'
 import { Trophy, Award, Star, Gift, Users, CheckCircle } from 'lucide-vue-next'
 import faqPage from '@/data/faqs/incentives'
@@ -274,6 +275,10 @@ const howItWorks = [
           <p class="mx-auto mt-3 max-w-2xl text-center text-base text-white/80 sm:text-base md:text-lg lg:text-xl">
             Teachers are appreciated too. Every entry your students make counts towards your award.
           </p>
+        </div>
+
+        <div :class="animClass('fade-up', 2)">
+          <CommissionPromo class="mt-10" />
         </div>
 
         <div :class="animClass('fade-up', 2)" class="mt-10">

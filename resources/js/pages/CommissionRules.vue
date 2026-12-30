@@ -14,6 +14,8 @@ interface RulesBlock {
   lead?: string
   text?: string
   list?: string[]
+  /** Words inside `text` that are a link on this page; the email keeps them as plain text. */
+  link?: { words: string; href: string }
 }
 
 defineProps<{
@@ -26,12 +28,15 @@ defineProps<{
 
 const { animClass } = usePageAnimation()
 
+// The text either side of its link.
+const around = (block: RulesBlock) => (block.text ?? '').split(block.link?.words ?? '')
+
 const joinLink = '/teacher-commission#join'
 
 const pageMeta = {
   title: 'Commission Scheme Rules',
   description:
-    'The rules of the musicExams.help teacher commission scheme: what you earn, which Trinity exams count, whose pupil it is and when you are paid.',
+    'The rules of the musicExams.help teacher commission scheme: what you earn, which Trinity exams count, who gets it and when you are paid.',
   canonicalUrl: 'https://musicexams.help/teacher-commission/rules',
 }
 
@@ -78,7 +83,9 @@ const breadcrumbPages = [
               </li>
             </ul>
             <MyTextConstructor v-else bodyVariant="inherit" spacing="none">
-              <template v-if="block.lead"><strong>{{ block.lead }}</strong>{{ ' ' }}</template>{{ block.text }}
+              <template v-if="block.lead"><strong>{{ block.lead }}</strong>{{ ' ' }}</template>
+              <template v-if="block.link">{{ around(block)[0] }}<a :href="block.link.href" class="font-semibold text-brand-accent-dark underline hover:opacity-80">{{ block.link.words }}</a>{{ around(block)[1] }}</template>
+              <template v-else>{{ block.text }}</template>
             </MyTextConstructor>
           </template>
         </div>

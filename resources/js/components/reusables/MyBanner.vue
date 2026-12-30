@@ -6,6 +6,8 @@ import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 
 interface Props {
   text: string
+  /** One smaller line under the text. */
+  detail?: string
   buttonText?: string
   buttonIcon?: Component
   buttonLink?: string
@@ -15,6 +17,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  detail: '',
   buttonText: '',
   buttonIcon: undefined,
   buttonLink: '',
@@ -47,6 +50,12 @@ const buttonVariant: Record<NonNullable<Props['variant']>, 'primary' | 'light' |
   primary: 'primary',
 }
 
+const detailColor: Record<NonNullable<Props['variant']>, string> = {
+  default: 'text-brand-text-soft',
+  dark: 'text-white/80',
+  primary: 'text-brand-text-soft',
+}
+
 // A button with a link opens it in a new tab; a button without one tells the
 // page through `action`, so the page decides what it does.
 const emit = defineEmits<{ action: [] }>()
@@ -65,19 +74,32 @@ const handleButtonClick = () => {
     class="my-4 flex flex-col items-center justify-between gap-4 md:flex-row"
     :class="[variantClasses[variant], paddingClasses[padding], rounded ? 'rounded-xl' : '']"
   >
-    <MyTextConstructor
-      variant="subheading"
-      alignment="center"
-      spacing="none"
-      :textColor="textColor[variant]"
-      class="md:text-left"
-    >
-      <template #myTitle>
-        {{ text }}
-      </template>
-    </MyTextConstructor>
+    <div>
+      <MyTextConstructor
+        variant="subheading"
+        alignment="center"
+        spacing="none"
+        :textColor="textColor[variant]"
+        class="md:text-left"
+      >
+        <template #myTitle>
+          {{ text }}
+        </template>
+      </MyTextConstructor>
+      <div v-if="detail" class="mt-1 text-base">
+        <MyTextConstructor
+          bodyVariant="inherit"
+          alignment="center"
+          spacing="none"
+          :textColor="detailColor[variant]"
+          class="md:text-left"
+        >
+          {{ detail }}
+        </MyTextConstructor>
+      </div>
+    </div>
 
-    <div v-if="buttonText" class="flex justify-center md:justify-end">
+    <div v-if="buttonText" class="flex shrink-0 justify-center md:justify-end">
       <MyButtonConstructor
         :variant="buttonVariant[variant]"
         size="medium"

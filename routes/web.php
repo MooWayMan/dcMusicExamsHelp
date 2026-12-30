@@ -10,6 +10,7 @@ use App\Http\Controllers\SyllabusController;
 use App\Http\Controllers\TopTenController;
 use App\Http\Controllers\SubscriberController;
 use App\Http\Controllers\ThankYouController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
@@ -84,7 +85,13 @@ Route::redirect('/for-teachers/faber-discounts', '/books', 301);
 Route::inertia('/for-teachers/awards', 'TeacherAwards')->name('teacher-awards');
 // Teacher commission scheme: the page and sign-up form, and the rules.
 Route::get('/teacher-commission', [CommissionSchemeController::class, 'show'])->name('teacher-commission');
+// The address people can remember, for adverts and saying out loud. 302, so it
+// can point somewhere else later; utm_source shows who came in through it.
+Route::get('/earn', fn (Request $request) => redirect()->route('teacher-commission', $request->query() ?: ['utm_source' => 'earn']))->name('earn');
 Route::get('/teacher-commission/rules', [CommissionSchemeController::class, 'rules'])->name('teacher-commission.rules');
+Route::get('/teacher-commission/dashboard/{member}', [CommissionSchemeController::class, 'dashboard'])
+    ->middleware('signed')
+    ->name('teacher-commission.dashboard');
 Route::inertia('/switch-to-centre-120', 'SwitchToCentre120')->name('switch-to-centre-120');
 Route::inertia('/trinity-exam-information', 'TrinityExamInformation')->name('trinity-exam-information');
 Route::inertia('/for-parents', 'ForParents')->name('for-parents');

@@ -8,6 +8,7 @@ use App\Jobs\SyncSubscriberToHubSpot;
 use App\Models\Subscriber;
 use App\Models\User;
 use App\Services\AccountContacts;
+use App\Services\CommissionScheme;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
@@ -49,6 +50,7 @@ class CreateNewUser implements CreatesNewUsers
         ]);
 
         $this->linkSubscriber($input);
+        session()->forget(CommissionScheme::PREFILL);
 
         // Every account has a person on the contacts side: the contact that
         // already holds this email, or a new one. Without it a teacher who has

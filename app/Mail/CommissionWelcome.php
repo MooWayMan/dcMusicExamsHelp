@@ -11,6 +11,7 @@ use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\URL;
 
 /**
  * Sent to a teacher or school on joining the commission scheme, with the
@@ -34,7 +35,11 @@ class CommissionWelcome extends Mailable
     {
         return new Content(
             markdown: 'emails.commission-welcome',
-            with: ['rules' => $this->member->rules_agreed],
+            with: [
+                'rules' => $this->member->rules_agreed,
+                'hasAccount' => $this->member->hasAccount(),
+                'dashboardUrl' => URL::signedRoute('teacher-commission.dashboard', $this->member),
+            ],
         );
     }
 }

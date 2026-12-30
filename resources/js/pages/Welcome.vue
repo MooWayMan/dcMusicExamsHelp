@@ -8,6 +8,7 @@ import { GraduationCap, Users, Trophy, Gift, Award, HeartHandshake, BookOpen, Ch
 import Head from '@/components/layouts/Head.vue'
 import Navbar from '@/components/layouts/Navbar.vue'
 import BookingModal from '@/components/BookingModal.vue'
+import CommissionPromo from '@/components/commission/CommissionPromo.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyRunnerConstructor from '@/components/reusables/MyRunnerConstructor.vue'
@@ -55,7 +56,6 @@ const jsonLd = JSON.stringify({
   'sameAs': [
     'https://www.facebook.com/musicexams.help',
     'https://www.instagram.com/musicexams.help',
-    'https://www.tiktok.com/@musicexamshelp',
     'https://www.linkedin.com/company/musicexams-help',
     'https://x.com/musicExamsHelp',
     'https://www.youtube.com/@musicExamsHelp',
@@ -353,6 +353,7 @@ const handleRunnerClick = (card: { url?: string; isExternal?: boolean }) => {
           </div>
 
         </div>
+        <CommissionPromo class="mt-10" />
       </div>
     </section>
 

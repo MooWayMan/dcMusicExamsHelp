@@ -8,6 +8,7 @@ export interface SelectOption<T extends string | number = string | number> {
 
 <script setup lang="ts" generic="T extends string | number">
 import { computed } from 'vue'
+import { ChevronDown } from 'lucide-vue-next'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import { COMPACT_CONTROL } from '@/lib/formControlSize'
 
@@ -52,6 +53,13 @@ const toneClasses = computed(() =>
     : 'border-brand-border bg-brand-surface text-brand-text',
 )
 
+// The browser's own arrow sits hard against the border, so it is hidden and
+// this one is drawn inside the same padding as the text.
+const arrowClasses = computed(() => [
+  props.size === 'small' ? 'right-2' : 'right-3',
+  props.tone === 'glass' ? 'text-white/80' : 'text-brand-text-soft',
+])
+
 const optionClass = 'text-brand-text'
 </script>
 
@@ -62,16 +70,23 @@ const optionClass = 'text-brand-text'
         <template #myTitle>{{ label }}</template>
       </MyTextConstructor>
     </label>
-    <select
-      :id="selectId"
-      v-model="value"
-      :disabled="disabled"
-      :aria-label="ariaLabel || label || undefined"
-      class="w-full rounded-xl border focus:border-brand-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
-      :class="[sizeClasses, toneClasses]"
-    >
-      <option v-if="placeholder" :class="optionClass" value="">{{ placeholder }}</option>
-      <option v-for="o in options" :key="o.value" :class="optionClass" :value="o.value">{{ o.label }}</option>
-    </select>
+    <div class="relative">
+      <select
+        :id="selectId"
+        v-model="value"
+        :disabled="disabled"
+        :aria-label="ariaLabel || label || undefined"
+        class="w-full appearance-none rounded-xl border focus:border-brand-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+        :class="[sizeClasses, toneClasses, '!pr-8']"
+      >
+        <option v-if="placeholder" :class="optionClass" value="">{{ placeholder }}</option>
+        <option v-for="o in options" :key="o.value" :class="optionClass" :value="o.value">{{ o.label }}</option>
+      </select>
+      <ChevronDown
+        class="pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2"
+        :class="arrowClasses"
+        aria-hidden="true"
+      />
+    </div>
   </div>
 </template>

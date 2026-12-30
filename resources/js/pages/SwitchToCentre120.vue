@@ -8,6 +8,7 @@ import Navbar from '@/components/layouts/Navbar.vue'
 import Breadcrumbs from '@/components/layouts/Breadcrumbs.vue'
 import BookingModal from '@/components/BookingModal.vue'
 import LeadMagnetCapture from '@/components/LeadMagnetCapture.vue'
+import CommissionPromo from '@/components/commission/CommissionPromo.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyGlassCardConstructor from '@/components/reusables/MyGlassCardConstructor.vue'
@@ -200,6 +201,7 @@ const guidancePages = [
             </a>
           </div>
         </div>
+        <CommissionPromo class="mt-10" />
       </div>
     </section>
 

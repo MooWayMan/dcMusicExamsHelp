@@ -9,8 +9,10 @@ use App\Mail\CommissionMemberJoined;
 use App\Mail\CommissionWelcome;
 use App\Models\CommissionMember;
 use App\Models\Subscriber;
+use App\Models\User;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -22,6 +24,9 @@ use Throwable;
 class CommissionScheme
 {
     private const NOTIFY = 'musicexams@musicexams.help';
+
+    /** Session key read by the account sign-up page (FortifyServiceProvider). */
+    public const PREFILL = 'register_prefill';
 
     /**
      * @return array{version: int, date: string, sections: list<array{title: string, blocks: list<array<string, mixed>>}>}
@@ -56,6 +61,26 @@ class CommissionScheme
     }
 
     /**
+     * What the banner needs to promote the scheme, or null once its year has
+     * ended, so it takes itself down. Someone signed in who has already joined
+     * is told so instead.
+     *
+     * @return array{year: int, percent: int, joined: bool}|null
+     */
+    public function promo(?User $user = null): ?array
+    {
+        $year = (int) config('commission.year');
+
+        return now()->year > $year
+            ? null
+            : [
+                'year' => $year,
+                'percent' => (int) config('commission.digital_percent'),
+                'joined' => $user !== null && $this->hasJoined($user),
+            ];
+    }
+
+    /**
      * Record that someone agreed to the current rules. Joining again under the
      * same version changes nothing on the record; they are just sent their
      * copy again. Returns whether that email went.
@@ -83,9 +108,7 @@ class CommissionScheme
             ],
         );
 
-        if ($data['marketing_consent'] ?? false) {
-            $this->addToMailingList($member);
-        }
+        $this->keepInTouch($member, (bool) ($data['marketing_consent'] ?? false));
 
         if ($member->wasRecentlyCreated) {
             $this->send(self::NOTIFY, new CommissionMemberJoined($member));
@@ -95,29 +118,64 @@ class CommissionScheme
     }
 
     /**
-     * The optional "exam news and offers" tick. Separate from the scheme: no
-     * tick, no subscriber. An existing subscriber keeps their own name, role
-     * and where they first came from.
+     * Whether this account's email has joined. Asked on every signed-in page,
+     * so a missing table (a deploy whose migration has not run yet) is "no",
+     * never an error, as with maintenancePages.
      */
-    private function addToMailingList(CommissionMember $member): void
+    public function hasJoined(User $user): bool
+    {
+        return Schema::hasTable('commission_members')
+            && CommissionMember::where('email', Str::lower(trim($user->email)))->exists();
+    }
+
+    /**
+     * Fill in the account sign-up page for someone who has just joined, so a
+     * dashboard only needs a password. Kept in the session, never in the web
+     * address, where analytics would record it.
+     */
+    public function prefillAccount(string $name, string $email, string $joiningAs): void
+    {
+        session([self::PREFILL => [
+            'name' => Str::squish($name),
+            'email' => Str::lower(trim($email)),
+            'role' => $joiningAs === CommissionMember::SCHOOL ? 'school_admin' : 'teacher',
+        ]]);
+    }
+
+    /**
+     * Everyone who joins gets service emails (the scheme, their pupils' exams,
+     * dates), the same as someone who opens an account. News and offers need
+     * the optional tick, and only the tick brings back someone who had
+     * unsubscribed. An existing subscriber keeps their own name, role and
+     * where they first came from.
+     */
+    private function keepInTouch(CommissionMember $member, bool $wantsNews): void
     {
         $subscriber = Subscriber::query()
             ->whereRaw('lower(subscribers.email) = ?', [$member->email])
             ->first() ?? new Subscriber(['email' => $member->email]);
 
         if (! $subscriber->exists) {
-            $subscriber->fill(['name' => $member->name, 'role' => 'teacher', 'source' => 'commission_scheme']);
+            $subscriber->fill([
+                'name' => $member->name,
+                'role' => 'teacher',
+                'source' => 'commission_scheme',
+                'subscribed_at' => now(),
+            ]);
         }
 
-        if (! $subscriber->exists || $subscriber->unsubscribed_at) {
-            $subscriber->subscribed_at = now();
-            $subscriber->unsubscribed_at = null;
+        if ($wantsNews) {
+            if ($subscriber->unsubscribed_at) {
+                $subscriber->subscribed_at = now();
+                $subscriber->unsubscribed_at = null;
+            }
+
+            $subscriber->marketing_consent_at ??= now();
         }
 
-        $subscriber->marketing_consent_at ??= now();
         $subscriber->save();
 
-        SyncSubscriberToHubSpot::dispatchAfterResponse($subscriber);
+        SyncSubscriberToHubSpot::dispatchAfterResponse($subscriber, serviceEligible: true);
     }
 
     // A failed email never loses the sign-up: the record is already saved.

@@ -41,7 +41,7 @@ const { animClass } = usePageAnimation()
 const pageMeta = {
   title: 'Earn Commission on Music Exams',
   description:
-    'Music teachers and schools: join free and earn commission when your pupils take Trinity digital music exams through centre 120. Join once, book as normal, get paid.',
+    'Music teachers and schools: earn commission when your pupils take Trinity digital music exams through centre 120. Join once, book as normal, get paid.',
   canonicalUrl: 'https://musicexams.help/teacher-commission',
 }
 
@@ -59,8 +59,8 @@ const digitalFees = computed(() => scheduleForYear(props.year, new Date()).digit
 const perPupil = computed(() => perPupilRange(digitalFees.value, props.digitalPercent))
 
 const steps = computed(() => [
-  { title: 'Join once', text: "Fill in the short form and agree to the rules. It's free, and you can leave whenever you like." },
-  { title: 'Book as normal', text: "Book on Trinity's own site, the way you do now, and use centre 120 as your referral code. Same exam, same fee." },
+  { title: 'Join once', text: "Fill in the short form and agree to the rules. You can leave whenever you like." },
+  { title: 'Book as normal', text: "Book on Trinity's own site, the way you do now, and use centre 120 as your referral code. If a parent books, send me the pupil's name so I know they're yours." },
   { title: 'Get paid', text: 'I add up your commission and pay you by bank transfer every month. No claim forms.' },
 ])
 
@@ -96,8 +96,13 @@ const linkClass = 'font-semibold text-brand-accent-dark underline hover:opacity-
         </div>
         <div class="grid gap-12 lg:grid-cols-[1fr_18rem] lg:items-end">
           <div :class="animClass('fade-up', 0)">
-            <MyTextConstructor variant="subheading" fontFamily="display" textColor="!text-brand-accent-dark" spacing="none">
-              <template #myTitle>New for {{ year }}: commission on music exams</template>
+            <div class="w-fit rounded-xl bg-brand-primary px-4 py-2.5 sm:px-5 sm:py-3">
+              <MyTextConstructor variant="button-lg" fontFamily="display" textColor="text-white" spacing="none">
+                <template #myTitle>New for {{ year }}</template>
+              </MyTextConstructor>
+            </div>
+            <MyTextConstructor variant="subheading" fontFamily="display" textColor="!text-brand-accent-dark" spacing="none" class="mt-5">
+              <template #myTitle>Commission on music exams</template>
             </MyTextConstructor>
             <MyTextConstructor variant="display" fontFamily="display" titleTag="h1" spacing="none" class="mt-3">
               <template #myTitle>You do the teaching. You should get something back.</template>
@@ -110,7 +115,7 @@ const linkClass = 'font-semibold text-brand-accent-dark underline hover:opacity-
               </MyTextConstructor>
             </div>
             <div class="mt-8 flex flex-wrap gap-3">
-              <MyButtonConstructor variant="secondary" size="large" @click="scrollToSection('join')">Join free</MyButtonConstructor>
+              <MyButtonConstructor variant="secondary" size="large" @click="scrollToSection('join')">Join now</MyButtonConstructor>
               <MyButtonConstructor variant="outline" size="large" @click="scrollToSection('earn')">Work out what you'd earn</MyButtonConstructor>
             </div>
           </div>
@@ -211,13 +216,13 @@ const linkClass = 'font-semibold text-brand-accent-dark underline hover:opacity-
         <div class="mt-6 grid gap-6 md:grid-cols-2 md:gap-12">
           <div>
             <MyTextConstructor variant="button" titleTag="h3" spacing="none">
-              <template #myTitle>Bringing 10 or more?</template>
+              <template #myTitle>Bringing 5 or more?</template>
             </MyTextConstructor>
             <div class="mt-2 text-base">
               <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" spacing="none">
                 <Link href="/contact?from=teacher-commission" :class="linkClass">Talk to me before you book</Link>. I may
-                be able to arrange a morning or a day just for your pupils. I'll tell you when it opens, then you book
-                them in as normal.
+                be able to arrange a time slot just for your pupils, morning or afternoon. I'll tell you when it opens, then you
+                book them in as normal.
               </MyTextConstructor>
             </div>
           </div>
@@ -283,17 +288,23 @@ const linkClass = 'font-semibold text-brand-accent-dark underline hover:opacity-
       <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[2fr_3fr] lg:py-20">
         <div>
           <MyTextConstructor variant="heading" fontFamily="display" textColor="text-white" titleTag="h2" spacing="none">
-            <template #myTitle>Join free. Start with your next pupil.</template>
+            <template #myTitle>Join now. Start with your next pupil.</template>
           </MyTextConstructor>
           <div class="mt-5 text-lg">
             <MyTextConstructor bodyVariant="inherit" textColor="text-white/80" spacing="none">
-              Any questions first? Email
-              <a href="mailto:musicexams@musicexams.help" class="font-semibold text-white underline">musicexams@musicexams.help</a>
-              and I'll answer you myself.
+              Fill in the form once. I'll email you a copy of the rules, and then you just use centre 120 every time you book.
             </MyTextConstructor>
           </div>
         </div>
-        <CommissionJoinForm :rulesVersion="rulesVersion" :pupilBands="pupilBands" />
+        <div>
+          <CommissionJoinForm :rulesVersion="rulesVersion" :pupilBands="pupilBands" />
+          <div class="mt-5 text-base">
+            <MyTextConstructor bodyVariant="inherit" textColor="text-white/80" alignment="center" spacing="none">
+              Not sure yet, or aged 16 or 17? Email me at
+              <a href="mailto:musicexams@musicexams.help" class="font-semibold text-white underline">musicexams@musicexams.help</a>
+            </MyTextConstructor>
+          </div>
+        </div>
       </div>
     </section>
 

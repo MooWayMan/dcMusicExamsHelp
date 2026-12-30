@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\CommissionMember;
 use App\Services\CommissionScheme;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -57,9 +58,29 @@ class CommissionSchemeController extends Controller
             'rules_version.in' => 'The scheme rules have been updated. Please refresh this page and read them again.',
         ]);
 
-        return response()->json([
-            'success' => true,
-            'emailed' => $this->scheme->join($data),
-        ]);
+        $emailed = $this->scheme->join($data);
+        $this->scheme->prefillAccount($data['name'], $data['email'], $data['joining_as']);
+
+        return response()->json(['success' => true, 'emailed' => $emailed]);
+    }
+
+    /**
+     * The dashboard button in the welcome email (a signed link): straight to
+     * their dashboard, to log in, or to the sign-up page with their name and
+     * email filled in, whichever fits when they click it.
+     */
+    public function dashboard(Request $request, CommissionMember $member): RedirectResponse
+    {
+        if ($request->user()) {
+            return redirect()->route('dashboard');
+        }
+
+        if ($member->hasAccount()) {
+            return redirect()->route('login');
+        }
+
+        $this->scheme->prefillAccount($member->name, $member->email, $member->joining_as);
+
+        return redirect()->route('register');
     }
 }

@@ -112,7 +112,7 @@ const lastUpdated = '29 December 2026'
               <MyTextConstructor bodyVariant="inherit" spacing="none">
                 If you join, we use your name, contact details, pupil numbers, matched exam entries and payment records
                 to run the scheme and pay you. Our lawful basis is contract. Bank details are kept in our business
-                banking app, not on this website. We keep payment records for as long as tax law requires.
+                banking app, not on this website. If you leave the scheme, you can ask us to delete them. We keep a record of payments for at least five years after the tax return they belong to, as HMRC requires.
               </MyTextConstructor>
             </div>
             <p class="mt-3 text-base font-semibold text-brand-text sm:text-base md:text-lg">Augmentation from public sources</p>

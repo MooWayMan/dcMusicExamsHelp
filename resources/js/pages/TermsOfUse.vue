@@ -20,7 +20,7 @@ const pageMeta = {
   canonicalUrl: 'https://musicexams.help/terms',
 }
 
-const lastUpdated = '10 April 2026'
+const lastUpdated = '30 December 2026'
 </script>
 
 <template>
@@ -104,8 +104,8 @@ const lastUpdated = '10 April 2026'
           <div>
             <h2 class="text-lg font-bold text-brand-primary sm:text-xl">Relationship with Trinity College London</h2>
             <p class="mt-2 text-base leading-relaxed text-brand-text sm:text-base md:text-lg">
-              musicExams.help is an independent exam centre operating under a Local Area Representative
-              agreement with Trinity College London. We are not part of Trinity College London, and
+              musicExams.help is an independent exam centre operating under a Registered Public Exam
+              Centre Representative agreement with Trinity College London. We are not part of Trinity College London, and
               this website is not operated or endorsed by Trinity College London. Any views, guidance
               or opinions expressed on this site are our own.
             </p>

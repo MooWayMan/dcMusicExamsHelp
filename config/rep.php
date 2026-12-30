@@ -2,13 +2,13 @@
 
 // config/rep.php
 
-// Paul's own details as Trinity's Local Area Representative, printed on the
+// Paul's own details as Trinity's Registered Public Exam Centre Representative, printed on the
 // payment documents (payment advices and receipts). Kept here, not in a Vue
 // page or a Blade view, so there is one place to change them.
 
 return [
     'name' => env('REP_NAME', 'Paul Sheridan'),
-    'role' => 'Trinity College London Local Area Representative (Liverpool & Wirral, centre 120)',
+    'role' => 'Trinity College London Registered Public Exam Centre Representative (Liverpool & Wirral, centre 120)',
     'on_behalf_of' => 'Trinity College London',
     'address' => [
         '22 Gloucester Road',

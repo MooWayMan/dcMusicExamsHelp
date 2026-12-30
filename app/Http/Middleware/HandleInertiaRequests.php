@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\PageMaintenance;
+use App\Services\CommissionScheme;
 use App\Services\Impersonation;
 use App\Services\PiecePlans;
 use Illuminate\Http\Request;
@@ -62,6 +63,8 @@ class HandleInertiaRequests extends Middleware
                     && app(PiecePlans::class)->canUse($request->user()),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            // For the "earn commission" banner; null once the scheme's year is over.
+            'commissionScheme' => fn () => app(CommissionScheme::class)->promo($request->user()),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

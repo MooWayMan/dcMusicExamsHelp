@@ -1,5 +1,6 @@
 <!-- resources/js/pages/auth/Register.vue -->
 <script setup lang="ts">
+import { ref } from 'vue'
 import { Form, Head } from '@inertiajs/vue3'
 import TextLink from '@/components/TextLink.vue'
 import MyInputConstructor from '@/components/reusables/MyInputConstructor.vue'
@@ -21,7 +22,12 @@ defineOptions({
 
 const props = defineProps<{
     roles: string[]
+    /** Set for someone who has just joined the commission scheme. */
+    prefill?: { name: string; email: string; role: string } | null
 }>()
+
+const name = ref(props.prefill?.name ?? '')
+const email = ref(props.prefill?.email ?? '')
 
 const roleOptions: { value: string; label: string; description: string }[] = [
     {
@@ -63,6 +69,7 @@ const visibleRoles = roleOptions.filter((opt) => props.roles.includes(opt.value)
     >
         <div class="grid gap-6">
             <MyInputConstructor
+                v-model="name"
                 type="text"
                 name="name"
                 label="Your name"
@@ -75,6 +82,7 @@ const visibleRoles = roleOptions.filter((opt) => props.roles.includes(opt.value)
             />
 
             <MyInputConstructor
+                v-model="email"
                 type="email"
                 name="email"
                 label="Email address"
@@ -99,6 +107,7 @@ const visibleRoles = roleOptions.filter((opt) => props.roles.includes(opt.value)
                             type="radio"
                             name="role"
                             :value="opt.value"
+                            :checked="opt.value === prefill?.role"
                             class="mt-1 h-4 w-4 shrink-0 accent-brand-accent"
                             required
                         />

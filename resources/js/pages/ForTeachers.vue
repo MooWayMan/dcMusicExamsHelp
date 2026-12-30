@@ -12,7 +12,7 @@ import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyAccordionConstructor from '@/components/reusables/MyAccordionConstructor.vue'
 import MyGlassCardConstructor from '@/components/reusables/MyGlassCardConstructor.vue'
-import MyBanner from '@/components/reusables/MyBanner.vue'
+import CommissionPromo from '@/components/commission/CommissionPromo.vue'
 import MyFooter from '@/components/layouts/MyFooter.vue'
 import { Award, ArrowRight, BookOpen, Gift, GraduationCap, CheckCircle, ChevronRight, Trophy } from 'lucide-vue-next'
 import { useAccordionHashOpen } from '@/composables/useAccordionHashOpen'
@@ -153,6 +153,7 @@ const everythingCard = {
 
         <!-- Quick links — same style as Exam Guide banner on homepage -->
         <div :class="animClass('fade-up', 3)" class="mx-auto mt-8 max-w-4xl space-y-3">
+          <CommissionPromo />
           <a
             href="/for-teachers/awards?from=for-teachers"
             class="flex items-center justify-between rounded-xl border border-brand-accent/30 bg-gradient-to-r from-brand-primary via-brand-accent to-brand-primary px-5 py-3 text-white shadow-lg transition hover:scale-[1.01] hover:shadow-xl sm:px-6 sm:py-4"

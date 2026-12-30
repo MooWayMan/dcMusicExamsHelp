@@ -7,6 +7,7 @@ import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyInputConstructor from '@/components/reusables/MyInputConstructor.vue'
 import DashboardCharts from '@/components/dashboard/DashboardCharts.vue'
+import CommissionPromo from '@/components/commission/CommissionPromo.vue'
 import DashboardLinkCard from '@/components/dashboard/DashboardLinkCard.vue'
 import RewardsCard from '@/components/dashboard/RewardsCard.vue'
 import type { RewardQuarter } from '@/types/rewards'
@@ -86,6 +87,7 @@ const page = usePage()
 const user = computed(() => (page.props.auth as any)?.user)
 const isAdmin = computed(() => user.value?.role === 'admin')
 const canVote = computed(() => ['teacher', 'admin'].includes(user.value?.role))
+const canEarnCommission = computed(() => ['teacher', 'school_admin', 'admin'].includes(user.value?.role))
 // In admin preview mode we render the TEACHER view (entries + reports) even
 // though the logged-in user is an admin — otherwise the admin quick-links home
 // hides the very reports we're trying to preview.
@@ -468,6 +470,11 @@ defineOptions({
                 title="Vote in the Top Ten"
                 text="Rate the Trinity exam pieces your students use and record how often — help build the teachers’ Top Ten for every instrument and grade."
             />
+        </div>
+
+        <!-- Commission scheme: for whoever can join it, teachers and schools -->
+        <div v-if="canEarnCommission" class="mt-4 w-full max-w-5xl">
+            <CommissionPromo look="card" />
         </div>
 
         <!-- Piece tracker — plan pupils' next exam pieces (dashboard/PiecePlans) -->

@@ -2,6 +2,7 @@
 <!-- The commission scheme sign-up. Never asks for bank details: Paul asks for those himself when a payment is due. -->
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import { Link, usePage } from '@inertiajs/vue3'
 import { CheckCircle } from 'lucide-vue-next'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
@@ -19,9 +20,12 @@ const props = defineProps<{
 
 const { trackEvent } = useAnalytics()
 
+const page = usePage()
+const signedIn = computed(() => Boolean(page.props.auth?.user))
+
 const joiningAs: SelectOption<string>[] = [
   { value: 'teacher', label: 'A teacher' },
-  { value: 'school', label: 'A school I run' },
+  { value: 'school', label: 'A school (owner or admin)' },
 ]
 
 const form = reactive({
@@ -107,8 +111,31 @@ async function join() {
       </div>
       <div class="text-lg">
         <MyTextConstructor bodyVariant="inherit" alignment="center" spacing="none">
-          Just use <strong>120</strong> as the referral code on your next digital booking.
+          Just use <strong>120</strong> as the referral code on your next digital booking. If a parent books, email me the
+          pupil's name at <a href="mailto:musicexams@musicexams.help" class="font-semibold text-brand-accent-dark underline">musicexams@musicexams.help</a>
+          so I know they're yours.
         </MyTextConstructor>
+      </div>
+      <div class="mt-3 flex w-full flex-col items-center gap-4 border-t border-brand-border pt-6">
+        <div class="text-lg">
+          <MyTextConstructor bodyVariant="inherit" alignment="center" spacing="none">
+            See your pupils' bookings and results in one place.
+          </MyTextConstructor>
+        </div>
+        <Link v-if="signedIn" href="/dashboard">
+          <MyButtonConstructor variant="secondary" size="large">Go to your dashboard</MyButtonConstructor>
+        </Link>
+        <template v-else>
+          <!-- The sign-up page already has their name and email (CommissionScheme::prefillAccount). -->
+          <Link href="/register">
+            <MyButtonConstructor variant="secondary" size="large">Create your free dashboard</MyButtonConstructor>
+          </Link>
+          <div class="text-base">
+            <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" alignment="center" spacing="none">
+              Already have one? <Link href="/login" class="font-semibold text-brand-accent-dark underline">Log in</Link>
+            </MyTextConstructor>
+          </div>
+        </template>
       </div>
     </div>
 
@@ -122,6 +149,10 @@ async function join() {
         aria-hidden="true"
         class="absolute -left-[10000px] h-0 w-0 opacity-0"
       />
+
+      <MyTextConstructor variant="subheading" fontFamily="display" titleTag="h3" spacing="none">
+        <template #myTitle>Join the commission scheme</template>
+      </MyTextConstructor>
 
       <MyInputConstructor v-model="form.name" label="Your name" labelSize="small" size="small" name="name" autocomplete="name" required />
       <MyInputConstructor v-model="form.email" type="email" label="Email" labelSize="small" size="small" name="email" autocomplete="email" required />
@@ -151,14 +182,22 @@ async function join() {
             </MyTextConstructor>
           </div>
         </div>
-        <MyCheckboxConstructor v-model="form.marketing_consent" label="Send me exam news and offers too (optional)" />
+        <div class="text-base">
+          <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" spacing="none">
+            I'll email you about the scheme, your pupils' exams and important dates. If you'd like news and offers too, tick below.
+          </MyTextConstructor>
+        </div>
+        <MyCheckboxConstructor
+          v-model="form.marketing_consent"
+          label="Send me news and offers, including new tools for music teachers (optional)"
+        />
       </div>
 
       <div v-if="error" role="alert" class="text-base font-medium">
         <MyTextConstructor bodyVariant="inherit" textColor="!text-brand-danger" spacing="none">{{ error }}</MyTextConstructor>
       </div>
 
-      <MyButtonConstructor type="submit" variant="secondary" size="large" fullWidth :disabled="sending">Join free</MyButtonConstructor>
+      <MyButtonConstructor type="submit" variant="secondary" size="large" fullWidth :disabled="sending">Join now</MyButtonConstructor>
 
       <div class="text-sm">
         <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" alignment="center" spacing="none">

@@ -47,6 +47,11 @@ class CommissionMember extends Model
         ];
     }
 
+    public function hasAccount(): bool
+    {
+        return User::query()->whereRaw('lower(users.email) = ?', [$this->email])->exists();
+    }
+
     public function firstName(): string
     {
         return explode(' ', trim($this->name))[0];

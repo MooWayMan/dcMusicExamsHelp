@@ -164,14 +164,16 @@ test('throttle: the sixth try in a minute is refused', function () {
     $this->postJson('/teacher-commission/join', commissionForm(['email' => 't6@example.com']))->assertStatus(429);
 });
 
-test('only the optional tick adds someone to the mailing list', function () {
+test('everyone who joins gets service emails, and only the optional tick is consent to news and offers', function () {
     $this->postJson('/teacher-commission/join', commissionForm())->assertOk();
-    expect(Subscriber::count())->toBe(0);
+    expect(Subscriber::sole())
+        ->email->toBe('tina@example.com')
+        ->role->toBe('teacher')
+        ->marketing_consent_at->toBeNull();
 
     $this->postJson('/teacher-commission/join', commissionForm(['email' => 'news@example.com', 'marketing_consent' => true]))->assertOk();
 
-    expect(Subscriber::sole())
-        ->email->toBe('news@example.com')
+    expect(Subscriber::where('email', 'news@example.com')->sole())
         ->source->toBe('commission_scheme')
         ->marketing_consent_at->not->toBeNull();
 });
@@ -239,4 +241,109 @@ test('the admin list shows who joined', function () {
             ->where('members.0.joining_as', 'Teacher')
             ->where('members.0.pupils', '5 to 9')
             ->where('members.0.source', 'Not known'));
+});
+
+test('/earn is the short address for the page', function () {
+    $this->get('/earn')->assertStatus(302)->assertRedirect('/teacher-commission?utm_source=earn');
+    $this->get('/earn?utm_source=facebook')->assertRedirect('/teacher-commission?utm_source=facebook');
+});
+
+test('the promo gets its figures from config and takes itself down after the scheme year', function () {
+    $this->travelTo('2027-12-31 12:00:00');
+    $this->get('/for-teachers')->assertInertia(
+        fn ($page) => $page->where('commissionScheme', ['year' => 2027, 'percent' => 12, 'joined' => false])
+    );
+
+    $this->travelTo('2028-01-01 12:00:00');
+    $this->get('/for-teachers')->assertInertia(fn ($page) => $page->where('commissionScheme', null));
+});
+
+test('the promo is on the pages teachers use, and never on the parent or student pages', function () {
+    $sources = guardSources();
+
+    foreach (['Welcome', 'ForTeachers', 'TeacherAwards', 'SwitchToCentre120', 'Incentives', 'Dashboard'] as $name) {
+        expect(substr_count($sources["resources/js/pages/{$name}.vue"], '<CommissionPromo'))->toBe(1, $name);
+    }
+
+    foreach (['ForParents', 'ForStudents'] as $name) {
+        expect($sources["resources/js/pages/{$name}.vue"])->not->toContain('CommissionPromo');
+    }
+
+    expect($sources['resources/js/pages/Dashboard.vue'])
+        ->toContain("canEarnCommission = computed(() => ['teacher', 'school_admin', 'admin']")
+        ->toMatch('/v-if="canEarnCommission"[^>]*>\s*<CommissionPromo look="card"/');
+});
+
+test('joining without the tick leaves an unsubscribed person unsubscribed', function () {
+    Subscriber::factory()->create(['email' => 'tina@example.com', 'unsubscribed_at' => now(), 'marketing_consent_at' => null]);
+
+    $this->postJson('/teacher-commission/join', commissionForm())->assertOk();
+
+    expect(Subscriber::sole())->unsubscribed_at->not->toBeNull()->marketing_consent_at->toBeNull();
+});
+
+test('someone signed in who has joined is told so instead of being asked again', function () {
+    $this->postJson('/teacher-commission/join', commissionForm())->assertOk();
+
+    $this->actingAs(User::factory()->create(['role' => 'teacher', 'email' => 'tina@example.com']))
+        ->get('/for-teachers')
+        ->assertInertia(fn ($page) => $page->where('commissionScheme.joined', true));
+
+    $this->actingAs(User::factory()->create(['role' => 'teacher']))
+        ->get('/for-teachers')
+        ->assertInertia(fn ($page) => $page->where('commissionScheme.joined', false));
+});
+
+test('after joining, the account page already has their name and email', function (array $form, string $role) {
+    $this->get('/register')->assertInertia(fn ($page) => $page->where('prefill', null));
+
+    $this->postJson('/teacher-commission/join', commissionForm($form))->assertOk();
+
+    $this->get('/register')->assertInertia(fn ($page) => $page->where('prefill', [
+        'name' => 'Tina Teacher', 'email' => 'tina@example.com', 'role' => $role,
+    ]));
+})->with([
+    'teacher' => [[], 'teacher'],
+    'school' => [['joining_as' => 'school', 'school_name' => 'Hilltop Music'], 'school_admin'],
+]);
+
+test('the dashboard button in the welcome email goes wherever they need', function () {
+    $this->postJson('/teacher-commission/join', commissionForm())->assertOk();
+    $member = CommissionMember::sole();
+    $link = Illuminate\Support\Facades\URL::signedRoute('teacher-commission.dashboard', $member);
+    $this->flushSession();
+
+    expect((new CommissionWelcome($member))->render())->toContain('Create your free dashboard');
+    $this->get($link)->assertRedirect(route('register'));
+    $this->get('/register')->assertInertia(fn ($page) => $page->where('prefill.email', 'tina@example.com'));
+
+    $user = User::factory()->create(['role' => 'teacher', 'email' => 'Tina@example.com']);
+    expect((new CommissionWelcome($member))->render())->toContain('Open your dashboard');
+    $this->get($link)->assertRedirect(route('login'));
+    $this->actingAs($user)->get($link)->assertRedirect(route('dashboard'));
+});
+
+test('nobody can read a name and email by guessing the dashboard link', function () {
+    $this->postJson('/teacher-commission/join', commissionForm())->assertOk();
+
+    $this->get('/teacher-commission/dashboard/'.CommissionMember::sole()->id)->assertForbidden();
+});
+
+test('every link in the rules is on words that are really there, once', function () {
+    foreach (config('commission_rules.sections') as $section) {
+        foreach ($section['blocks'] as $block) {
+            if (isset($block['link'])) {
+                expect(substr_count($block['text'], $block['link']['words']))->toBe(1);
+            }
+        }
+    }
+});
+
+test('signed-in pages still open if the members table is not there yet', function () {
+    Schema::drop('commission_members');
+
+    $this->actingAs(User::factory()->create(['role' => 'teacher']))
+        ->get('/for-teachers')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('commissionScheme.joined', false));
 });
