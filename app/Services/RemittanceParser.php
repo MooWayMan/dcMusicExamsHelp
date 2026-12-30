@@ -22,6 +22,11 @@ use Smalot\PdfParser\Parser as PdfParser;
  *     column and the venue where the digital order number would sit:
  *               6 December 2025  1-6053029943  CET000447  Liverpool  GBP 124.25 124.25
  *
+ *   • MyTrinity Rock & Pop rows (from Dec 2026) carry TWO: the booking's own
+ *     number, then the session's, which is the order we hold. One row per
+ *     booking, so a session's payment is the sum of its rows:
+ *               5 October 2026  1-19280929508  1-18850002138  BN0112257  GBP 19.04 19.04
+ *
  * A statement can mix both, with different transaction dates. So instead of
  * trusting column position we pull, from every line that contains a Trinity
  * order number (1-XXXXXXXXX), the order number + the trailing money amounts.
@@ -29,8 +34,11 @@ use Smalot\PdfParser\Parser as PdfParser;
  */
 class RemittanceParser
 {
-    /** Trinity order numbers look like 1- followed by many digits. */
-    private const ORDER_RE = '/\b(1-\d{6,})\b/';
+    /**
+     * Trinity order numbers look like 1- followed by many digits. smalot can
+     * glue one to the year before it ("10 December 20261-18849872908").
+     */
+    private const ORDER_RE = '/(?:(?<=[a-z] 20\d\d)|(?<![\d-]))(1-\d{6,})\b/';
 
     /** A money amount: 124.25 or 1,234.50 */
     private const MONEY_RE = '/\d{1,3}(?:,\d{3})*\.\d{2}/';
@@ -69,6 +77,7 @@ class RemittanceParser
      *     rows: array<int, array{
      *         transaction_date: ?string,
      *         order_number: string,
+     *         session_order_number: ?string,
      *         description: string,
      *         transaction_amount: float,
      *         gbp_amount: float
@@ -83,6 +92,7 @@ class RemittanceParser
         // (no space) and reverses "71-120Your Account code with us:" /
         // "236.45Total Amount (GBP):" (value before label).
         $moneyPat = substr(self::MONEY_RE, 1, -1);
+        $text = $this->rejoinWrappedDates($text);
 
         $remittanceDate = null;
         if (preg_match('/Remittance Date\s*(\d{1,2}\s+[A-Za-z]+\s+\d{4})/', $text, $m)) {
@@ -116,6 +126,17 @@ class RemittanceParser
         $globalRows = $this->parseRowsGlobal($text);
         $rows = count($globalRows) > count($lineRows) ? $globalRows : $lineRows;
 
+        // Trinity prints the total, so it decides: a reading that adds up to
+        // it beats one that does not, whatever their length.
+        if (! self::addsUp($rows, $total)) {
+            foreach ([$lineRows, $globalRows] as $candidate) {
+                if ($candidate !== [] && self::addsUp($candidate, $total)) {
+                    $rows = $candidate;
+                    break;
+                }
+            }
+        }
+
         return [
             'remittance_date' => $remittanceDate,
             'account_code' => $accountCode,
@@ -123,6 +144,29 @@ class RemittanceParser
             'total' => $total,
             'rows' => $rows,
         ];
+    }
+
+    /**
+     * Whether the rows come to the total Trinity printed. With no total to
+     * check against, they are taken as read.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     */
+    public static function addsUp(array $rows, ?float $total): bool
+    {
+        return $total === null || abs(array_sum(array_column($rows, 'gbp_amount')) - $total) < 0.005;
+    }
+
+    /**
+     * A long month pushes the year (and sometimes the order number after it)
+     * on to the next line: "22 December\n2026", "29 September\n2026\n1-1911…".
+     */
+    private function rejoinWrappedDates(string $text): string
+    {
+        $months = 'January|February|March|April|May|June|July|August|September|October|November|December';
+        $text = preg_replace("/(\\d{1,2}\\s+(?:{$months}))[ \\t]*\\R\\s*(20\\d{2})\\b/", '$1 $2', $text) ?? $text;
+
+        return preg_replace("/((?:{$months}) 20\\d{2})[ \\t]*\\R\\s*(1-\\d{6,})/", '$1 $2', $text) ?? $text;
     }
 
     /**
@@ -136,14 +180,14 @@ class RemittanceParser
         $rows = [];
         foreach (preg_split('/\r\n|\r|\n/', $text) as $line) {
             $line = trim($line);
-            if ($line === '' || ! preg_match(self::ORDER_RE, $line, $om)) {
+            if ($line === '' || ! preg_match_all(self::ORDER_RE, $line, $om)) {
                 continue;
             }
             if (! preg_match_all(self::MONEY_RE, $line, $mm) || count($mm[0]) === 0) {
                 continue;
             }
 
-            $orderNumber = $om[1];
+            $orderNumber = $om[1][0];
             $amounts = array_map([$this, 'money'], $mm[0]);
 
             // Find the row date AFTER stripping money tokens — extractors can
@@ -157,7 +201,9 @@ class RemittanceParser
             $description = preg_replace(self::DATE_RE, '', $description, 1) ?? $description;
             $description = str_replace($orderNumber, '', $description);
 
-            $rows[] = $this->makeRow($orderNumber, $amounts, $rawDate, $description);
+            $row = $this->makeRow($orderNumber, $amounts, $rawDate, $description);
+            $row['session_order_number'] = count($om[1]) > 1 ? end($om[1]) : null;
+            $rows[] = $row;
         }
 
         return $rows;
@@ -234,6 +280,7 @@ class RemittanceParser
         return [
             'transaction_date' => $rawDate ? $this->normaliseDate($rawDate) : null,
             'order_number' => $orderNumber,
+            'session_order_number' => null,
             'description' => $description,
             'transaction_amount' => $transactionAmount,
             'gbp_amount' => $gbpAmount,

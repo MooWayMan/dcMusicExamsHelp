@@ -30,6 +30,8 @@ class ReconciliationController extends Controller
     /** Paul's Trinity account code — used to flag a statement that isn't his. */
     private const ACCOUNT_CODE = '71-120';
 
+    private const DOES_NOT_ADD_UP = 'The amounts read from this PDF don’t add up to Trinity’s total, so nothing can be marked paid. Show it to Claude.';
+
     public function __construct(private RemittanceParser $parser = new RemittanceParser()) {}
 
     public function index(): Response
@@ -102,12 +104,17 @@ class ReconciliationController extends Controller
             return back()->withErrors(['file' => 'Could not read the Remittance Date from this PDF, so orders cannot be dated as paid.']);
         }
 
+        if (! RemittanceParser::addsUp($parsed['rows'], $parsed['total'])) {
+            return back()->withErrors(['file' => self::DOES_NOT_ADD_UP]);
+        }
+
+        $rows = $this->perOrder($parsed['rows']);
         $marked = 0;
         $alreadyPaid = 0;
         $notFound = [];
 
-        DB::transaction(function () use ($parsed, $paidDate, &$marked, &$alreadyPaid, &$notFound) {
-            foreach ($parsed['rows'] as $row) {
+        DB::transaction(function () use ($rows, $paidDate, &$marked, &$alreadyPaid, &$notFound) {
+            foreach ($rows as $row) {
                 // No unique constraint on trinity_order_number in prod, so mark
                 // every matching row (mirrors orders:mark-paid).
                 $orders = Order::where('trinity_order_number', $row['order_number'])->get();
@@ -185,6 +192,38 @@ class ReconciliationController extends Controller
     }
 
     /**
+     * One row per order. A MyTrinity Rock & Pop row names the booking and the
+     * session; the session is the order we hold, and its bookings are added
+     * together. If we hold the booking's own number instead, that is used.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function perOrder(array $rows): array
+    {
+        $byOrder = [];
+
+        foreach ($rows as $row) {
+            $session = $row['session_order_number'];
+            if ($session !== null && ! Order::where('trinity_order_number', $row['order_number'])->exists()) {
+                $row['order_number'] = $session;
+            }
+
+            $key = $row['order_number'];
+            if (! isset($byOrder[$key])) {
+                $byOrder[$key] = ['bookings' => 1] + $row;
+                continue;
+            }
+
+            $byOrder[$key]['bookings']++;
+            $byOrder[$key]['gbp_amount'] = round($byOrder[$key]['gbp_amount'] + $row['gbp_amount'], 2);
+            $byOrder[$key]['description'] = $byOrder[$key]['bookings'].' bookings';
+        }
+
+        return array_values($byOrder);
+    }
+
+    /**
      * Shape the parsed statement into a preview payload: each row matched
      * against the orders table with a status the UI colour-codes.
      */
@@ -194,7 +233,7 @@ class ReconciliationController extends Controller
         $matchedSum = 0.0;
         $counts = ['matched' => 0, 'mismatch' => 0, 'already_paid' => 0, 'not_found' => 0];
 
-        foreach ($parsed['rows'] as $row) {
+        foreach ($this->perOrder($parsed['rows']) as $row) {
             $orders = Order::where('trinity_order_number', $row['order_number'])->get();
             $gbp = (float) $row['gbp_amount'];
 
@@ -241,6 +280,11 @@ class ReconciliationController extends Controller
             $warnings[] = 'Could not read the Remittance Date — orders cannot be committed until this parses.';
         }
 
+        $addsUp = RemittanceParser::addsUp($parsed['rows'], $parsed['total']);
+        if (! $addsUp) {
+            $warnings[] = self::DOES_NOT_ADD_UP;
+        }
+
         return [
             'remittance_date' => $parsed['remittance_date'],
             'account_code' => $parsed['account_code'],
@@ -250,7 +294,8 @@ class ReconciliationController extends Controller
             'counts' => $counts,
             'rows' => $rows,
             'warnings' => $warnings,
-            'can_commit' => $parsed['remittance_date'] !== null
+            'can_commit' => $addsUp
+                && $parsed['remittance_date'] !== null
                 && ($counts['matched'] + $counts['mismatch']) > 0,
         ];
     }
