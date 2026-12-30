@@ -12,6 +12,7 @@ use App\Models\ExamContact;
 use App\Models\ExamEntry;
 use App\Models\PrizeDraw;
 use App\Models\Task;
+use App\Services\CommissionLedger;
 use App\Services\TeacherEntries;
 use App\Services\TeacherRewards;
 use App\Support\EntryCredit;
@@ -80,7 +81,7 @@ class DashboardController extends Controller
         return [$from, $to];
     }
 
-    public function index(Request $request, TeacherRewards $rewards): Response
+    public function index(Request $request, TeacherRewards $rewards, CommissionLedger $commission): Response
     {
         $user = $request->user();
 
@@ -129,6 +130,7 @@ class DashboardController extends Controller
             'hasLinkedContact' => $contact !== null || $entries->isNotEmpty(),
             'teacherPrizeDraw' => $this->buildTeacherPrizeDrawPayload($contact),
             'rewards' => $rewards->forContact($contact),
+            'commission' => $commission->dashboard($user->email),
             'filters' => [
                 'from' => $from->toDateString(),
                 'to' => $to->toDateString(),
@@ -177,7 +179,7 @@ class DashboardController extends Controller
      * no throwaway accounts to create and delete. Guarded by admin middleware
      * in routes/admin.php.
      */
-    public function previewForContact(Request $request, ExamContact $contact, TeacherRewards $rewards): Response
+    public function previewForContact(Request $request, ExamContact $contact, TeacherRewards $rewards, CommissionLedger $commission): Response
     {
         [$from, $to] = $this->dateRange($request);
 
@@ -189,6 +191,7 @@ class DashboardController extends Controller
             'hasLinkedContact' => $entries->isNotEmpty(),
             'teacherPrizeDraw' => $this->buildTeacherPrizeDrawPayload($contact),
             'rewards' => $rewards->forContact($contact),
+            'commission' => $commission->dashboard((string) $contact->email),
             'filters' => [
                 'from' => $from->toDateString(),
                 'to' => $to->toDateString(),

@@ -772,6 +772,7 @@ class TrinityCsvImporter
                 // Trinity's per-candidate enrolment ID; MyTrinity shows the
                 // same value as "Enrolment ID" (see MyTrinityBookers).
                 'enrolment_reference' => trim((string) ($data['Unique Electronic Reference'] ?? '')) ?: null,
+                'enrolment_date' => $this->parseDate(trim((string) ($data['Enrolment Date'] ?? '')))?->toDateString(),
                 'date_of_birth' => $this->parseDate(trim((string) ($data['Candidate Birth Date'] ?? '')))?->toDateString(),
                 'price' => self::parsePrice((string) ($data['Price'] ?? '')),
                 'submitter_name' => $submitter['name'],
@@ -993,6 +994,7 @@ class TrinityCsvImporter
                     if (empty($existing->submitter_contact_id) && $submitterContact) $fill['submitter_contact_id'] = $submitterContact->id;
                     if (empty($existing->enrolment_reference) && ! empty($c['enrolment_reference'])) $fill['enrolment_reference'] = $c['enrolment_reference'];
                     if (empty($existing->date_of_birth) && ! empty($c['date_of_birth'])) $fill['date_of_birth'] = $c['date_of_birth'];
+                    if (empty($existing->booked_on) && ! empty($c['enrolment_date'])) $fill['booked_on'] = $c['enrolment_date'];
                     if ($fill !== []) {
                         $existing->fill($fill)->save();
                         $updated++;
@@ -1004,6 +1006,7 @@ class TrinityCsvImporter
                         'candidate_number' => $c['candidate_number'],
                         'enrolment_reference' => $c['enrolment_reference'] ?? null,
                         'date_of_birth' => $c['date_of_birth'] ?? null,
+                        'booked_on' => $c['enrolment_date'] ?? null,
                         'candidate_name' => $c['candidate_name'],
                         'instrument_id' => $shaped['instrument']['id'] ?? null,
                         'grade' => $shaped['grade'],
@@ -1379,6 +1382,7 @@ class TrinityCsvImporter
                 'score' => ($score > 0 || filled($summary['result'] ?? null)) ? $score : null,
                 'result' => $summary['result'],
                 'exam_date' => $summary['examination_date']?->toDateString(),
+                'booked_on' => ($enrol['enrolment_date'] ?? null)?->toDateString(),
                 'date_of_birth' => $dob ?: null,
                 'teacher_name' => $teacherName,
                 'teacher_contact_id' => $teacherContactId,
@@ -1395,6 +1399,8 @@ class TrinityCsvImporter
                 ->first();
 
             if ($existing) {
+                // A file with no booking date never wipes the one we have.
+                $payload['booked_on'] ??= $existing->booked_on;
                 $existing->fill($payload);
                 if ($existing->isDirty()) {
                     $existing->save();

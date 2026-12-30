@@ -17,6 +17,10 @@ test('each 2027 digital grade at 12%', () => {
   )
 })
 
+test('money taken back keeps its minus sign in front', () => {
+  assert.equal(formatPence(-684), '-£6.84')
+})
+
 test('the total is each grade times its pupils', () => {
   assert.equal(totalCommissionPence(digital, [2, 0, 0, 0, 0, 0, 0, 0, 1], 12), 2724)
   assert.equal(totalCommissionPence(digital, [], 12), 0)

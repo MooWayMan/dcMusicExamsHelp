@@ -96,12 +96,15 @@ class ExamEntry extends Model
         'certificate_sent_at',
         'report',
         'enrolment_reference',
+        'booked_on',
+        'commission_decision',
     ];
 
     protected function casts(): array
     {
         return [
             'exam_date' => 'date',
+            'booked_on' => 'date',
             'date_of_birth' => 'date',
             'score' => 'integer',
             'show_full_name' => 'boolean',

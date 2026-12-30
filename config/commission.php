@@ -18,4 +18,8 @@ return [
         ['from' => 5, 'to' => 9, 'percent' => 10],
         ['from' => 10, 'to' => null, 'percent' => 12],
     ],
+
+    // Less than this carries over to the next month (someone leaving is paid
+    // whatever they have earned).
+    'minimum_payment_pence' => 1000,
 ];

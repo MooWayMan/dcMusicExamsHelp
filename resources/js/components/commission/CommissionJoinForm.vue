@@ -119,7 +119,7 @@ async function join() {
       <div class="mt-3 flex w-full flex-col items-center gap-4 border-t border-brand-border pt-6">
         <div class="text-lg">
           <MyTextConstructor bodyVariant="inherit" alignment="center" spacing="none">
-            See your pupils' bookings and results in one place.
+            See your pupils' bookings, results and commission in one place.
           </MyTextConstructor>
         </div>
         <Link v-if="signedIn" href="/dashboard">

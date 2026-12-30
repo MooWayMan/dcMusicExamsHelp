@@ -1,61 +1,47 @@
 <!-- resources/js/pages/admin/CommissionMembers/Index.vue -->
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3'
+import { computed } from 'vue'
+import CommissionChecks from '@/components/commission/admin/CommissionChecks.vue'
+import CommissionPaidList from '@/components/commission/admin/CommissionPaidList.vue'
+import CommissionPayList from '@/components/commission/admin/CommissionPayList.vue'
+import CommissionSignUps from '@/components/commission/admin/CommissionSignUps.vue'
 import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
-import MyPaginationConstructor from '@/components/reusables/MyPaginationConstructor.vue'
-import MyTableConstructor from '@/components/reusables/MyTableConstructor.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import PageHeader from '@/components/reusables/PageHeader.vue'
 import { usePageAnimation } from '@/composables/usePageAnimation'
-import { usePagination } from '@/composables/usePagination'
+import type { CommissionMemberRow, CommissionPaidRow, CommissionToCheck, CommissionToPay } from '@/types/commission'
 
-interface MemberRow {
-  id: number
-  name: string
-  email: string
-  joining_as: string
-  pupils: string
-  joined: string
-  rules: string
-  source: string
-}
-
-const props = defineProps<{ members: MemberRow[] }>()
+defineProps<{
+  today: string
+  minimum: number
+  toPay: CommissionToPay[]
+  toCheck: CommissionToCheck[]
+  paid: CommissionPaidRow[]
+  members: CommissionMemberRow[]
+}>()
 
 const { animClass } = usePageAnimation()
-const { page, pageCount, paged, showingFrom, showingTo, total, goToPage } = usePagination(() => props.members)
 
-const columns = [
-  { key: 'name', title: 'Name' },
-  { key: 'email', title: 'Email' },
-  { key: 'joining_as', title: 'Joined as' },
-  { key: 'pupils', title: 'Pupils/year' },
-  { key: 'joined', title: 'Joined' },
-  { key: 'rules', title: 'Rules' },
-  { key: 'source', title: 'Came from' },
-]
+const flash = computed(() => usePage().props.flash as { success?: string; error?: string } | undefined)
+const message = computed(() => flash.value?.error ?? flash.value?.success)
 </script>
 
 <template>
   <div class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-    <PageHeader title="Commission Sign-ups" subtitle="Teachers and schools who have joined the scheme, newest first" eyebrow="Admin" size="compact" />
+    <PageHeader title="Commission" subtitle="Who to pay this month, and who has joined the scheme" eyebrow="Admin" size="compact" />
 
-    <div :class="['mt-6', animClass('fade-up', 1)]">
-      <MyCardConstructor :title="members.length === 1 ? '1 sign-up' : `${members.length} sign-ups`">
-        <!-- Not sortable: sorting would only reorder the page on show. -->
-        <MyTableConstructor v-if="members.length" :data="paged" :columns="columns" rowKey="id" size="small" :sortable="false" bare />
-        <div v-else class="text-base">
-          <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" spacing="none">Nobody has joined yet.</MyTextConstructor>
+    <div :class="['mt-6 flex flex-col gap-6', animClass('fade-up', 1)]">
+      <MyCardConstructor v-if="message" padding="small" role="status">
+        <div class="text-base font-semibold">
+          <MyTextConstructor bodyVariant="inherit" :textColor="flash?.error ? 'text-brand-danger' : 'text-brand-text'" spacing="none">{{ message }}</MyTextConstructor>
         </div>
-        <MyPaginationConstructor
-          :page="page"
-          :pageCount="pageCount"
-          :showingFrom="showingFrom"
-          :showingTo="showingTo"
-          :total="total"
-          noun="sign-up"
-          @update:page="goToPage"
-        />
       </MyCardConstructor>
+
+      <CommissionChecks v-if="toCheck.length" :toCheck="toCheck" />
+      <CommissionPayList :toPay="toPay" :today="today" :minimum="minimum" />
+      <CommissionPaidList v-if="paid.length" :paid="paid" />
+      <CommissionSignUps :members="members" />
     </div>
   </div>
 </template>

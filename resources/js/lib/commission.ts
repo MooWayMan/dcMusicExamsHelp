@@ -11,7 +11,7 @@ export function commissionPence(feePounds: number, percent: number): number {
 }
 
 export function formatPence(pence: number): string {
-  return `£${(pence / 100).toFixed(2)}`
+  return `${pence < 0 ? '-' : ''}£${(Math.abs(pence) / 100).toFixed(2)}`
 }
 
 // counts[i] is how many pupils at rows[i]'s grade.

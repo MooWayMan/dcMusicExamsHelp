@@ -5,6 +5,7 @@
 use App\Http\Controllers\Admin\AddressLabelController;
 use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\CommissionMemberController;
+use App\Http\Controllers\Admin\CommissionPaymentController;
 use App\Http\Controllers\Admin\ContactController;
 use App\Http\Controllers\Admin\ContactLogController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -83,8 +84,11 @@ Route::middleware(['auth', 'verified', 'admin'])
         // Subscribers — newsletter + lead-magnet sign-ups (separate from users)
         Route::get('subscribers', [SubscriberController::class, 'index'])->name('subscribers.index');
 
-        // Teachers and schools who joined the commission scheme (read only)
+        // Commission scheme: the pay list, entries to check, and who has joined
         Route::get('commission-members', [CommissionMemberController::class, 'index'])->name('commission-members.index');
+        Route::post('commission-payments', [CommissionPaymentController::class, 'store'])->name('commission-payments.store');
+        Route::delete('commission-payments/{commissionPayment}', [CommissionPaymentController::class, 'destroy'])->name('commission-payments.destroy');
+        Route::put('commission-entries/{examEntry}', [CommissionPaymentController::class, 'decide'])->name('commission-entries.decide');
 
         // Dashboard
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');

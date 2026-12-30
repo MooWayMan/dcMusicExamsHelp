@@ -8,6 +8,8 @@ import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyInputConstructor from '@/components/reusables/MyInputConstructor.vue'
 import DashboardCharts from '@/components/dashboard/DashboardCharts.vue'
 import CommissionPromo from '@/components/commission/CommissionPromo.vue'
+import CommissionCard from '@/components/dashboard/CommissionCard.vue'
+import type { CommissionSummary } from '@/types/commission'
 import DashboardLinkCard from '@/components/dashboard/DashboardLinkCard.vue'
 import RewardsCard from '@/components/dashboard/RewardsCard.vue'
 import type { RewardQuarter } from '@/types/rewards'
@@ -71,6 +73,8 @@ const props = defineProps<{
     hasLinkedContact?: boolean
     teacherPrizeDraw?: TeacherPrizeDrawPayload
     rewards?: RewardQuarter[]
+    // Null unless this person has joined the commission scheme.
+    commission?: CommissionSummary | null
     // Set only when an admin is previewing this dashboard AS a contact
     // (read-only). Drives the amber "preview" banner.
     preview?: { contact_id: number; contact_name: string }
@@ -532,6 +536,8 @@ defineOptions({
                     musicExams.help and with Trinity for you &mdash; please don&rsquo;t contact Trinity directly.
                 </p>
             </div>
+
+            <CommissionCard v-if="commission" :commission="commission" />
 
             <!-- Quarterly Teacher Prize Draw — visible only to authenticated
                  teachers, never on the public marketing site. School admins

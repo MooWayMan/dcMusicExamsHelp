@@ -12,13 +12,13 @@ Thanks for joining{{ $member->school_name !== '' ? ' for '.$member->school_name 
 Any exam booked from now on counts, as long as the exam itself is in {{ config('commission.year') }}. This is a trial year, and I hope to carry on if it goes well.
 
 @if ($hasAccount)
-**Your dashboard:** see your pupils' bookings and results in one place.
+**Your dashboard:** see your pupils' bookings, results and commission in one place.
 
 <x-mail::button :url="$dashboardUrl">
 Open your dashboard
 </x-mail::button>
 @else
-**Your free dashboard:** see your pupils' bookings and results in one place. Your name and email are already filled in, so you only need to choose a password.
+**Your free dashboard:** see your pupils' bookings, results and commission in one place. Your name and email are already filled in, so you only need to choose a password.
 
 <x-mail::button :url="$dashboardUrl">
 Create your free dashboard
