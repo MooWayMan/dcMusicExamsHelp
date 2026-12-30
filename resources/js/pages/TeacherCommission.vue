@@ -136,7 +136,7 @@ const linkClass = 'font-semibold text-brand-accent-dark underline hover:opacity-
             </div>
             <div class="mt-2 text-base">
               <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" spacing="none">
-                Paul Sheridan, music teacher and Trinity Local Area Rep
+                Paul Sheridan, music teacher and Trinity Exam Centre Representative
               </MyTextConstructor>
             </div>
           </div>
