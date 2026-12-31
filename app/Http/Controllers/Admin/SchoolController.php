@@ -44,7 +44,7 @@ class SchoolController extends Controller
             $query->orderBy($sortBy, $sortDir);
         }
 
-        $schools = $query->paginate(15)->withQueryString();
+        $schools = $query->orderBy('id')->paginate(15)->withQueryString();
 
         // Build a single "primary contact" display per school, preferring the
         // unified-model contact_school pivot, falling back to the legacy

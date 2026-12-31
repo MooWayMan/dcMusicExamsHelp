@@ -3,7 +3,10 @@
 import { ref, computed } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import { Receipt, FileText, CheckCircle2, AlertCircle, Loader2, X, UploadCloud } from 'lucide-vue-next'
+import SessionPayments from '@/components/reconciliation/SessionPayments.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
+import { pupilCount, suggestedMatches, unanswered } from '@/lib/remittanceMatches'
+import type { RemittanceSession, SessionMatches } from '@/types/reconciliation'
 
 interface RecentRun {
     id: number
@@ -34,6 +37,7 @@ interface Preview {
     matched_sum: number
     counts: Record<RowStatus, number>
     rows: PreviewRow[]
+    sessions: RemittanceSession[]
     warnings: string[]
     can_commit: boolean
 }
@@ -44,6 +48,7 @@ const props = defineProps<{
 
 const file = ref<File | null>(null)
 const preview = ref<Preview | null>(null)
+const matches = ref<SessionMatches>({})
 const error = ref<string | null>(null)
 const busy = ref(false)
 const dragOver = ref(false)
@@ -114,7 +119,9 @@ async function submitPreview() {
             const data = await res.json().catch(() => ({}))
             error.value = data.error || data.message || `Preview failed (${res.status}).`
         } else {
-            preview.value = await res.json()
+            const data: Preview = await res.json()
+            matches.value = suggestedMatches(data.sessions)
+            preview.value = data
         }
     } catch (err: unknown) {
         error.value = err instanceof Error ? err.message : 'Preview failed.'
@@ -124,13 +131,17 @@ async function submitPreview() {
 }
 
 function commit() {
-    if (!file.value || !preview.value?.can_commit) return
-    const form = useForm({ file: file.value })
+    if (!file.value || !canCommit.value) return
+    error.value = null
+    const form = useForm({ file: file.value, matches: matches.value })
     form.post('/admin/reconciliation/commit', {
         forceFormData: true,
         onSuccess: () => {
             file.value = null
             preview.value = null
+        },
+        onError: (errors) => {
+            error.value = Object.values(errors)[0] ?? 'Nothing was marked paid.'
         },
     })
 }
@@ -165,13 +176,26 @@ const commitCount = computed(() =>
     preview.value ? preview.value.counts.matched + preview.value.counts.mismatch : 0,
 )
 
+const toChoose = computed(() => unanswered(matches.value))
+const canCommit = computed(() => !!preview.value?.can_commit && toChoose.value === 0)
+const commitLabel = computed(() => {
+    const pupils = pupilCount(matches.value)
+    const parts = [
+        commitCount.value ? `${commitCount.value} order(s)` : '',
+        pupils ? `${pupils} pupil(s)` : '',
+    ].filter(Boolean)
+    return `Mark ${parts.join(' and ') || 'nothing'} paid`
+})
+
 function formatRunSummary(run: { summary: Record<string, unknown> | null }): string {
     const s = run.summary ?? {}
     const date = (s.remittance_date as string) || '?'
     const marked = (s.marked as number) ?? 0
     const already = (s.already_paid as number) ?? 0
     const nf = (s.not_found as number) ?? 0
-    let out = `${date}: ${marked} marked paid`
+    const pupils = (s.pupils as number) ?? 0
+    const done = [marked || !pupils ? `${marked}` : '', pupils ? `${pupils} pupils` : ''].filter(Boolean)
+    let out = `${date}: ${done.join(' and ')} marked paid`
     if (already) out += `, ${already} already paid`
     if (nf) out += `, ${nf} not found`
     return out
@@ -194,7 +218,7 @@ function formatRunSummary(run: { summary: Record<string, unknown> | null }): str
                 <FileText class="h-6 w-6 text-brand-accent" />
                 <div>
                     <h2 class="text-xl font-semibold text-brand-text">Remittance Advice PDF</h2>
-                    <p class="text-sm text-brand-text-soft">Reads the order numbers and amounts, matches them against your orders, then marks them paid on the remittance date. Handles digital and face-to-face rows.</p>
+                    <p class="text-sm text-brand-text-soft">Reads the order numbers and amounts, matches them against your orders, then marks them paid on the remittance date. A Rock &amp; Pop session is paid pupil by pupil.</p>
                 </div>
             </div>
 
@@ -252,11 +276,14 @@ function formatRunSummary(run: { summary: Record<string, unknown> | null }): str
                     <Loader2 v-if="busy" class="h-4 w-4 animate-spin" />
                     <span v-else>Preview</span>
                 </MyButtonConstructor>
-                <MyButtonConstructor v-if="preview" variant="success" size="medium" :disabled="!preview.can_commit" @click="commit">
-                    Mark {{ commitCount }} order(s) paid
+                <MyButtonConstructor v-if="preview" variant="success" size="medium" :disabled="!canCommit" @click="commit">
+                    {{ commitLabel }}
                 </MyButtonConstructor>
                 <span v-if="preview && !preview.can_commit" class="text-sm text-brand-text-soft">
                     Nothing to commit from this statement.
+                </span>
+                <span v-else-if="preview && toChoose" class="text-sm text-brand-text-soft">
+                    Choose who {{ toChoose === 1 ? 'one booking is' : `${toChoose} bookings are` }} for first.
                 </span>
             </div>
 
@@ -279,14 +306,18 @@ function formatRunSummary(run: { summary: Record<string, unknown> | null }): str
                     <div><span class="text-brand-text-soft">Will mark paid:</span> {{ money(preview.matched_sum) }}</div>
                 </div>
 
-                <div class="mt-3 flex flex-wrap gap-3 text-sm">
+                <div v-if="preview.rows.length" class="mt-3 flex flex-wrap gap-3 text-sm">
                     <span class="text-brand-success">{{ preview.counts.matched }} matched</span>
                     <span class="text-brand-warning">{{ preview.counts.mismatch }} amount differs</span>
                     <span class="text-brand-text-soft">{{ preview.counts.already_paid }} already paid</span>
                     <span class="text-brand-danger">{{ preview.counts.not_found }} not found</span>
                 </div>
 
-                <div class="mt-4 overflow-x-auto">
+                <div v-if="preview.sessions.length" class="mt-4 space-y-4">
+                    <SessionPayments v-for="session in preview.sessions" :key="session.order_number" v-model="matches" :session="session" />
+                </div>
+
+                <div v-if="preview.rows.length" class="mt-4 overflow-x-auto">
                     <table class="w-full text-sm">
                         <thead class="text-left text-xs uppercase tracking-wider text-brand-text-soft">
                             <tr>

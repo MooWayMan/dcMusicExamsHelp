@@ -98,6 +98,9 @@ class ExamEntry extends Model
         'enrolment_reference',
         'booked_on',
         'commission_decision',
+        'commission_paid_at',
+        'commission_paid_amount',
+        'commission_booking_number',
     ];
 
     protected function casts(): array
@@ -105,6 +108,8 @@ class ExamEntry extends Model
         return [
             'exam_date' => 'date',
             'booked_on' => 'date',
+            'commission_paid_at' => 'date',
+            'commission_paid_amount' => 'decimal:2',
             'date_of_birth' => 'date',
             'score' => 'integer',
             'show_full_name' => 'boolean',
@@ -129,6 +134,31 @@ class ExamEntry extends Model
             'teacher_contact_id' => $contact->id,
             'teacher_name' => $contact->name,
         ];
+    }
+
+    /**
+     * Whether Trinity pays commission on this entry: there was a fee and it
+     * was not refunded. A no-show still counts, because the fee was kept.
+     * scopeWhereEarnsCommission() is the same rule for a query.
+     */
+    public function earnsCommission(): bool
+    {
+        return $this->notes !== self::NOTE_CANCELLED && (float) $this->fee > 0;
+    }
+
+    public function scopeWhereEarnsCommission($query)
+    {
+        return $query->where('exam_entries.fee', '>', 0)
+            ->where(fn ($q) => $q->whereNull('exam_entries.notes')->orWhere('exam_entries.notes', '!=', self::NOTE_CANCELLED));
+    }
+
+    /**
+     * Has Trinity paid the commission on this pupil? On the whole order, or,
+     * in a Rock & Pop session paid booking by booking, on this one.
+     */
+    public function isCommissionPaid(): bool
+    {
+        return $this->commission_paid_at !== null || (bool) $this->order?->isPaid();
     }
 
     // ──────────────────────────────────────────

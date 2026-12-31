@@ -95,7 +95,7 @@ class StudentController extends Controller
             $query->orderBy($sortBy, $sortDir);
         }
 
-        $students = $query->paginate(20)->withQueryString();
+        $students = $query->orderBy('students.id')->paginate(20)->withQueryString();
 
         $students->through(function ($student) {
             $teacherContact = $this->resolveTeacherContact($student);

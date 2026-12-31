@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ExamEntry;
+use App\Models\Order;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -35,9 +36,6 @@ use App\Support\QuarterLabel;
  */
 class QuarterComparisonController extends Controller
 {
-    /** F2F commission is taken at 28% GROSS per Paul's LAR terms. */
-    private const F2F_GROSS_RATE = 0.28;
-
     public function index(Request $request): Response
     {
         $currentQuarter = (int) ceil(now()->month / 3);
@@ -222,7 +220,7 @@ class QuarterComparisonController extends Controller
         return match (strtolower($method)) {
             'digital' => 0.20,
             'digitaltheory' => 0.125,
-            default => self::F2F_GROSS_RATE,
+            default => Order::FACE_TO_FACE_GROSS_PERCENT / 100,
         };
     }
 

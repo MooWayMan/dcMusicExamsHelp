@@ -57,7 +57,7 @@ class TaskController extends Controller
         // Default: newest first (date/time order)
         $query->orderBy('created_at', 'desc');
 
-        $tasks = $query->paginate(50)->withQueryString();
+        $tasks = $query->orderByDesc('id')->paginate(50)->withQueryString();
 
         $tasks->through(fn ($task) => [
             'id' => $task->id,

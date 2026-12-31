@@ -55,6 +55,7 @@ class UserController extends Controller
 
         $users = $query
             ->orderBy($sort, $direction)
+            ->orderBy('id')
             ->paginate(20)
             ->withQueryString();
 

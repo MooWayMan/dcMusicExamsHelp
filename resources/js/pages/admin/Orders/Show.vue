@@ -16,6 +16,7 @@ interface ExamEntry {
     result: string
     score: number | null
     exam_date: string
+    trinity_paid: string
 }
 
 interface Order {
@@ -32,6 +33,8 @@ interface Order {
     commission_paid_at: string | null
     commission_paid_amount: string | null
     is_paid: boolean
+    pupils_paid: number
+    pupils_due: number
     requested_start_date: string
     notes: string | null
     created_at: string
@@ -58,7 +61,12 @@ const examColumns = [
     { key: 'grade', title: 'Grade' },
     { key: 'result', title: 'Result' },
     { key: 'exam_date', title: 'Exam Date' },
+    // Only a Rock & Pop session is paid pupil by pupil.
+    ...(props.order.pupils_paid ? [{ key: 'trinity_paid', title: 'Trinity paid' }] : []),
 ]
+
+const partPaid = !props.order.is_paid && props.order.pupils_paid > 0
+const partPaidText = `${props.order.pupils_paid} of ${props.order.pupils_due} pupils paid`
 </script>
 
 <template>
@@ -89,7 +97,7 @@ const examColumns = [
                 :class="order.is_paid ? 'bg-brand-success-soft text-brand-success' : 'bg-brand-surface-soft text-brand-text-soft'">
                 <CheckCircle2 v-if="order.is_paid" class="h-4 w-4" />
                 <Clock v-else class="h-4 w-4" />
-                {{ order.is_paid ? 'Commission paid' : 'Awaiting payment' }}
+                {{ order.is_paid ? 'Commission paid' : partPaid ? partPaidText : 'Awaiting payment' }}
             </span>
             <div class="ml-auto">
                 <Link :href="`/admin/orders/${order.id}/edit`">
@@ -138,10 +146,10 @@ const examColumns = [
                             </span>
                             <span v-else class="inline-flex items-center gap-1 text-base font-medium text-brand-text-soft">
                                 <Clock class="h-4 w-4" />
-                                Awaiting remittance
+                                {{ partPaid ? partPaidText : 'Awaiting remittance' }}
                             </span>
                         </div>
-                        <div v-if="order.is_paid && order.commission_paid_amount" class="mt-1 flex justify-between">
+                        <div v-if="order.commission_paid_amount" class="mt-1 flex justify-between">
                             <span class="text-base text-brand-text-soft">Amount received</span>
                             <span class="text-base font-medium text-brand-text">&pound;{{ order.commission_paid_amount }}</span>
                         </div>

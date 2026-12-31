@@ -162,3 +162,21 @@ function runQuarterCertificateBatch(Tests\TestCase $test, int $quarter, int $yea
         ->assertOk()
         ->json();
 }
+
+/**
+ * Every remittance PDF uploaded from here on in this test reads as $text.
+ * Kept in config because the route holds on to its controller, and so to the
+ * first parser it was given, for the whole test.
+ */
+function remittanceReading(string $text): void
+{
+    config(['testing.remittance_text' => $text]);
+
+    app()->bind(App\Services\RemittanceParser::class, fn () => new class extends App\Services\RemittanceParser
+    {
+        public function extractText(string $path): string
+        {
+            return config('testing.remittance_text');
+        }
+    });
+}

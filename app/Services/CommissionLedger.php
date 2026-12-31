@@ -244,7 +244,7 @@ final class CommissionLedger
             'fee_pence' => (int) round((float) $entry->fee * 100),
             'digital' => $method === 'digital',
             'session' => $method === 'digital' ? null : $this->session($entry, $date),
-            'confirmed' => $entry->order->isPaid(),
+            'confirmed' => $entry->isCommissionPaid(),
             'percent' => $method === 'digital' ? (int) config('commission.digital_percent') : 0,
             'pence' => 0,
             'state' => $state,

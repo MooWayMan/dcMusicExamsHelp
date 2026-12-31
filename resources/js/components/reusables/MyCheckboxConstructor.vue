@@ -26,7 +26,7 @@ const checked = defineModel<boolean>({ required: true })
       type="checkbox"
       :disabled="disabled"
       :aria-label="ariaLabel || label || undefined"
-      class="h-5 w-5 rounded border-brand-border accent-brand-accent"
+      class="h-5 w-5 shrink-0 rounded border-brand-border accent-brand-accent"
     >
     <MyTextConstructor v-if="label" bodyVariant="inherit" spacing="none">{{ label }}</MyTextConstructor>
   </label>

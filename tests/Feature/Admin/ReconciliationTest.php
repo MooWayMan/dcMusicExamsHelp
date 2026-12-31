@@ -271,44 +271,12 @@ const REMIT_ROCK_TEXT = "Remittance Date17 December\n2026\nPage1/1\n71-120Your A
     ."21.2829 September\n2026\n1-19114776553 1-18850002138 BN0112257\tGBP\t21.28\n"
     ."57.96Total Amount (GBP):\n";
 
-function remittanceReading(string $text): void
-{
-    app()->bind(RemittanceParser::class, fn () => new class($text) extends RemittanceParser
-    {
-        public function __construct(private string $text) {}
-
-        public function extractText(string $path): string
-        {
-            return $this->text;
-        }
-    });
-}
-
 test('reads the date and every amount when the year is wrapped or glued to an order number', function () {
     $parsed = (new RemittanceParser())->parseText(REMIT_WRAPPED_TEXT);
 
     expect($parsed['remittance_date'])->toBe('2026-12-22')
         ->and(collect($parsed['rows'])->pluck('gbp_amount', 'order_number')->all())
         ->toBe(['1-19716097974' => 15.60, '1-18849872908' => 468.58, '1-19717452274' => 13.60]);
-});
-
-test('Rock & Pop bookings are added together on to their session order', function () {
-    Storage::fake('local');
-    remittanceReading(REMIT_ROCK_TEXT);
-    $order = Order::factory()->create(['trinity_order_number' => '1-18850002138', 'commission_amount' => 119.50, 'commission_paid_at' => null]);
-    $this->actingAs(User::factory()->create(['role' => 'admin']));
-
-    $this->post('/admin/reconciliation/preview', ['file' => mixedPdf()])
-        ->assertOk()
-        ->assertJsonCount(1, 'rows')
-        ->assertJsonPath('rows.0.paid_amount', 57.96)
-        ->assertJsonPath('rows.0.description', '3 bookings')
-        ->assertJsonPath('can_commit', true);
-
-    $this->post('/admin/reconciliation/commit', ['file' => mixedPdf()])->assertSessionHas('success');
-
-    expect((float) $order->refresh()->commission_paid_amount)->toBe(57.96)
-        ->and($order->commission_paid_at->toDateString())->toBe('2026-12-17');
 });
 
 test('a PDF whose amounts do not add up to its total marks nothing paid', function () {

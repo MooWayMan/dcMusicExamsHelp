@@ -71,6 +71,7 @@ class ContactController extends Controller
 
         $contacts = $query
             ->orderBy($sort, $direction)
+            ->orderBy('id')
             ->paginate(20)
             ->withQueryString();
 

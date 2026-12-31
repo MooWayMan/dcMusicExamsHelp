@@ -47,6 +47,7 @@ class SubscriberController extends Controller
 
         $subscribers = $query
             ->orderByDesc('subscribed_at')
+            ->orderByDesc('id')
             ->paginate(20)
             ->withQueryString();
 

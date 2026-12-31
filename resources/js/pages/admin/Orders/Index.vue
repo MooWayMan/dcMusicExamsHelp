@@ -24,6 +24,8 @@ interface Order {
     commission_paid_at: string | null
     commission_paid_amount: string | null
     is_paid: boolean
+    pupils_paid: number
+    pupils_due: number
     requested_start_date: string
     exam_entries_count: number
 }
@@ -354,7 +356,7 @@ const { animClass } = usePageAnimation()
                                 </div>
                                 <div v-else class="mt-0.5 inline-flex items-center gap-1 text-xs text-brand-text-soft">
                                     <Clock class="h-3 w-3" />
-                                    Awaiting
+                                    {{ order.pupils_paid ? `${order.pupils_paid} of ${order.pupils_due} paid` : 'Awaiting' }}
                                 </div>
                             </td>
                             <td class="px-4 py-3 text-center">

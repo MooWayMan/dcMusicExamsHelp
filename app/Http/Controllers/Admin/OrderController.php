@@ -44,7 +44,8 @@ class OrderController extends Controller
     public function index(Request $request): Response
     {
         $query = Order::with(['createdByContact:id,name', 'school:id,name'])
-            ->withCount('examEntries');
+            ->withCount('examEntries')
+            ->withPupilsPaid();
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -122,6 +123,11 @@ class OrderController extends Controller
             $query->orderBy($sortBy, $sortDir);
         }
 
+        // Imported together means the same created_at. Without a tie-break the
+        // database may order those differently for each page, repeating some
+        // orders and hiding others.
+        $query->orderByDesc('orders.id');
+
         $orders = $query->paginate(15)->withQueryString();
 
         $orders->through(fn ($order) => [
@@ -145,6 +151,8 @@ class OrderController extends Controller
             'is_paid' => $order->isPaid(),
             'requested_start_date' => $order->requested_start_date?->format('d M Y'),
             'exam_entries_count' => $order->exam_entries_count,
+            'pupils_paid' => $order->pupils_paid,
+            'pupils_due' => $order->pupils_due,
         ]);
 
         // Summary stats for the top of the page
@@ -163,16 +171,12 @@ class OrderController extends Controller
         if ($entries === 'missing') $this->applyIncompleteFilter($summaryQuery);
         $this->applyPeriod($summaryQuery, $period);
 
-        // Clone so we don't mutate the main summary with extra wheres
-        $paidSummaryQuery = (clone $summaryQuery)->paid();
-        $unpaidSummaryQuery = (clone $summaryQuery)->unpaid();
-
         $summary = [
             'total_orders' => $summaryQuery->count(),
             'total_commission' => number_format($summaryQuery->sum('commission_amount'), 2),
             'total_candidates' => $summaryQuery->sum('candidates'),
-            'total_paid' => number_format($paidSummaryQuery->sum('commission_paid_amount'), 2),
-            'total_unpaid' => number_format($unpaidSummaryQuery->sum('commission_amount'), 2),
+            'total_paid' => number_format($summaryQuery->sum('commission_paid_amount'), 2),
+            'total_unpaid' => number_format(Order::awaitingCommission($summaryQuery), 2),
             // How many orders in the CURRENT view still need their enrolment
             // list running. Ignores the entries filter itself so the badge
             // keeps showing a count while you're looking at the filtered list.
@@ -340,6 +344,7 @@ class OrderController extends Controller
 
     public function show(Order $order): Response
     {
+        $order = Order::withPupilsPaid()->findOrFail($order->id);
         $order->load([
             'createdByContact:id,name,email,phone',
             'school:id,name,city',
@@ -362,6 +367,8 @@ class OrderController extends Controller
                 ? number_format($order->commission_paid_amount, 2)
                 : null,
             'is_paid' => $order->isPaid(),
+            'pupils_paid' => $order->pupils_paid,
+            'pupils_due' => $order->pupils_due,
             'requested_start_date' => $order->requested_start_date?->format('d M Y'),
             'notes' => $order->notes,
             'created_at' => $order->created_at->format('d M Y'),
@@ -389,6 +396,9 @@ class OrderController extends Controller
                 'result' => $e->result ?? 'Pending',
                 'score' => $e->score,
                 'exam_date' => $e->exam_date?->format('d M Y') ?? '—',
+                'trinity_paid' => $e->commission_paid_at
+                    ? '£'.number_format((float) $e->commission_paid_amount, 2).' on '.$e->commission_paid_at->format('d M Y')
+                    : ($order->isPaid() ? 'With the order' : ($e->earnsCommission() ? 'Not yet' : '—')),
             ]),
         ];
 

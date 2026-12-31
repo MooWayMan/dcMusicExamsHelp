@@ -3,16 +3,24 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 class Order extends Model
 {
     use HasFactory, SoftDeletes;
+
+    /**
+     * What Trinity pays Paul on a face-to-face exam, as a percentage of the
+     * fee. orders.commission_rate is his 10% after costs, on purpose.
+     */
+    public const FACE_TO_FACE_GROSS_PERCENT = 28;
 
     protected $fillable = [
         'school_id',
@@ -118,7 +126,9 @@ class Order extends Model
     /**
      * Has Trinity paid the commission on this order?
      * Presence of `commission_paid_at` is the source of truth — it's set
-     * from the remittance date on a Trinity Finance statement.
+     * from the remittance date on a Trinity Finance statement. A Rock & Pop
+     * session paid pupil by pupil has it once the last pupil is paid; until
+     * then commission_paid_amount holds what has come in so far.
      */
     public function isPaid(): bool
     {
@@ -143,5 +153,36 @@ class Order extends Model
     public function scopeUnpaid($query)
     {
         return $query->whereNull('commission_paid_at');
+    }
+
+    /**
+     * How many of a session's pupils Trinity has paid for, when it pays them
+     * one by one (pupils_paid) and how many it will (pupils_due).
+     */
+    public function scopeWithPupilsPaid($query)
+    {
+        return $query->withCount([
+            'examEntries as pupils_paid' => fn ($q) => $q->whereNotNull('exam_entries.commission_paid_at'),
+            'examEntries as pupils_due' => fn ($q) => $q->whereEarnsCommission(),
+        ]);
+    }
+
+    /**
+     * Commission still to come on these orders: the unpaid ones, less the
+     * share of any pupils already paid for in a part-paid session.
+     *
+     * @param  Builder<Order>  $orders
+     */
+    public static function awaitingCommission(Builder $orders): float
+    {
+        $unpaid = (clone $orders)->unpaid();
+
+        $paidPupils = ExamEntry::query()
+            ->join('orders', 'orders.id', '=', 'exam_entries.order_id')
+            ->whereIn('orders.id', (clone $unpaid)->select('orders.id'))
+            ->whereNotNull('exam_entries.commission_paid_at')
+            ->sum(DB::raw('exam_entries.fee * orders.commission_rate / 100'));
+
+        return round((float) $unpaid->sum('commission_amount') - (float) $paidPupils, 2);
     }
 }
