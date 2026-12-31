@@ -16,6 +16,9 @@ class Subscriber extends Model
         'subscribed_at',
         'unsubscribed_at',
         'marketing_consent_at',
+        'service_updates_at',
+        'service_opted_out_at',
+        'bounced_at',
         'hubspot_contact_id',
         'hubspot_synced_at',
     ];
@@ -26,6 +29,9 @@ class Subscriber extends Model
             'subscribed_at' => 'datetime',
             'unsubscribed_at' => 'datetime',
             'marketing_consent_at' => 'datetime',
+            'service_updates_at' => 'datetime',
+            'service_opted_out_at' => 'datetime',
+            'bounced_at' => 'datetime',
             'hubspot_synced_at' => 'datetime',
         ];
     }
@@ -48,5 +54,14 @@ class Subscriber extends Model
     public function scopeActive($query)
     {
         return $query->whereNull('unsubscribed_at');
+    }
+
+    /**
+     * Put them on the exam updates list: account holders and commission
+     * scheme members. It never undoes an opt-out, which is kept separately.
+     */
+    public function addToExamUpdates(): void
+    {
+        $this->service_updates_at ??= now();
     }
 }

@@ -75,6 +75,8 @@ class BackfillServiceContacts extends Command
                             'subscribed_at' => now(),
                         ],
                     );
+                    $subscriber->addToExamUpdates();
+                    $subscriber->save();
 
                     SyncSubscriberToHubSpot::dispatchSync($subscriber, serviceEligible: true);
                 }

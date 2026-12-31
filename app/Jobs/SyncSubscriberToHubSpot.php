@@ -69,6 +69,11 @@ class SyncSubscriberToHubSpot
 
         $properties = $this->contactProperties($subscriber->name, $hasConsent);
 
+        // Someone who stopped exam updates here must not get them from HubSpot either.
+        if ($subscriber->service_opted_out_at && $serviceProperty = config('services.hubspot.service_property')) {
+            $properties[$serviceProperty] = 'false';
+        }
+
         $contactId = $hubspot->upsertContact($subscriber->email, $properties);
 
         $subscriber->forceFill([
@@ -98,7 +103,7 @@ class SyncSubscriberToHubSpot
         }
 
         // Flag account holders for the legitimate-interest service list. Only
-        // ever set true here — we never strip the flag off an existing contact.
+        // ever set true here; handle() turns it off for someone who opted out.
         if ($this->serviceEligible && $serviceProperty = config('services.hubspot.service_property')) {
             $properties[$serviceProperty] = 'true';
         }

@@ -160,6 +160,8 @@ class PrizeLedger
             'quarter' => $prize['quarter'],
             'year' => $prize['year'],
             'quarter_label' => QuarterLabel::for($prize['quarter'], $prize['year']),
+            // 20263: sorts by date, which the label ("1st Quarter 2027") would not.
+            'quarter_order' => $prize['year'] * 10 + $prize['quarter'],
             'award_key' => $prize['award_key'],
             'prize' => $prize['prize'],
             'winner' => $prize['winner'],

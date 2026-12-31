@@ -21,6 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
+        // A mail app's own Unsubscribe button can't send a CSRF token. The link is signed instead.
+        $middleware->preventRequestForgery(except: ['emails/*/unsubscribe']);
+
         $middleware->web(append: [
             ComingSoon::class,
             TrackDevActivity::class,

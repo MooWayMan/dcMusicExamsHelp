@@ -102,6 +102,7 @@ class CreateNewUser implements CreatesNewUsers
             $subscriber->marketing_consent_at = now();
         }
 
+        $subscriber->addToExamUpdates();
         $subscriber->save();
 
         // Every account registration is an exam-admin relationship, so it syncs

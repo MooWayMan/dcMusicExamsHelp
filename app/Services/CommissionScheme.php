@@ -184,6 +184,7 @@ class CommissionScheme
             $subscriber->marketing_consent_at ??= now();
         }
 
+        $subscriber->addToExamUpdates();
         $subscriber->save();
 
         SyncSubscriberToHubSpot::dispatchAfterResponse($subscriber, serviceEligible: true);

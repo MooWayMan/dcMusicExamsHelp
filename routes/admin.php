@@ -9,7 +9,9 @@ use App\Http\Controllers\Admin\CommissionPaymentController;
 use App\Http\Controllers\Admin\ContactController;
 use App\Http\Controllers\Admin\ContactLogController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\EmailListController;
 use App\Http\Controllers\Admin\ExamEntryController;
+use App\Http\Controllers\Admin\GroupEmailController;
 use App\Http\Controllers\Admin\ImpersonationController;
 use App\Http\Controllers\Admin\ImportController;
 use App\Http\Controllers\Admin\MyTrinityBookersController;
@@ -84,6 +86,29 @@ Route::middleware(['auth', 'verified', 'admin'])
 
         // Subscribers — newsletter + lead-magnet sign-ups (separate from users)
         Route::get('subscribers', [SubscriberController::class, 'index'])->name('subscribers.index');
+
+        // Emails: one email to many people, sent through our own Gmail
+        Route::get('emails', [GroupEmailController::class, 'index'])->name('emails.index');
+        Route::post('emails', [GroupEmailController::class, 'store'])->name('emails.store');
+        Route::post('emails/image', [GroupEmailController::class, 'image'])->name('emails.image');
+        Route::get('emails/{email}', [GroupEmailController::class, 'show'])->name('emails.show');
+        Route::get('emails/{email}/edit', [GroupEmailController::class, 'edit'])->name('emails.edit');
+        Route::put('emails/{email}', [GroupEmailController::class, 'update'])->name('emails.update');
+        Route::delete('emails/{email}', [GroupEmailController::class, 'destroy'])->name('emails.destroy');
+        Route::post('emails/{email}/template', [GroupEmailController::class, 'saveTemplate'])->name('emails.template');
+        Route::post('emails/{email}/test', [GroupEmailController::class, 'test'])->name('emails.test');
+        Route::post('emails/{email}/start', [GroupEmailController::class, 'start'])->name('emails.start');
+        Route::post('emails/{email}/batch', [GroupEmailController::class, 'sendBatch'])->name('emails.batch');
+        Route::post('emails/{email}/stop', [GroupEmailController::class, 'stop'])->name('emails.stop');
+
+        // Who can be emailed, lists made by hand, and addresses that don't work
+        Route::get('email-lists', [EmailListController::class, 'index'])->name('email-lists.index');
+        Route::post('email-lists', [EmailListController::class, 'store'])->name('email-lists.store');
+        Route::post('email-lists/block', [EmailListController::class, 'block'])->name('email-lists.block');
+        Route::post('email-lists/unblock/{subscriber}', [EmailListController::class, 'unblock'])->name('email-lists.unblock');
+        Route::post('email-lists/hubspot', [EmailListController::class, 'hubspot'])->name('email-lists.hubspot');
+        Route::put('email-lists/{emailList}', [EmailListController::class, 'update'])->name('email-lists.update');
+        Route::delete('email-lists/{emailList}', [EmailListController::class, 'destroy'])->name('email-lists.destroy');
 
         // Commission scheme: the pay list, entries to check, and who has joined
         Route::get('commission-members', [CommissionMemberController::class, 'index'])->name('commission-members.index');

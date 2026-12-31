@@ -62,6 +62,11 @@ class ProfileController extends Controller
             ? ($subscriber->marketing_consent_at ?? now())
             : null;
 
+        // Ticking the box is them asking for it again after unsubscribing.
+        if ($wants) {
+            $subscriber->unsubscribed_at = null;
+        }
+
         $subscriber->save();
 
         // Mirror the change into HubSpot — opt-in adds them to the marketing

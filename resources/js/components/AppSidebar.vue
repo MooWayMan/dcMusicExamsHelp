@@ -22,6 +22,8 @@ import {
     Contact as ContactIcon,
     MessageSquareText,
     Mail as MailIcon,
+    ListChecks,
+    Send,
     PoundSterling,
     Upload,
     Receipt,
@@ -89,6 +91,16 @@ const adminPeopleNavItems: NavItem[] = [
         title: 'Subscribers',
         href: '/admin/subscribers',
         icon: MailIcon,
+    },
+    {
+        title: 'Emails',
+        href: '/admin/emails',
+        icon: Send,
+    },
+    {
+        title: 'Email Lists',
+        href: '/admin/email-lists',
+        icon: ListChecks,
     },
     {
         title: 'Commission',

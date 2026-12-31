@@ -178,6 +178,20 @@ it('shows an admin every prize on the Prizes page', function (): void {
         );
 });
 
+it('serves what the Prizes page sorts on, with quarters in date order', function (): void {
+    prizeLedgerDraw('student', 1, 2027, 'Newest Winner', '2027-04-02', $this->admin->id);
+    prizeLedgerDraw('student', 4, 2025, 'Oldest Winner', '2026-01-02', $this->admin->id);
+    prizeLedgerDraw('student', 3, 2026, 'Middle Winner', '2026-10-02', $this->admin->id);
+    prizeLedgerTicks(3, 2026, 'student_draw', 'Middle Winner', ['sent' => true], '2026-10-03 09:00');
+
+    $rows = app(PrizeLedger::class)->rows(Carbon::parse('2027-04-03'));
+
+    expect($rows->sortBy('quarter_order')->pluck('winner')->all())->toBe(['Oldest Winner', 'Middle Winner', 'Newest Winner'])
+        ->and(prizeLedgerRow('Middle Winner')['amount'])->toBe(50)
+        ->and(prizeLedgerRow('Middle Winner')['expires_on'])->toBe('2027-10-03')
+        ->and(prizeLedgerRow('Oldest Winner')['expires_on'])->toBeNull();
+});
+
 it('keeps the Prizes page from anyone signed out', function (): void {
     $this->get('/admin/prizes')->assertRedirect('/login');
 });

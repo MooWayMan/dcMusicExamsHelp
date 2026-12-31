@@ -7,14 +7,17 @@ export interface PrizeRow {
   quarter: number
   year: number
   quarter_label: string
+  quarter_order: number
   award_key: string
   prize: string
   winner: string
+  amount: number
   amount_label: string
   steps: PrizeWorkflowStep[]
   status: Record<string, boolean>
   stage: string
   stage_label: string
+  expires_on: string | null
   expires_label: string
   choice: string | null
 }

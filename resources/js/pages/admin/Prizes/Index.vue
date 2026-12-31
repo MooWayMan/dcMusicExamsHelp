@@ -5,7 +5,9 @@ import { router } from '@inertiajs/vue3'
 import { ChevronDown, ChevronUp } from 'lucide-vue-next'
 import PageHeader from '@/components/reusables/PageHeader.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
+import MySelectConstructor from '@/components/reusables/MySelectConstructor.vue'
 import MyTableConstructor from '@/components/reusables/MyTableConstructor.vue'
+import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import PrizeWorkflowChecks from '@/components/PrizeWorkflowChecks.vue'
 import PrizeProgressPopup from '@/components/PrizeProgressPopup.vue'
 import type { PrizeRow } from '@/types/prizes'
@@ -34,25 +36,41 @@ const SECTIONS = [
 
 const showUsed = ref(false)
 
-const usedRows = computed(() => props.prizes.filter((p) => p.stage === 'done'))
+// '' means every quarter. Newest first in the list.
+const quarter = ref<number | ''>('')
+
+const quarterOptions = computed(() => {
+  const labels = new Map(props.prizes.map((p) => [p.quarter_order, p.quarter_label]))
+
+  return [...labels].sort(([a], [b]) => b - a).map(([value, label]) => ({ value, label }))
+})
+
+const shownPrizes = computed(() =>
+  quarter.value === '' ? props.prizes : props.prizes.filter((p) => p.quarter_order === quarter.value),
+)
+
+const usedRows = computed(() => shownPrizes.value.filter((p) => p.stage === 'done'))
 
 const sections = computed(() => {
-  const list = SECTIONS.map((s) => ({ ...s, rows: props.prizes.filter((p) => s.stages.includes(p.stage)) }))
+  const list = SECTIONS.map((s) => ({ ...s, rows: shownPrizes.value.filter((p) => s.stages.includes(p.stage)) }))
   if (showUsed.value) {
     list.push({ title: 'Used', subtitle: 'Finished prizes.', stages: ['done'], rows: usedRows.value })
   }
   return list
 })
 
+// Quarter, Amount and Runs out sort on the value behind the label, so dates and
+// money go in their real order; their cells print the label. Until a heading is
+// pressed the rows keep PrizeLedger's order, what needs doing first.
 const columns = [
-  { key: 'quarter_label', title: 'Quarter' },
+  { key: 'quarter_order', title: 'Quarter' },
   { key: 'prize', title: 'Prize' },
   { key: 'winner', title: 'Winner' },
-  { key: 'amount_label', title: 'Amount' },
+  { key: 'amount', title: 'Amount' },
   { key: 'stage_label', title: 'Where it is' },
   { key: 'choice', title: 'Their choice' },
-  { key: 'expires_label', title: 'Runs out' },
-  { key: 'progress', title: 'Progress' },
+  { key: 'expires_on', title: 'Runs out' },
+  { key: 'progress', title: 'Progress', sortable: false },
 ]
 
 // A tick saves at once and opens the prize's popup with that box ticked, so
@@ -82,6 +100,10 @@ function onPopupClosed() {
     />
 
     <div class="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 sm:px-6 lg:px-8">
+      <div class="w-full sm:w-64">
+        <MySelectConstructor v-model="quarter" label="Quarter" placeholder="All quarters" :options="quarterOptions" />
+      </div>
+
       <MyTableConstructor
         v-for="section in sections"
         :key="section.title"
@@ -91,9 +113,20 @@ function onPopupClosed() {
         :columns="columns"
         row-key="id"
         size="small"
-        :sortable="false"
         :stack-on-mobile="true"
       >
+        <template #cell-quarter_order="{ row }">
+          <MyTextConstructor bodyVariant="inherit" spacing="none" textColor="text-brand-text">{{ row.quarter_label }}</MyTextConstructor>
+        </template>
+
+        <template #cell-amount="{ row }">
+          <MyTextConstructor bodyVariant="inherit" spacing="none" textColor="text-brand-text">{{ row.amount_label }}</MyTextConstructor>
+        </template>
+
+        <template #cell-expires_on="{ row }">
+          <MyTextConstructor bodyVariant="inherit" spacing="none" textColor="text-brand-text">{{ row.expires_label }}</MyTextConstructor>
+        </template>
+
         <template #cell-choice="{ row }">
           <div class="w-44">
             <MyButtonConstructor size="small" variant="outline" :full-width="true" @click="openPopup(row, row.status)">

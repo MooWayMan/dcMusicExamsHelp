@@ -5,6 +5,8 @@ use App\Http\Controllers\CommissionAccountController;
 use App\Http\Controllers\CommissionSchemeController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmailImageController;
+use App\Http\Controllers\EmailPreferencesController;
 use App\Http\Controllers\PiecePlanController;
 use App\Http\Controllers\SiteStatController;
 use App\Http\Controllers\SyllabusController;
@@ -160,6 +162,23 @@ Route::middleware('throttle:5,1,public-forms')->group(function () {
     Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
     Route::post('/teacher-commission/join', [CommissionSchemeController::class, 'join'])->name('teacher-commission.join');
 });
+
+// Unsubscribe from a group email. The links are signed, so only the person sent
+// one can use it. one-click is for the mail apps' own Unsubscribe button, which
+// posts without a CSRF token (excused in bootstrap/app.php).
+Route::middleware(['signed', 'throttle:60,1,group-email-choices'])
+    ->whereIn('stream', ['news', 'updates'])
+    ->group(function () {
+        Route::get('/emails/{subscriber}/{stream}', [EmailPreferencesController::class, 'show'])->name('group-email-choices.show');
+        Route::post('/emails/{subscriber}/{stream}', [EmailPreferencesController::class, 'update'])->name('group-email-choices.update');
+        Route::post('/emails/{subscriber}/{stream}/unsubscribe', [EmailPreferencesController::class, 'oneClick'])->name('group-email-choices.one-click');
+    });
+
+// Pictures in group emails. No session or cookies, so they can be cached anywhere.
+Route::get('/email-images/{image}', EmailImageController::class)
+    ->withoutMiddleware('web')
+    ->whereUuid('image')
+    ->name('email-images.show');
 
 // Anonymous page-open / button-press counter (App\Services\SiteStats).
 // Stores daily totals only - no IP, browser, user id or cookie - so it

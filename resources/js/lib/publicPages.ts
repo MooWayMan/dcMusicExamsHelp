@@ -38,6 +38,7 @@ export const PUBLIC_PAGES: readonly string[] = [
     'TermsOfUse',
     'ComingSoonPage',
     'Sitemap',
+    'EmailPreferences',
 ]
 
 export function isPublicPage(component: string): boolean {
