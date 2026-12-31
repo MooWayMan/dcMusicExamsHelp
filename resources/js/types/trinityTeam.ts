@@ -11,6 +11,7 @@ export interface TrinityPerson {
   phone: string | null
   status: string
   notes: string | null
+  reports_to_id: number | null
   /** For reading, e.g. "9 Dec 2026". */
   last_heard: string | null
   /** For the date box, e.g. "2026-12-09". */

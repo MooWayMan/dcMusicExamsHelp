@@ -6,6 +6,7 @@ use App\Models\ExamContact;
 use App\Models\Subscriber;
 use App\Models\TrinityStaff;
 use App\Models\User;
+use Symfony\Component\Process\Process;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
@@ -77,6 +78,46 @@ test('someone can be added, changed and removed', function () {
 
     $this->delete("/admin/trinity-team/{$person->id}");
     expect(TrinityStaff::find($person->id))->toBeNull();
+});
+
+test('who reports to whom starts filled in, and shared inboxes are kept apart', function () {
+    $team = TrinityStaff::all()->keyBy('name');
+
+    expect($team['Natalia Marengo']->reports_to_id)->toBe($team['Ron Griffith']->id)
+        ->and($team['Ron Griffith']->reports_to_id)->toBe($team['Archie Ilias']->id)
+        ->and($team['Archie Ilias']->reports_to_id)->toBeNull()
+        ->and($team['Finance']->status)->toBe('inbox');
+});
+
+// The tree itself is drawn in the browser; tests/js/trinityTree.test.ts runs that code for real.
+test('the tree puts everyone in the right place', function () {
+    $process = new Process(['node', '--import', './tests/js/register-alias.mjs', '--test', 'tests/js/trinityTree.test.ts'], base_path());
+    $process->run();
+
+    expect($process->isSuccessful())->toBeTrue($process->getOutput().$process->getErrorOutput());
+});
+
+test('nobody can report to themselves or to someone under them', function () {
+    $this->actingAs(trinityTeamAdmin());
+    $boss = TrinityStaff::create(trinityPerson(['name' => 'Boss']));
+    $middle = TrinityStaff::create(trinityPerson(['name' => 'Middle', 'reports_to_id' => $boss->id]));
+    $junior = TrinityStaff::create(trinityPerson(['name' => 'Junior', 'reports_to_id' => $middle->id]));
+
+    foreach ([$boss->id, $middle->id, $junior->id, 999999] as $wrong) {
+        $this->put("/admin/trinity-team/{$boss->id}", trinityPerson(['reports_to_id' => $wrong]))->assertSessionHasErrors('reports_to_id');
+    }
+
+    $this->put("/admin/trinity-team/{$junior->id}", trinityPerson(['reports_to_id' => $boss->id]))->assertSessionHasNoErrors();
+    expect($junior->refresh()->reports_to_id)->toBe($boss->id);
+});
+
+test('removing someone leaves the people under them on the list', function () {
+    $boss = TrinityStaff::create(trinityPerson(['name' => 'Boss']));
+    $junior = TrinityStaff::create(trinityPerson(['name' => 'Junior', 'reports_to_id' => $boss->id]));
+
+    $this->actingAs(trinityTeamAdmin())->delete("/admin/trinity-team/{$boss->id}");
+
+    expect($junior->refresh()->reports_to_id)->toBeNull();
 });
 
 test('a name and a real status are needed, and an email must look like one', function () {

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\TrinityStaff;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,7 +23,7 @@ class TrinityStaffController extends Controller
                 ->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])
                 ->values(),
             'people' => TrinityStaff::query()->orderBy('name')->orderBy('id')->get()->map(fn (TrinityStaff $person) => [
-                ...$person->only(['id', 'name', 'job_title', 'ask_about', 'email', 'phone', 'status', 'notes']),
+                ...$person->only(['id', 'name', 'job_title', 'ask_about', 'email', 'phone', 'status', 'notes', 'reports_to_id']),
                 'last_heard' => $person->last_heard_on?->format('j M Y'),
                 'last_heard_on' => $person->last_heard_on?->toDateString(),
             ]),
@@ -38,7 +39,7 @@ class TrinityStaffController extends Controller
 
     public function update(Request $request, TrinityStaff $trinityStaff): RedirectResponse
     {
-        $trinityStaff->update($this->details($request));
+        $trinityStaff->update($this->details($request, $trinityStaff));
 
         return back()->with('success', "{$trinityStaff->name} has been updated.");
     }
@@ -50,7 +51,7 @@ class TrinityStaffController extends Controller
         return back()->with('success', "{$trinityStaff->name} has been removed.");
     }
 
-    private function details(Request $request): array
+    private function details(Request $request, ?TrinityStaff $person = null): array
     {
         return $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -61,6 +62,16 @@ class TrinityStaffController extends Controller
             'status' => ['required', Rule::in(array_keys(TrinityStaff::STATUSES))],
             'last_heard_on' => ['nullable', 'date_format:Y-m-d'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'reports_to_id' => [
+                'nullable',
+                'integer',
+                'exists:trinity_staff,id',
+                function (string $attribute, mixed $value, Closure $fail) use ($person) {
+                    if ($person !== null && ((int) $value === $person->id || $person->isAbove(TrinityStaff::find($value)))) {
+                        $fail('They can’t report to themselves or to someone under them.');
+                    }
+                },
+            ],
         ]);
     }
 }

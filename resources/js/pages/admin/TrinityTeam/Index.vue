@@ -9,6 +9,7 @@ import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import PageHeader from '@/components/reusables/PageHeader.vue'
 import TrinityPersonPopup from '@/components/trinityTeam/TrinityPersonPopup.vue'
 import TrinityTeamList from '@/components/trinityTeam/TrinityTeamList.vue'
+import TrinityTree from '@/components/trinityTeam/TrinityTree.vue'
 import { usePageAnimation } from '@/composables/usePageAnimation'
 import type { TrinityPerson, TrinityStatus } from '@/types/trinityTeam'
 
@@ -48,6 +49,8 @@ const saved = computed(() => (usePage().props.flash as { success?: string } | un
         </div>
       </MyCardConstructor>
 
+      <TrinityTree v-if="people.length" :people="people" @edit="open" />
+
       <TrinityTeamList v-for="group in groups" :key="group.value" :title="group.label" :people="group.people" @edit="open" />
 
       <MyCardConstructor v-if="!groups.length">
@@ -57,6 +60,6 @@ const saved = computed(() => (usePage().props.flash as { success?: string } | un
       </MyCardConstructor>
     </div>
 
-    <TrinityPersonPopup v-if="popupOpen" :person="editing" :statuses="statuses" @close="popupOpen = false" />
+    <TrinityPersonPopup v-if="popupOpen" :person="editing" :people="people" :statuses="statuses" @close="popupOpen = false" />
   </div>
 </template>
