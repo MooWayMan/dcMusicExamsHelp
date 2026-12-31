@@ -96,7 +96,7 @@ test('user can update their name and email', function () {
             'name' => 'Updated Name',
             'email' => 'updated@example.com',
         ])
-        ->assertRedirect(route('profile.edit'));
+        ->assertRedirect(route('verification.notice'));
 
     expect($user->fresh()->name)->toBe('Updated Name');
     expect($user->fresh()->email)->toBe('updated@example.com');

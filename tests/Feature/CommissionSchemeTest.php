@@ -97,6 +97,12 @@ test('everything the join form insists on is marked with a star, and news and of
     expect($form)->not->toMatch('/v-model="form\.marketing_consent"[^>]*\srequired\s*\/>/');
 });
 
+test('someone signed in finds their own name and email on the join form', function () {
+    expect(guardSources()['resources/js/components/commission/CommissionJoinForm.vue'])
+        ->toContain("name: user.value?.name ?? ''")
+        ->toContain("email: user.value?.email ?? ''");
+});
+
 test('the rules are laid out in one place', function () {
     $files = array_keys(array_filter(
         guardSources(),
@@ -284,7 +290,7 @@ test('/earn is the short address for the page', function () {
 test('the promo gets its figures from config and takes itself down after the scheme year', function () {
     $this->travelTo('2027-12-31 12:00:00');
     $this->get('/for-teachers')->assertInertia(
-        fn ($page) => $page->where('commissionScheme', ['year' => 2027, 'percent' => 12, 'joined' => false])
+        fn ($page) => $page->where('commissionScheme', ['year' => 2027, 'percent' => 12, 'faceToFace' => config('commission.face_to_face.0'), 'joined' => false])
     );
 
     $this->travelTo('2028-01-01 12:00:00');
@@ -304,7 +310,7 @@ test('the promo is on the pages teachers use, and never on the parent or student
 
     expect($sources['resources/js/pages/Dashboard.vue'])
         ->toContain("canEarnCommission = computed(() => ['teacher', 'school_admin', 'admin']")
-        ->toMatch('/v-if="canEarnCommission"[^>]*>\s*<CommissionPromo look="card"/');
+        ->toMatch('/v-if="canEarnCommission"[^>]*>\s*<CommissionPromo look="dashboard"/');
 });
 
 test('joining without the tick leaves an unsubscribed person unsubscribed', function () {
@@ -340,20 +346,27 @@ test('after joining, the account page already has their name and email', functio
     'school' => [['joining_as' => 'school', 'school_name' => 'Hilltop Music'], 'school_admin'],
 ]);
 
-test('the dashboard button in the welcome email goes wherever they need', function () {
+test('the page says they are in instead of asking again', function () {
+    $joinedAs = fn (?string $email) => fn ($page) => $page->where('joinedAs', $email);
+    $this->get('/teacher-commission')->assertInertia($joinedAs(null));
+
     $this->postJson('/teacher-commission/join', commissionForm())->assertOk();
-    $member = CommissionMember::sole();
-    $link = Illuminate\Support\Facades\URL::signedRoute('teacher-commission.dashboard', $member);
+    $this->get('/teacher-commission')->assertInertia($joinedAs('tina@example.com'));
+
+    // Another visit, signed in.
+    $this->flushSession();
+    $this->get('/teacher-commission')->assertInertia($joinedAs(null));
+    $this->actingAs(User::factory()->create(['role' => 'teacher', 'email' => 'tina@example.com']))
+        ->get('/teacher-commission')->assertInertia($joinedAs('tina@example.com'));
+});
+
+test('an account that has not confirmed its email is not told whether that address has joined', function () {
+    $this->postJson('/teacher-commission/join', commissionForm())->assertOk();
     $this->flushSession();
 
-    expect((new CommissionWelcome($member))->render())->toContain('Create your free dashboard');
-    $this->get($link)->assertRedirect(route('register'));
-    $this->get('/register')->assertInertia(fn ($page) => $page->where('prefill.email', 'tina@example.com'));
-
-    $user = User::factory()->create(['role' => 'teacher', 'email' => 'Tina@example.com']);
-    expect((new CommissionWelcome($member))->render())->toContain('Open your dashboard');
-    $this->get($link)->assertRedirect(route('login'));
-    $this->actingAs($user)->get($link)->assertRedirect(route('dashboard'));
+    $this->actingAs(User::factory()->unverified()->create(['role' => 'teacher', 'email' => 'tina@example.com']))
+        ->get('/teacher-commission')
+        ->assertInertia(fn ($page) => $page->where('joinedAs', null)->where('commissionScheme.joined', false));
 });
 
 test('nobody can read a name and email by guessing the dashboard link', function () {

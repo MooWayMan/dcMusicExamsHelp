@@ -19,7 +19,7 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
-            commissionScheme: { year: number; percent: number; joined: boolean } | null;
+            commissionScheme: { year: number; percent: number; faceToFace: { from: number; to: number | null; percent: number }; joined: boolean } | null;
             [key: string]: unknown;
         };
     }

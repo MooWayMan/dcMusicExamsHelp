@@ -18,11 +18,13 @@ Any exam booked from now on counts, as long as the exam itself is in {{ config('
 Open your dashboard
 </x-mail::button>
 @else
-**Your free dashboard:** see your pupils' bookings, results and commission in one place. Your name and email are already filled in, so you only need to choose a password.
+**Your free dashboard:** see your pupils' bookings, results and commission in one place. You only need to choose a password.
 
 <x-mail::button :url="$dashboardUrl">
-Create your free dashboard
+Choose a password
 </x-mail::button>
+
+That button is just for you, so please don't forward this email.
 @endif
 
 If you have a question, just reply to this email and I'll answer it myself.

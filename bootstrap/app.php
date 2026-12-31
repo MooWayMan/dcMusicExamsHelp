@@ -29,6 +29,10 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 
+        // Changing a password signs every other device out. It matters most when
+        // someone resets the password on an account a stranger opened in their name.
+        $middleware->authenticateSessions();
+
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
         ]);

@@ -92,6 +92,12 @@ return [
     |
     */
 
+    // Minutes the "confirm your email" link lasts. A day, because people sign up
+    // on one device and read their email later on another.
+    'verification' => [
+        'expire' => 1440,
+    ],
+
     'passwords' => [
         'users' => [
             'provider' => 'users',

@@ -478,7 +478,7 @@ defineOptions({
 
         <!-- Commission scheme: for whoever can join it, teachers and schools -->
         <div v-if="canEarnCommission" class="mt-4 w-full max-w-5xl">
-            <CommissionPromo look="card" />
+            <CommissionPromo look="dashboard" />
         </div>
 
         <!-- Piece tracker — plan pupils' next exam pieces (dashboard/PiecePlans) -->

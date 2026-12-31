@@ -50,7 +50,7 @@ class CreateNewUser implements CreatesNewUsers
         ]);
 
         $this->linkSubscriber($input);
-        session()->forget(CommissionScheme::PREFILL);
+        session()->forget(CommissionScheme::JUST_JOINED);
 
         // Every account has a person on the contacts side: the contact that
         // already holds this email, or a new one. Without it a teacher who has

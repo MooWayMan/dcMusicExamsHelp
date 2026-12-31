@@ -24,6 +24,11 @@ class ImpersonationController extends Controller
 
     public function start(Request $request, User $user): RedirectResponse
     {
+        // They would only see the "confirm your email" page, with no way back.
+        if (! $user->hasVerifiedEmail()) {
+            return back()->with('error', "{$user->name} hasn't confirmed their email yet, so they have no dashboard to look at.");
+        }
+
         $this->impersonation->start($user);
 
         return redirect()

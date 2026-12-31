@@ -47,9 +47,24 @@ class CommissionMember extends Model
         ];
     }
 
+    /** The kind of account someone joining as a teacher or a school gets. */
+    public static function accountRole(string $joiningAs): string
+    {
+        return $joiningAs === self::SCHOOL ? 'school_admin' : 'teacher';
+    }
+
+    public function account(): ?User
+    {
+        return User::query()->whereRaw('lower(users.email) = ?', [$this->email])->first();
+    }
+
+    /**
+     * An account whose email was never confirmed does not count: it may not
+     * even be theirs (App\Services\CommissionAccount).
+     */
     public function hasAccount(): bool
     {
-        return User::query()->whereRaw('lower(users.email) = ?', [$this->email])->exists();
+        return $this->account()?->hasVerifiedEmail() ?? false;
     }
 
     public function firstName(): string

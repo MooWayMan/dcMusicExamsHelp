@@ -9,16 +9,16 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::patch('settings/email-preferences', [ProfileController::class, 'updateEmailPreferences'])->name('email-preferences.update');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::patch('settings/email-preferences', [ProfileController::class, 'updateEmailPreferences'])->name('email-preferences.update');
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::get('settings/security', [SecurityController::class, 'edit'])->name('security.edit');
 
     Route::put('settings/password', [SecurityController::class, 'update'])
-        ->middleware('throttle:6,1')
+        ->middleware('throttle:6,1,user-password.update')
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');

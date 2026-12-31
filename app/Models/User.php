@@ -4,8 +4,9 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,11 +14,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Log;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Throwable;
 
 #[Fillable(['name', 'email', 'password', 'role', 'phone', 'notes', 'met_face_to_face', 'spoken_on_phone', 'contacted_by_email', 'how_they_found_us', 'hubspot_contact_id'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable
+/**
+ * An account's email decides whose pupils it sees (TeacherEntries), so nobody
+ * gets past the `verified` middleware until they have shown the address is
+ * theirs. Until 31 Dec 2026 nothing checked it.
+ */
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, SoftDeletes, TwoFactorAuthenticatable;
@@ -37,6 +45,19 @@ class User extends Authenticatable
             'spoken_on_phone' => 'boolean',
             'contacted_by_email' => 'boolean',
         ];
+    }
+
+    /**
+     * A mail server that is down must not turn signing up into an error page:
+     * the account is saved, and the next page has a "Send it again" button.
+     */
+    public function sendEmailVerificationNotification(): void
+    {
+        try {
+            $this->notify(new VerifyEmail);
+        } catch (Throwable $e) {
+            Log::error('Confirm-your-email message failed: '.$e->getMessage());
+        }
     }
 
     // ──────────────────────────────────────────

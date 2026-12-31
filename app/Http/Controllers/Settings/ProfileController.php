@@ -21,7 +21,10 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): Response
     {
-        $subscriber = Subscriber::where('email', $request->user()->email)->first();
+        // What an address has agreed to is only shown to its owner.
+        $subscriber = $request->user()->hasVerifiedEmail()
+            ? Subscriber::where('email', $request->user()->email)->first()
+            : null;
 
         return Inertia::render('settings/Profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
@@ -81,6 +84,13 @@ class ProfileController extends Controller
         }
 
         $request->user()->save();
+
+        // A new address has to be confirmed like the first one.
+        if (! $request->user()->hasVerifiedEmail()) {
+            $request->user()->sendEmailVerificationNotification();
+
+            return to_route('verification.notice');
+        }
 
         return to_route('profile.edit');
     }

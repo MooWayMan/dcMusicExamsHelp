@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { Form, Head } from '@inertiajs/vue3'
+import PasswordFields from '@/components/auth/PasswordFields.vue'
 import TextLink from '@/components/TextLink.vue'
 import MyInputConstructor from '@/components/reusables/MyInputConstructor.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
@@ -120,31 +121,7 @@ const visibleRoles = roleOptions.filter((opt) => props.roles.includes(opt.value)
                 <p v-if="errors.role" class="mt-1 text-sm text-brand-danger">{{ errors.role }}</p>
             </div>
 
-            <div>
-                <label class="mb-2 block text-lg font-semibold text-brand-text sm:text-xl">Password</label>
-                <input
-                    type="password"
-                    name="password"
-                    required
-                    autocomplete="new-password"
-                    placeholder="Choose a password"
-                    class="w-full rounded-lg border border-brand-border bg-brand-surface px-4 py-3 text-lg text-brand-text placeholder:text-brand-text-soft focus:border-brand-accent focus:outline-none focus:ring-1 focus:ring-brand-accent sm:text-xl"
-                />
-                <p v-if="errors.password" class="mt-1 text-sm text-brand-danger">{{ errors.password }}</p>
-            </div>
-
-            <div>
-                <label class="mb-2 block text-lg font-semibold text-brand-text sm:text-xl">Confirm password</label>
-                <input
-                    type="password"
-                    name="password_confirmation"
-                    required
-                    autocomplete="new-password"
-                    placeholder="Type it again"
-                    class="w-full rounded-lg border border-brand-border bg-brand-surface px-4 py-3 text-lg text-brand-text placeholder:text-brand-text-soft focus:border-brand-accent focus:outline-none focus:ring-1 focus:ring-brand-accent sm:text-xl"
-                />
-                <p v-if="errors.password_confirmation" class="mt-1 text-sm text-brand-danger">{{ errors.password_confirmation }}</p>
-            </div>
+            <PasswordFields :errors="errors" />
 
             <div>
                 <label

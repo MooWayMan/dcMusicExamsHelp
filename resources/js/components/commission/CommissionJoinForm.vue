@@ -22,22 +22,27 @@ const props = defineProps<{
   terms: CommissionTerms
   rules: CommissionRules
   pupilBands: SelectOption<string>[]
+  /** The email this visitor has already joined with, if they have. */
+  joinedAs: string | null
 }>()
 
 const { trackEvent } = useAnalytics()
 
 const page = usePage()
-const signedIn = computed(() => Boolean(page.props.auth?.user))
+const user = computed(() => page.props.auth?.user)
+const signedIn = computed(() => Boolean(user.value))
 
 const joiningAs: SelectOption<string>[] = [
   { value: 'teacher', label: 'A teacher' },
   { value: 'school', label: 'A school (owner or admin)' },
 ]
 
+// Someone signed in starts with their account's details. Joining with another
+// email would keep their commission off their dashboard.
 const form = reactive({
-  name: '',
-  email: '',
-  joining_as: 'teacher',
+  name: user.value?.name ?? '',
+  email: user.value?.email ?? '',
+  joining_as: user.value?.role === 'school_admin' ? 'school' : 'teacher',
   school_name: '',
   pupils_per_year: '',
   agreed: false,
@@ -48,8 +53,10 @@ const form = reactive({
 
 const readingRules = ref(false)
 const sending = ref(false)
-const joined = ref(false)
-const emailed = ref(false)
+// The email they joined with; empty shows the form.
+const joined = ref(props.joinedAs ?? '')
+const justJoined = ref(false)
+const failed = ref(false)
 const error = ref('')
 
 // Correcting anything clears the last message, so an old one never lingers.
@@ -58,6 +65,11 @@ watch(form, () => {
 })
 
 const isSchool = computed(() => form.joining_as === 'school')
+
+function startAgain() {
+  joined.value = ''
+  form.agreed = false
+}
 
 function missing(): string {
   if (!form.name.trim() || !form.email.trim()) return 'Please enter your name and email.'
@@ -92,8 +104,9 @@ async function join() {
       return
     }
 
-    emailed.value = data.emailed === true
-    joined.value = true
+    failed.value = data.emailed !== true
+    justJoined.value = true
+    joined.value = form.email.trim()
     trackEvent('commission_join', { joining_as: form.joining_as }, form.joining_as)
   } catch {
     error.value = 'Something went wrong. Please check your connection and try again.'
@@ -108,12 +121,13 @@ async function join() {
     <div v-if="joined" role="status" class="flex flex-col items-center gap-3 py-8 text-center">
       <CheckCircle class="h-12 w-12 text-brand-accent" />
       <MyTextConstructor variant="subheading" fontFamily="display" alignment="center" spacing="none">
-        <template #myTitle>You're in</template>
+        <template #myTitle>{{ justJoined ? "You're in" : "You're already in" }}</template>
       </MyTextConstructor>
       <div class="text-lg">
         <MyTextConstructor bodyVariant="inherit" alignment="center" spacing="none">
-          <template v-if="emailed">I've emailed you a copy of the rules. If it isn't there in a few minutes, check your spam folder.</template>
-          <template v-else>You've joined, but the email with your copy of the rules didn't send. Please email me and I'll send it.</template>
+          <template v-if="failed">You've joined, but the email with your copy of the rules didn't send. Please email me and I'll send it.</template>
+          <template v-else-if="signedIn && !justJoined">You joined as <strong class="break-words">{{ joined }}</strong>.</template>
+          <template v-else>I've emailed <strong class="break-words">{{ joined }}</strong> with a copy of the rules. If it isn't there in a few minutes, check your spam folder.</template>
         </MyTextConstructor>
       </div>
       <div class="text-lg">
@@ -124,25 +138,23 @@ async function join() {
         </MyTextConstructor>
       </div>
       <div class="mt-3 flex w-full flex-col items-center gap-4 border-t border-brand-border pt-6">
-        <div class="text-lg">
-          <MyTextConstructor bodyVariant="inherit" alignment="center" spacing="none">
-            See your pupils' bookings, results and commission in one place.
-          </MyTextConstructor>
-        </div>
         <Link v-if="signedIn" href="/dashboard">
           <MyButtonConstructor variant="secondary" size="large">Go to your dashboard</MyButtonConstructor>
         </Link>
+        <!-- No button to open one here: pressing the one in the email is what proves the address is theirs (App\Services\CommissionAccount). -->
         <template v-else>
-          <!-- The sign-up page already has their name and email (CommissionScheme::prefillAccount). -->
-          <Link href="/register">
-            <MyButtonConstructor variant="secondary" size="large">Create your free dashboard</MyButtonConstructor>
-          </Link>
+          <div v-if="!failed" class="text-lg">
+            <MyTextConstructor bodyVariant="inherit" alignment="center" spacing="none">
+              <strong>Want to see your pupils' bookings, results and commission in one place?</strong> Press the button in that email to open your free dashboard.
+            </MyTextConstructor>
+          </div>
           <div class="text-base">
             <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" alignment="center" spacing="none">
-              Already have one? <Link href="/login" class="font-semibold text-brand-accent-dark underline">Log in</Link>
+              Already have a dashboard? <Link href="/login" class="font-semibold text-brand-accent-dark underline">Log in</Link>
             </MyTextConstructor>
           </div>
         </template>
+        <MyButtonConstructor variant="outline" size="small" @click="startAgain">Wrong email, or joining for a school too?</MyButtonConstructor>
       </div>
     </div>
 

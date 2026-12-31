@@ -29,6 +29,7 @@ const props = defineProps<{
   minimumPayment: number
   rules: CommissionRules
   pupilBands: SelectOption<string>[]
+  joinedAs: string | null
 }>()
 
 useAccordionHashOpen()
@@ -293,7 +294,7 @@ const linkClass = 'font-semibold text-brand-accent-dark underline hover:opacity-
           </div>
         </div>
         <div>
-          <CommissionJoinForm :terms="{ year, digitalPercent, faceToFace, minimumPayment }" :rules="rules" :pupilBands="pupilBands" />
+          <CommissionJoinForm :terms="{ year, digitalPercent, faceToFace, minimumPayment }" :rules="rules" :pupilBands="pupilBands" :joinedAs="joinedAs" />
           <div class="mt-5 text-base">
             <MyTextConstructor bodyVariant="inherit" textColor="text-white/80" alignment="center" spacing="none">
               Not sure yet, or aged 16 or 17? Email me at

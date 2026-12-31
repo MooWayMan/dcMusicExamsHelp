@@ -6,8 +6,10 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Models\User;
 use App\Services\CommissionScheme;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -33,6 +35,7 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
+        $this->configureVerificationEmail();
     }
 
     /**
@@ -76,18 +79,31 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/VerifyEmail', [
             'status' => $request->session()->get('status'),
+            'email' => $request->user()->email,
         ]));
 
         Fortify::registerView(fn () => Inertia::render('auth/Register', [
             'roles' => User::ROLES,
             // Name, email and role of someone who has just joined the
             // commission scheme; null for everyone else.
-            'prefill' => session(CommissionScheme::PREFILL),
+            'prefill' => session(CommissionScheme::JUST_JOINED),
         ]));
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/TwoFactorChallenge'));
 
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/ConfirmPassword'));
+    }
+
+    private function configureVerificationEmail(): void
+    {
+        VerifyEmail::toMailUsing(fn (User $user, string $url) => (new MailMessage)
+            ->subject('Confirm your email to open your dashboard')
+            ->greeting('Hi '.explode(' ', trim($user->name))[0].',')
+            ->line('Thanks for creating a musicExams.help account. Your dashboard can show pupils’ names and results, so please confirm this is your email address first.')
+            ->action('Confirm my email', $url)
+            ->line('The button works for 24 hours. If it runs out, log in and ask for a new one.')
+            ->line('If you didn’t create an account, you can ignore this email.')
+            ->salutation('Paul Sheridan, musicExams.help'));
     }
 
     /**

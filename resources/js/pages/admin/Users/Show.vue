@@ -134,7 +134,7 @@ function typeLabel(type: string): string {
                     {{ roleLabel(user.role) }}
                 </span>
             </div>
-            <button v-if="user.role !== 'admin'"
+            <button v-if="user.role !== 'admin' && user.email_verified_at"
                 type="button"
                 @click="impersonate"
                 class="ml-auto inline-flex cursor-pointer items-center gap-2 rounded-lg border border-brand-border bg-brand-surface px-3 py-2 text-sm font-medium text-brand-text-soft transition hover:border-brand-accent hover:text-brand-accent"

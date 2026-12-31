@@ -256,7 +256,7 @@ const filterPills: { value: string | null; label: string }[] = [
                             </td>
                             <td class="px-4 py-3"><span class="text-sm text-brand-text-soft">{{ user.created_at }}</span></td>
                             <td class="px-4 py-3">
-                                <button v-if="user.role !== 'admin'"
+                                <button v-if="user.role !== 'admin' && user.email_verified_at"
                                     type="button"
                                     @click="(event) => impersonate(user, event)"
                                     class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-brand-border bg-brand-surface px-2.5 py-1 text-xs font-medium text-brand-text-soft transition hover:border-brand-accent hover:text-brand-accent"

@@ -25,8 +25,12 @@ class CommissionScheme
 {
     private const NOTIFY = 'musicexams@musicexams.help';
 
-    /** Session key read by the account sign-up page (FortifyServiceProvider). */
-    public const PREFILL = 'register_prefill';
+    /**
+     * Session key: name, email and role of whoever last joined in this browser.
+     * The join form reads it to say "you're in" instead of asking again, and
+     * the account sign-up page to fill itself in.
+     */
+    public const JUST_JOINED = 'commission_just_joined';
 
     /**
      * @return array{version: int, date: string, sections: list<array{title: string, blocks: list<array<string, mixed>>}>}
@@ -42,11 +46,12 @@ class CommissionScheme
     }
 
     /**
-     * What the public page needs.
+     * What the public page needs. `joinedAs` is the email this visitor joined
+     * with, or null if the form should be shown.
      *
      * @return array<string, mixed>
      */
-    public function pageProps(): array
+    public function pageProps(?User $user = null): array
     {
         return [
             'year' => (int) config('commission.year'),
@@ -54,6 +59,9 @@ class CommissionScheme
             'faceToFace' => config('commission.face_to_face'),
             'minimumPayment' => (int) config('commission.minimum_payment_pence'),
             'rules' => $this->rules(),
+            'joinedAs' => $user !== null && $this->hasJoined($user)
+                ? $user->email
+                : session(self::JUST_JOINED.'.email'),
             'pupilBands' => collect(CommissionMember::PUPILS_PER_YEAR)
                 ->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])
                 ->values()
@@ -66,7 +74,7 @@ class CommissionScheme
      * ended, so it takes itself down. Someone signed in who has already joined
      * is told so instead.
      *
-     * @return array{year: int, percent: int, joined: bool}|null
+     * @return array{year: int, percent: int, faceToFace: array{from: int, to: int|null, percent: int}, joined: bool}|null
      */
     public function promo(?User $user = null): ?array
     {
@@ -77,6 +85,7 @@ class CommissionScheme
             : [
                 'year' => $year,
                 'percent' => (int) config('commission.digital_percent'),
+                'faceToFace' => config('commission.face_to_face.0'),
                 'joined' => $user !== null && $this->hasJoined($user),
             ];
     }
@@ -121,25 +130,26 @@ class CommissionScheme
     /**
      * Whether this account's email has joined. Asked on every signed-in page,
      * so a missing table (a deploy whose migration has not run yet) is "no",
-     * never an error, as with maintenancePages.
+     * never an error, as with maintenancePages. An address nobody has confirmed
+     * is "no" too: whether someone has joined is theirs to know.
      */
     public function hasJoined(User $user): bool
     {
-        return Schema::hasTable('commission_members')
+        return $user->hasVerifiedEmail()
+            && Schema::hasTable('commission_members')
             && CommissionMember::where('email', Str::lower(trim($user->email)))->exists();
     }
 
     /**
-     * Fill in the account sign-up page for someone who has just joined, so a
-     * dashboard only needs a password. Kept in the session, never in the web
-     * address, where analytics would record it.
+     * Remember who has just joined in this browser. Kept in the session, never
+     * in the web address, where analytics would record it.
      */
-    public function prefillAccount(string $name, string $email, string $joiningAs): void
+    public function rememberJoined(string $name, string $email, string $joiningAs): void
     {
-        session([self::PREFILL => [
+        session([self::JUST_JOINED => [
             'name' => Str::squish($name),
             'email' => Str::lower(trim($email)),
-            'role' => $joiningAs === CommissionMember::SCHOOL ? 'school_admin' : 'teacher',
+            'role' => CommissionMember::accountRole($joiningAs),
         ]]);
     }
 
