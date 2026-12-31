@@ -1,7 +1,7 @@
 <!-- resources/js/pages/auth/Login.vue -->
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3'
-import InputError from '@/components/InputError.vue'
+import { ref } from 'vue'
 import TextLink from '@/components/TextLink.vue'
 import MyInputConstructor from '@/components/reusables/MyInputConstructor.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
@@ -27,6 +27,9 @@ defineProps<{
     canResetPassword: boolean
     canRegister?: boolean
 }>()
+
+const email = ref('')
+const password = ref('')
 </script>
 
 <template>
@@ -48,6 +51,7 @@ defineProps<{
         <div class="grid gap-6">
             <div>
                 <MyInputConstructor
+                    v-model="email"
                     type="email"
                     name="email"
                     label="Email address"
@@ -70,15 +74,17 @@ defineProps<{
                         Forgot password?
                     </TextLink>
                 </div>
-                <input
+                <MyInputConstructor
+                    v-model="password"
                     type="password"
                     name="password"
+                    ariaLabel="Password"
+                    size="small"
                     required
                     autocomplete="current-password"
                     placeholder="Password"
-                    class="w-full rounded-lg border border-brand-border bg-brand-surface px-4 py-3 text-lg text-brand-text placeholder:text-brand-text-soft focus:border-brand-accent focus:outline-none focus:ring-1 focus:ring-brand-accent sm:text-xl"
+                    :error="errors.password"
                 />
-                <p v-if="errors.password" class="mt-1 text-sm text-brand-danger">{{ errors.password }}</p>
             </div>
 
             <div class="flex items-center gap-3">

@@ -31,6 +31,7 @@ use App\Http\Controllers\Admin\SiteStatsController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\SubscriberController;
 use App\Http\Controllers\Admin\TaskController;
+use App\Http\Controllers\Admin\TrinityStaffController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -210,6 +211,11 @@ Route::middleware(['auth', 'verified', 'admin'])
 
         // Quick Replies — phone-friendly template bank for inbound enquiries
         Route::get('quick-replies', [QuickRepliesController::class, 'index'])->name('quick-replies.index');
+
+        // Trinity Team: who does what at Trinity, kept up to date by hand
+        Route::resource('trinity-team', TrinityStaffController::class)
+            ->only(['index', 'store', 'update', 'destroy'])
+            ->parameters(['trinity-team' => 'trinityStaff']);
 
         // Session Logs — daily hours tracking
         Route::get('session-logs', [SessionLogController::class, 'index'])->name('session-logs.index');

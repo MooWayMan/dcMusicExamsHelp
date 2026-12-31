@@ -1,5 +1,5 @@
 <!-- resources/js/components/commission/CommissionRulesText.vue -->
-<!-- The scheme rules themselves, from config/commission_rules.php. The rules page and the join form's popup both draw them with this. -->
+<!-- The scheme rules themselves, from config/commission_rules.php. The rules page and CommissionRulesPopup both draw them with this. -->
 <script setup lang="ts">
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import type { CommissionRules, CommissionRulesBlock } from '@/types/commission'

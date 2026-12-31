@@ -29,3 +29,12 @@ test('a new password is chosen in one place', function () {
         'resources/js/pages/settings/Security.vue',
     ]);
 });
+
+test('a password box can show what has been typed', function () {
+    $box = guardSources()['resources/js/components/reusables/MyInputConstructor.vue'];
+
+    expect($box)->toContain(':type="inputType"')->toContain("'Show password'");
+
+    // A hand-typed box would have no eye. PasswordInput is the settings pages' own, which has one.
+    expect(guardOffenders('/<input\b[^>]*type="password"/', []))->toBe([]);
+});

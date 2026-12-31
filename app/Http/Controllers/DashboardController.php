@@ -13,6 +13,7 @@ use App\Models\ExamEntry;
 use App\Models\PrizeDraw;
 use App\Models\Task;
 use App\Services\CommissionLedger;
+use App\Services\CommissionScheme;
 use App\Services\TeacherEntries;
 use App\Services\TeacherRewards;
 use App\Support\EntryCredit;
@@ -81,7 +82,7 @@ class DashboardController extends Controller
         return [$from, $to];
     }
 
-    public function index(Request $request, TeacherRewards $rewards, CommissionLedger $commission): Response
+    public function index(Request $request, TeacherRewards $rewards, CommissionLedger $commission, CommissionScheme $scheme): Response
     {
         $user = $request->user();
 
@@ -131,6 +132,7 @@ class DashboardController extends Controller
             'teacherPrizeDraw' => $this->buildTeacherPrizeDrawPayload($contact),
             'rewards' => $rewards->forContact($contact),
             'commission' => $commission->dashboard($user->email),
+            'commissionRules' => $scheme->hasJoined($user) ? $scheme->rules() : null,
             'filters' => [
                 'from' => $from->toDateString(),
                 'to' => $to->toDateString(),

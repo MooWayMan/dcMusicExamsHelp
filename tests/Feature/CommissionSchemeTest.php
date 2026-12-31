@@ -81,7 +81,7 @@ test('the join form shows the rules over the form, never by leaving it', functio
     $form = $sources['resources/js/components/commission/CommissionJoinForm.vue'];
 
     expect($form)
-        ->toContain('<CommissionRulesText')
+        ->toContain('<CommissionRulesPopup')
         ->toContain('mainPoints(terms)')
         ->toContain('rules_version: props.rules.version')
         ->not->toContain('/teacher-commission/rules');
@@ -331,6 +331,20 @@ test('someone signed in who has joined is told so instead of being asked again',
     $this->actingAs(User::factory()->create(['role' => 'teacher']))
         ->get('/for-teachers')
         ->assertInertia(fn ($page) => $page->where('commissionScheme.joined', false));
+});
+
+test('the dashboard has the rules to open over itself, only for someone who has joined', function () {
+    $this->postJson('/teacher-commission/join', commissionForm())->assertOk();
+
+    $this->actingAs(User::factory()->create(['role' => 'teacher', 'email' => 'tina@example.com']))
+        ->get('/dashboard')
+        ->assertInertia(fn ($page) => $page->where('commissionRules.version', config('commission_rules.version'))->has('commissionRules.sections'));
+
+    $this->actingAs(User::factory()->create(['role' => 'teacher']))
+        ->get('/dashboard')
+        ->assertInertia(fn ($page) => $page->where('commissionRules', null));
+
+    expect(guardSources()['resources/js/pages/Dashboard.vue'])->toContain('<CommissionPromo look="dashboard" :rules="commissionRules" />');
 });
 
 test('after joining, the account page already has their name and email', function (array $form, string $role) {

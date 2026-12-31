@@ -14,6 +14,7 @@ import {
     Map,
     Clock,
     Award,
+    BookUser,
     Construction,
     Gift,
     Hourglass,
@@ -107,6 +108,11 @@ const adminPeopleNavItems: NavItem[] = [
         title: 'Students',
         href: '/admin/students',
         icon: GraduationCap,
+    },
+    {
+        title: 'Trinity Team',
+        href: '/admin/trinity-team',
+        icon: BookUser,
     },
 ];
 

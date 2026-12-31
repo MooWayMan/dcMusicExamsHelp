@@ -4,16 +4,14 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { Link, usePage } from '@inertiajs/vue3'
 import { CheckCircle } from 'lucide-vue-next'
-import CommissionRulesText from '@/components/commission/CommissionRulesText.vue'
+import CommissionRulesPopup from '@/components/commission/CommissionRulesPopup.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
 import MyCheckboxConstructor from '@/components/reusables/MyCheckboxConstructor.vue'
 import MyInputConstructor from '@/components/reusables/MyInputConstructor.vue'
-import MyModalConstructor from '@/components/reusables/MyModalConstructor.vue'
 import MySelectConstructor, { type SelectOption } from '@/components/reusables/MySelectConstructor.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import { useAnalytics } from '@/composables/useAnalytics'
-import { formatDay } from '@/data/examFees'
 import { mainPoints } from '@/lib/commission'
 import { sendJson } from '@/lib/sendJson'
 import type { CommissionRules, CommissionTerms } from '@/types/commission'
@@ -230,19 +228,6 @@ async function join() {
     </form>
 
     <!-- Over the form, not a new page, so nothing they have typed is lost. -->
-    <MyModalConstructor
-      :open="readingRules"
-      title="Teacher commission scheme rules"
-      :subtitle="`Version ${rules.version}, ${formatDay(rules.date)}`"
-      width="lg"
-      @close="readingRules = false"
-    >
-      <div class="flex flex-col gap-8 text-base">
-        <CommissionRulesText :rules="rules" titleTag="h3" linksInNewTab />
-      </div>
-      <template #footer>
-        <MyButtonConstructor variant="secondary" @click="readingRules = false">Back to the form</MyButtonConstructor>
-      </template>
-    </MyModalConstructor>
+    <CommissionRulesPopup :open="readingRules" :rules="rules" back="Back to the form" @close="readingRules = false" />
   </MyCardConstructor>
 </template>

@@ -9,7 +9,7 @@ import MyInputConstructor from '@/components/reusables/MyInputConstructor.vue'
 import DashboardCharts from '@/components/dashboard/DashboardCharts.vue'
 import CommissionPromo from '@/components/commission/CommissionPromo.vue'
 import CommissionCard from '@/components/dashboard/CommissionCard.vue'
-import type { CommissionSummary } from '@/types/commission'
+import type { CommissionRules, CommissionSummary } from '@/types/commission'
 import DashboardLinkCard from '@/components/dashboard/DashboardLinkCard.vue'
 import RewardsCard from '@/components/dashboard/RewardsCard.vue'
 import type { RewardQuarter } from '@/types/rewards'
@@ -75,6 +75,8 @@ const props = defineProps<{
     rewards?: RewardQuarter[]
     // Null unless this person has joined the commission scheme.
     commission?: CommissionSummary | null
+    // The scheme's rules, for its card to open. Null unless they have joined.
+    commissionRules?: CommissionRules | null
     // Set only when an admin is previewing this dashboard AS a contact
     // (read-only). Drives the amber "preview" banner.
     preview?: { contact_id: number; contact_name: string }
@@ -478,7 +480,7 @@ defineOptions({
 
         <!-- Commission scheme: for whoever can join it, teachers and schools -->
         <div v-if="canEarnCommission" class="mt-4 w-full max-w-5xl">
-            <CommissionPromo look="dashboard" />
+            <CommissionPromo look="dashboard" :rules="commissionRules" />
         </div>
 
         <!-- Piece tracker — plan pupils' next exam pieces (dashboard/PiecePlans) -->

@@ -1,6 +1,7 @@
 <!-- resources/js/components/reusables/MyInputConstructor.vue -->
 <script setup lang="ts">
-import { computed, type Component } from 'vue'
+import { Eye, EyeOff } from 'lucide-vue-next'
+import { computed, ref, type Component } from 'vue'
 import MyRequiredMark from '@/components/reusables/MyRequiredMark.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import { COMPACT_CONTROL } from '@/lib/formControlSize'
@@ -62,6 +63,12 @@ const emit = defineEmits<{
 
 const smallLabel = computed(() => props.labelSize === 'small' || props.size === 'compact')
 
+// A password box always has an eye to show what's been typed: browsers won't
+// let anyone copy out of a hidden one, so a slip can't otherwise be seen.
+const isPassword = computed(() => props.type === 'password')
+const shown = ref(false)
+const inputType = computed(() => (isPassword.value && shown.value ? 'text' : props.type))
+
 const inputId = `input-${Math.random().toString(36).slice(2, 11)}`
 
 const sizeClasses = computed(() => {
@@ -90,7 +97,7 @@ const iconClasses = computed(() => {
 
 const inputClasses = computed(() => {
   const base =
-    `w-full rounded-xl border transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 ${iconPad.value}`
+    `w-full rounded-xl border transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 ${iconPad.value} ${isPassword.value ? '!pr-14' : ''}`
 
   if (props.error) {
     return [
@@ -169,11 +176,11 @@ const handleKeydown = (event: KeyboardEvent) => emit('keydown', event)
       </MyTextConstructor>
     </label>
 
-    <div :class="icon ? 'relative' : ''">
+    <div :class="icon || isPassword ? 'relative' : ''">
     <component :is="icon" v-if="icon" :class="iconClasses" aria-hidden="true" />
     <input
       :id="inputId"
-      :type="type"
+      :type="inputType"
       :name="name || undefined"
       :value="modelValue"
       :placeholder="placeholder"
@@ -192,6 +199,16 @@ const handleKeydown = (event: KeyboardEvent) => emit('keydown', event)
       @keyup="handleKeyup"
       @keydown="handleKeydown"
     />
+    <button
+      v-if="isPassword"
+      type="button"
+      class="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-r-xl text-brand-text-soft hover:text-brand-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+      :aria-label="shown ? 'Hide password' : 'Show password'"
+      :aria-controls="inputId"
+      @click="shown = !shown"
+    >
+      <component :is="shown ? EyeOff : Eye" class="h-5 w-5" aria-hidden="true" />
+    </button>
     </div>
 
     <div v-if="error || success" :id="`${inputId}-message`" class="mt-2">
@@ -212,6 +229,11 @@ const handleKeydown = (event: KeyboardEvent) => emit('keydown', event)
 <style scoped>
 input {
   appearance: none;
+}
+
+/* Edge draws an eye of its own, which would sit beside ours. */
+input::-ms-reveal {
+  display: none;
 }
 
 input:-webkit-autofill,
