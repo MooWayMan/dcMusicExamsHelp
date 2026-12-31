@@ -34,6 +34,7 @@ class EmailContent
             'audience.role' => ['required', Rule::in(array_keys(Audience::ROLES))],
             'audience.list_id' => ['nullable', 'integer', 'exists:email_lists,id'],
             'audience.except_list_id' => ['nullable', 'integer', 'exists:email_lists,id'],
+            'audience.skip_news' => ['sometimes', 'boolean'],
 
             'design' => ['required', 'array'],
             'design.header' => ['required', Rule::in(['logo', 'name', 'none'])],
@@ -53,6 +54,8 @@ class EmailContent
             'blocks.*.image' => ['nullable', 'string', 'max:2000', 'regex:#^https?://#i'],
             'blocks.*.alt' => ['nullable', 'string', 'max:300'],
             'blocks.*.items' => ['nullable', 'array', 'max:3'],
+            'blocks.*.items.*.image' => ['nullable', 'string', 'max:2000', 'regex:#^https?://#i'],
+            'blocks.*.items.*.alt' => ['nullable', 'string', 'max:300'],
             'blocks.*.items.*.title' => ['nullable', 'string', 'max:200'],
             'blocks.*.items.*.text' => ['nullable', 'string', 'max:2000'],
             'blocks.*.items.*.label' => ['nullable', 'string', 'max:100'],
@@ -66,6 +69,7 @@ class EmailContent
         return [
             'blocks.*.url.regex' => 'A link has to start with https://',
             'blocks.*.items.*.url.regex' => 'A link has to start with https://',
+            'blocks.*.items.*.image.regex' => 'A picture address has to start with https://',
             'blocks.*.image.regex' => 'A picture address has to start with https://',
         ];
     }

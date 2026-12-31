@@ -18,6 +18,7 @@ import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import PageHeader from '@/components/reusables/PageHeader.vue'
 import { usePageAnimation } from '@/composables/usePageAnimation'
 import { usePagination } from '@/composables/usePagination'
+import { useWholeListSort } from '@/composables/useWholeListSort'
 import type { EmailPerson, HandMadeList, StreamCount } from '@/types/groupEmails'
 
 const props = defineProps<{ people: EmailPerson[]; lists: HandMadeList[]; streams: StreamCount[]; roles: SelectOption<string>[] }>()
@@ -56,7 +57,8 @@ const rows = computed(() => {
   )
 })
 
-const { page, pageCount, paged, showingFrom, showingTo, total, goToPage } = usePagination(rows, { scrollToTop: false })
+const { sorted, onSort } = useWholeListSort(() => rows.value)
+const { page, pageCount, paged, showingFrom, showingTo, total, goToPage } = usePagination(sorted, { scrollToTop: false })
 
 const columns = [
   { key: 'name', title: 'Name' },
@@ -110,7 +112,7 @@ function block() {
           <MyInputConstructor v-model="search" type="search" label="Find someone" size="compact" placeholder="Name or email" />
           <MySelectConstructor v-model="show" label="Show" size="small" placeholder="Everyone" :options="SHOW" />
         </div>
-        <MyTableConstructor :data="paged" :columns="columns" rowKey="id" size="medium" bare class="mt-4">
+        <MyTableConstructor :data="paged" :columns="columns" rowKey="id" size="medium" bare class="mt-4" @sort="onSort">
           <template #cell-news="{ row }"><MyTextConstructor bodyVariant="inherit" spacing="none">{{ row.news ? 'Yes' : 'No' }}</MyTextConstructor></template>
           <template #cell-updates="{ row }"><MyTextConstructor bodyVariant="inherit" spacing="none">{{ row.updates ? 'Yes' : 'No' }}</MyTextConstructor></template>
           <template #cell-blocked="{ row }">

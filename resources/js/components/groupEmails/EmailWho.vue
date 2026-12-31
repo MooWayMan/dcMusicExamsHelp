@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
+import MyCheckboxConstructor from '@/components/reusables/MyCheckboxConstructor.vue'
 import MySelectConstructor from '@/components/reusables/MySelectConstructor.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import type { EmailChoices, EmailContent } from '@/types/groupEmails'
@@ -42,6 +43,12 @@ const except = computed({
         <MySelectConstructor v-model="only" label="Only people on your list" size="small" placeholder="Don't use a list" :options="choices.lists" />
         <MySelectConstructor v-model="except" label="Leave out people on your list" size="small" placeholder="Leave nobody out" :options="choices.lists" />
       </template>
+    </div>
+    <div v-if="draft.stream === 'updates'" class="mt-4">
+      <MyCheckboxConstructor v-model="draft.audience.skip_news" label="Leave out anyone who also gets News and offers" />
+      <div class="mt-1 text-sm">
+        <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" spacing="none">Tick this when they're getting the same information in a News email.</MyTextConstructor>
+      </div>
     </div>
     <div class="mt-4 text-lg font-semibold">
       <MyTextConstructor bodyVariant="inherit" spacing="none">Goes to {{ count }} {{ count === 1 ? 'person' : 'people' }}</MyTextConstructor>

@@ -104,6 +104,45 @@ test('groups and own lists narrow a list down, and never let anyone else in', fu
         ->and($who(['except_list_id' => $list->id]))->toBe([$booked->id, $member->id]);
 });
 
+test('exam updates can leave out anyone who also gets news, and news ignores the choice', function () {
+    $both = newsPerson(['service_updates_at' => now()]);
+    $updatesOnly = Subscriber::factory()->create(['service_updates_at' => now()]);
+    $who = fn (string $stream, bool $skip) => app(Audience::class)->people($stream, ['skip_news' => $skip])->pluck('id')->all();
+
+    expect($who('updates', false))->toBe([$both->id, $updatesOnly->id])
+        ->and($who('updates', true))->toBe([$updatesOnly->id])
+        ->and($who('news', true))->toBe([$both->id]);
+});
+
+// The starting designs are written in the browser's code, so they are made
+// there for real and then put through the server's own checks.
+test('every starting design is accepted and can be drawn', function () {
+    $process = new Symfony\Component\Process\Process(['node', '--import', './tests/js/register-alias.mjs', 'tests/js/emailStarters.mjs'], base_path());
+    $process->mustRun();
+    $starters = json_decode($process->getOutput(), true);
+    $this->actingAs(emailAdmin());
+
+    expect($starters)->toHaveKeys(['dates', 'usual', 'news', 'letter', 'blank']);
+
+    foreach ($starters as $name => $content) {
+        $this->post('/admin/emails', $content)->assertSessionHasNoErrors();
+        $email = GroupEmail::latest('id')->first();
+        $this->get("/admin/emails/{$email->id}/edit")->assertOk();
+        expect(app(EmailRenderer::class)->html($email, null))->toContain('Unsubscribe', $name === 'blank' ? '' : 'musicexams@musicexams.help');
+    }
+
+    $usual = app(EmailRenderer::class)->html(new GroupEmail($starters['usual']), null);
+    expect(strpos($usual, 'Find out more'))->toBeLessThan(strpos($usual, 'musicStudioTeachCerts.png'))
+        ->and($usual)->toContain('Earn '.config('commission.digital_percent').'% commission');
+});
+
+test('nothing promotional is offered in an exam updates email', function () {
+    $process = new Symfony\Component\Process\Process(['node', '--import', './tests/js/register-alias.mjs', 'tests/js/emailStarters.mjs', 'updates'], base_path());
+    $process->mustRun();
+
+    expect($process->getOutput())->not->toMatch('/commission|gift token|prize/i')->toContain('Trinity exam dates');
+});
+
 test('opening an account puts someone on exam updates, but not back on after they stopped them', function () {
     $sub = Subscriber::factory()->create(['email' => 'back@example.com', 'service_opted_out_at' => now()]);
 
@@ -141,11 +180,11 @@ test('what is saved is exactly what comes back', function () {
         'subject' => 'New subject',
         'preview_text' => 'Beside it',
         'stream' => 'updates',
-        'audience' => ['group' => 'booked', 'role' => 'teacher', 'list_id' => $list->id, 'except_list_id' => null],
+        'audience' => ['group' => 'booked', 'role' => 'teacher', 'list_id' => $list->id, 'except_list_id' => null, 'skip_news' => true],
         'design' => ['header' => 'name', 'header_tone' => 'dark', 'button_colour' => 'success', 'button_shape' => 'pill', 'font' => 'serif'],
         'blocks' => [
             emailBlock('heading', ['text' => 'Big', 'size' => 'large', 'tone' => 'blue', 'align' => 'center']),
-            emailBlock('columns', ['items' => [['title' => 'One', 'text' => 'x', 'label' => 'Go', 'url' => 'https://a.test'], ['title' => 'Two', 'text' => 'y', 'label' => 'Go', 'url' => 'https://b.test']]]),
+            emailBlock('columns', ['items' => [['title' => 'One', 'text' => 'x', 'label' => 'Go', 'url' => 'https://a.test', 'image' => 'https://a.test/c.png', 'alt' => 'A cert'], ['title' => 'Two', 'text' => 'y', 'label' => 'Go', 'url' => 'https://b.test']]]),
             emailBlock('image', ['image' => 'https://a.test/i.png', 'alt' => 'A piano', 'url' => 'https://a.test']),
         ],
     ]);

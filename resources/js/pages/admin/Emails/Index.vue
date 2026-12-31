@@ -30,7 +30,7 @@ const columns = [
   { key: 'subject', title: 'Email', width: '45%' },
   { key: 'stream', title: 'Kind' },
   { key: 'progress', title: 'Sent' },
-  { key: 'changed', title: 'Date' },
+  { key: 'changed_at', title: 'Date' },
   { key: 'action', title: '', sortable: false },
 ]
 
@@ -50,7 +50,7 @@ const busy = ref(false)
 const whenDone = { onStart: () => (busy.value = true), onFinish: () => (busy.value = false) }
 
 function begin(starter: EmailStarter) {
-  router.post('/admin/emails', starter.content(new Date()) as never, whenDone)
+  router.post('/admin/emails', starter.content({ today: new Date(), commission: usePage().props.commissionScheme }) as never, whenDone)
 }
 
 function copyOf(id: number) {
@@ -78,6 +78,7 @@ router.delete(`/admin/emails/${deleting.value.id}`, { ...whenDone, onSuccess: ()
 
       <MyCardConstructor title="Your emails">
         <MyTableConstructor v-if="rows.length" :data="rows" :columns="columns" rowKey="id" size="medium" bare class="mt-4">
+          <template #cell-changed_at="{ row }"><MyTextConstructor bodyVariant="inherit" spacing="none">{{ row.changed }}</MyTextConstructor></template>
           <template #cell-action="{ row }">
             <div class="flex flex-wrap gap-2">
               <MyButtonConstructor size="small" variant="outline" @click="router.visit(`/admin/emails/${row.id}`)">Open</MyButtonConstructor>

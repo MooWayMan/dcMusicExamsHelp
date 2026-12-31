@@ -41,6 +41,7 @@ class GroupEmailController extends Controller
                     ...$email->only(['id', 'subject', 'status', 'recipients_count', 'sent_count']),
                     'stream' => Audience::STREAMS[$email->stream],
                     'changed' => $email->updated_at->format('j M Y'),
+                    'changed_at' => $email->updated_at->toIso8601String(), // the date column sorts on this
                 ]),
             'templates' => GroupEmail::templates()->orderBy('template_name')->get(['id', 'template_name']),
             'sentToday' => $this->sender->sentInLastDay(),
@@ -71,7 +72,10 @@ class GroupEmailController extends Controller
         }
 
         return Inertia::render('admin/Emails/Edit', [
-            'email' => $email->only(['id', 'subject', 'preview_text', 'stream', 'audience', 'design', 'blocks', 'template_name']),
+            'email' => [
+                ...$email->only(['id', 'subject', 'preview_text', 'stream', 'design', 'blocks', 'template_name']),
+                'audience' => [...Audience::EVERYONE, ...$email->audience], // older drafts lack newer choices
+            ],
             'state' => $this->state($email),
             'choices' => [
                 'streams' => $this->options(Audience::STREAMS),
@@ -149,7 +153,8 @@ class GroupEmailController extends Controller
             'recipients' => $email->recipients()->orderBy('name')->orderBy('id')->get()->map(fn (GroupEmailRecipient $r) => [
                 ...$r->only(['id', 'name', 'email', 'reason']),
                 'status' => GroupEmailRecipient::STATUSES[$r->status],
-                'sent_at' => $r->sent_at?->format('j M Y, H:i'),
+                'sent_at' => $r->sent_at?->toIso8601String(), // the When column sorts on this
+                'sent_label' => $r->sent_at?->format('j M Y, H:i'),
             ]),
             'sendsRealEmail' => $this->sender->sendsRealEmail(),
         ]);

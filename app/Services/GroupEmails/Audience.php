@@ -46,7 +46,7 @@ class Audience
         'unknown' => 'Not known',
     ];
 
-    public const EVERYONE = ['group' => 'everyone', 'role' => 'anyone', 'list_id' => null, 'except_list_id' => null];
+    public const EVERYONE = ['group' => 'everyone', 'role' => 'anyone', 'list_id' => null, 'except_list_id' => null, 'skip_news' => false];
 
     /** Everyone who may be sent this stream today. */
     public function onStream(string $stream): Builder
@@ -66,7 +66,7 @@ class Audience
         return $this->onStream($stream)->whereKey($subscriber->id)->exists();
     }
 
-    /** @param  array{group?: string, role?: string, list_id?: int|null, except_list_id?: int|null}  $audience */
+    /** @param  array{group?: string, role?: string, list_id?: int|null, except_list_id?: int|null, skip_news?: bool}  $audience */
     public function query(string $stream, array $audience): Builder
     {
         $audience = [...self::EVERYONE, ...$audience];
@@ -96,6 +96,12 @@ class Audience
         if ($audience['except_list_id']) {
             $query->whereNotExists(fn ($q) => $q->from('email_list_subscriber')
                 ->whereColumn('subscriber_id', 'subscribers.id')->where('email_list_id', $audience['except_list_id']));
+        }
+
+        // So one message can go out as News to one list and Updates to the
+        // other without anybody getting both.
+        if ($stream === self::UPDATES && $audience['skip_news']) {
+            $query->whereNotIn('subscribers.id', $this->onStream(self::NEWS)->select('subscribers.id'));
         }
 
         return $query;

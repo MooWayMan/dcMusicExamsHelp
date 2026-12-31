@@ -9,6 +9,8 @@ export type BlockAlign = 'left' | 'center'
 export type BlockSize = 'small' | 'medium' | 'large'
 
 export interface ColumnItem {
+  image: string
+  alt: string
   title: string
   text: string
   label: string
@@ -41,6 +43,8 @@ export interface EmailAudience {
   role: string
   list_id: number | null
   except_list_id: number | null
+  /** Exam updates only: leave out anyone who also gets News and offers. */
+  skip_news: boolean
 }
 
 export interface EmailContent {
@@ -77,6 +81,7 @@ export interface EmailRow {
   status: 'draft' | 'sending' | 'sent' | 'stopped'
   stream: string
   changed: string
+  changed_at: string
   recipients_count: number
   sent_count: number
 }
@@ -96,6 +101,7 @@ export interface RecipientRow {
   status: string
   reason: string | null
   sent_at: string | null
+  sent_label: string | null
 }
 
 export interface EmailPerson {

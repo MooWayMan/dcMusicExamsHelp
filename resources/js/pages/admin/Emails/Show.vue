@@ -16,6 +16,7 @@ import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import PageHeader from '@/components/reusables/PageHeader.vue'
 import { useEmailSending } from '@/composables/useEmailSending'
 import { usePagination } from '@/composables/usePagination'
+import { useWholeListSort } from '@/composables/useWholeListSort'
 import type { RecipientRow, SendProgress } from '@/types/groupEmails'
 
 const props = defineProps<{
@@ -52,7 +53,8 @@ const columns = [
 const show = ref('')
 const statuses = computed(() => [...new Set(props.recipients.map((r) => r.status))].map((s) => ({ value: s, label: s })))
 const shown = computed(() => props.recipients.filter((r) => !show.value || r.status === show.value))
-const { page, pageCount, paged, showingFrom, showingTo, total, goToPage } = usePagination(shown, { scrollToTop: false })
+const { sorted, onSort } = useWholeListSort(() => shown.value)
+const { page, pageCount, paged, showingFrom, showingTo, total, goToPage } = usePagination(sorted, { scrollToTop: false })
 
 const stopping = ref(false)
 
@@ -92,7 +94,9 @@ function stop() {
         <div class="mt-4 max-w-xs">
           <MySelectConstructor v-model="show" label="Show" size="small" placeholder="Everyone" :options="statuses" />
         </div>
-        <MyTableConstructor :data="paged" :columns="columns" rowKey="id" size="medium" bare class="mt-4" />
+        <MyTableConstructor :data="paged" :columns="columns" rowKey="id" size="medium" bare class="mt-4" @sort="onSort">
+          <template #cell-sent_at="{ row }"><MyTextConstructor bodyVariant="inherit" spacing="none">{{ row.sent_label }}</MyTextConstructor></template>
+        </MyTableConstructor>
         <MyPaginationConstructor :page="page" :page-count="pageCount" :showing-from="showingFrom" :showing-to="showingTo" :total="total" noun="person" noun-plural="people" @update:page="goToPage" />
       </MyCardConstructor>
 

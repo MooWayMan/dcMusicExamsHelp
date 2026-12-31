@@ -7,7 +7,7 @@ import MyInputConstructor from '@/components/reusables/MyInputConstructor.vue'
 import { postForm } from '@/lib/postForm'
 
 // Choose a picture from the computer, or paste the address of one online.
-const address = defineModel<string>({ required: true })
+const address = defineModel<string>({ default: '' })
 
 const chooser = ref<HTMLInputElement | null>(null)
 const busy = ref(false)

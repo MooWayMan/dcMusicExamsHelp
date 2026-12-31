@@ -109,7 +109,7 @@ message.value = `Saved as the template “${data.name}”.`
         </MyCardConstructor>
 
         <EmailLook v-model="draft.design" />
-        <EmailBlocks v-model="draft.blocks" />
+        <EmailBlocks v-model="draft.blocks" :stream="draft.stream" />
       </div>
 
       <div class="min-w-0 xl:sticky xl:top-28">

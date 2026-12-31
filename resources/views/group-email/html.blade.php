@@ -67,6 +67,7 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
 @foreach ($block['items'] as $item)
 <td class="col" align="{{ $block['align'] }}" valign="top" width="{{ intdiv(100, max(1, count($block['items']))) }}%" style="padding:10px;color:{{ $tone['text'] }};font-size:15px;line-height:1.5;">
+@if (filled($item['image'] ?? null))<img src="{{ $item['image'] }}" alt="{{ $item['alt'] ?? '' }}" width="240" style="display:inline-block;width:100%;max-width:240px;height:auto;border:0;padding-bottom:10px;"><br>@endif
 @if ($item['title'] !== '')<div style="font-size:18px;font-weight:bold;padding-bottom:6px;">{{ $item['title'] }}</div>@endif
 {{ $markdown($item['text'], $tone['link']) }}
 @if (filled($item['url'] ?? null) && filled($item['label'] ?? null))<a href="{{ $item['url'] }}" style="font-weight:bold;color:{{ $tone['link'] }};text-decoration:underline;">{{ $item['label'] }}</a>@endif

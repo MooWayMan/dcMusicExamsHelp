@@ -1,15 +1,21 @@
 <!-- resources/js/components/groupEmails/EmailBlocks.vue -->
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3'
 import { Plus } from 'lucide-vue-next'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import EmailBlockEditor from '@/components/groupEmails/EmailBlockEditor.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
 import MySelectConstructor from '@/components/reusables/MySelectConstructor.vue'
 import { BLOCK_NAMES, EMAIL_SECTIONS, newBlock } from '@/data/emailSections'
-import type { BlockType, EmailBlock } from '@/types/groupEmails'
+import type { BlockType, EmailBlock, EmailStream } from '@/types/groupEmails'
 
 const blocks = defineModel<EmailBlock[]>({ required: true })
+
+const props = defineProps<{ stream: EmailStream }>()
+
+// Anything promotional is only on offer in a News email.
+const sections = computed(() => EMAIL_SECTIONS.filter((s) => props.stream === 'news' || !s.newsOnly))
 
 const kinds = Object.entries(BLOCK_NAMES) as [BlockType, string][]
 
@@ -35,7 +41,7 @@ function addSection(value: string) {
   const section = EMAIL_SECTIONS.find((s) => s.value === value)
 
   if (section) {
-blocks.value.push(...section.blocks(new Date()))
+blocks.value.push(...section.blocks({ today: new Date(), commission: usePage().props.commissionScheme }))
 }
 }
 </script>
@@ -61,7 +67,7 @@ blocks.value.push(...section.blocks(new Date()))
         <MyButtonConstructor v-for="[type, name] in kinds" :key="type" size="small" variant="outline" :icon="Plus" @click="add(type)">{{ name }}</MyButtonConstructor>
       </div>
       <div class="mt-3 max-w-sm">
-        <MySelectConstructor :modelValue="''" label="Ready-made section" size="small" placeholder="Choose one to add it" :options="EMAIL_SECTIONS" @update:modelValue="addSection" />
+        <MySelectConstructor :modelValue="''" label="Ready-made section" size="small" placeholder="Choose one to add it" :options="sections" @update:modelValue="addSection" />
       </div>
     </MyCardConstructor>
   </div>

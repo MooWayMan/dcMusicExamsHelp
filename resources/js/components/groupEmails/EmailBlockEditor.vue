@@ -79,6 +79,8 @@ const hasSize = computed(() => !['divider', 'columns'].includes(block.value.type
             <MyButtonConstructor v-if="block.items.length > 1" size="small" variant="outline" :icon="Trash2" :aria-label="`Remove column ${i + 1}`" @click="block.items.splice(i, 1)" />
           </div>
           <MyTextareaConstructor v-model="item.text" label="Words" size="compact" :rows="3" />
+          <EmailPictureInput v-model="item.image" />
+          <MyInputConstructor v-if="item.image" v-model="item.alt" label="Describe the picture" size="compact" placeholder="Shown if it doesn't load" />
           <div class="grid gap-3 sm:grid-cols-2">
             <MyInputConstructor v-model="item.label" label="Link words (optional)" size="compact" />
             <MyInputConstructor v-model="item.url" label="Link" size="compact" placeholder="https://" />
