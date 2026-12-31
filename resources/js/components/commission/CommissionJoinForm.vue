@@ -4,17 +4,23 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { Link, usePage } from '@inertiajs/vue3'
 import { CheckCircle } from 'lucide-vue-next'
+import CommissionRulesText from '@/components/commission/CommissionRulesText.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
 import MyCheckboxConstructor from '@/components/reusables/MyCheckboxConstructor.vue'
 import MyInputConstructor from '@/components/reusables/MyInputConstructor.vue'
+import MyModalConstructor from '@/components/reusables/MyModalConstructor.vue'
 import MySelectConstructor, { type SelectOption } from '@/components/reusables/MySelectConstructor.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import { useAnalytics } from '@/composables/useAnalytics'
+import { formatDay } from '@/data/examFees'
+import { mainPoints } from '@/lib/commission'
 import { sendJson } from '@/lib/sendJson'
+import type { CommissionRules, CommissionTerms } from '@/types/commission'
 
 const props = defineProps<{
-  rulesVersion: number
+  terms: CommissionTerms
+  rules: CommissionRules
   pupilBands: SelectOption<string>[]
 }>()
 
@@ -40,6 +46,7 @@ const form = reactive({
   website_url: '',
 })
 
+const readingRules = ref(false)
 const sending = ref(false)
 const joined = ref(false)
 const emailed = ref(false)
@@ -70,7 +77,7 @@ async function join() {
     const response = await sendJson('/teacher-commission/join', 'POST', {
       ...form,
       school_name: isSchool.value ? form.school_name : null,
-      rules_version: props.rulesVersion,
+      rules_version: props.rules.version,
       source: new URLSearchParams(window.location.search).get('utm_source'),
     })
     const data = await response.json().catch(() => ({}))
@@ -158,8 +165,8 @@ async function join() {
       <MyInputConstructor v-model="form.email" type="email" label="Email" labelSize="small" size="small" name="email" autocomplete="email" required />
 
       <div class="grid gap-5 sm:grid-cols-2">
-        <MySelectConstructor v-model="form.joining_as" :options="joiningAs" label="I'm joining as" />
-        <MySelectConstructor v-model="form.pupils_per_year" :options="pupilBands" label="Exam pupils a year, roughly" placeholder="Choose" />
+        <MySelectConstructor v-model="form.joining_as" :options="joiningAs" label="I'm joining as" required />
+        <MySelectConstructor v-model="form.pupils_per_year" :options="pupilBands" label="Exam pupils a year, roughly" placeholder="Choose" required />
       </div>
 
       <MyInputConstructor
@@ -174,14 +181,18 @@ async function join() {
       />
 
       <div class="flex flex-col gap-3">
-        <div class="flex flex-col gap-1">
-          <MyCheckboxConstructor v-model="form.agreed" label="I've read and agree to the scheme rules" />
-          <div class="pl-7 text-base">
-            <MyTextConstructor bodyVariant="inherit" spacing="none">
-              <a href="/teacher-commission/rules" target="_blank" class="font-semibold text-brand-accent-dark underline">Read the scheme rules</a>
-            </MyTextConstructor>
-          </div>
+        <div class="flex flex-col items-start gap-3 rounded-xl border border-brand-border bg-brand-bg p-4 text-base">
+          <MyTextConstructor variant="button-lg" titleTag="h4" spacing="none">
+            <template #myTitle>The main points</template>
+          </MyTextConstructor>
+          <ul class="flex list-disc flex-col gap-2 pl-5">
+            <li v-for="point in mainPoints(terms)" :key="point">
+              <MyTextConstructor bodyVariant="inherit" spacing="none">{{ point }}</MyTextConstructor>
+            </li>
+          </ul>
+          <MyButtonConstructor variant="outline" size="small" @click="readingRules = true">Read the full rules</MyButtonConstructor>
         </div>
+        <MyCheckboxConstructor v-model="form.agreed" label="I agree to the scheme rules" required />
         <div class="text-base">
           <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" spacing="none">
             I'll email you about the scheme, your pupils' exams and important dates. If you'd like news and offers too, tick below.
@@ -205,5 +216,21 @@ async function join() {
         </MyTextConstructor>
       </div>
     </form>
+
+    <!-- Over the form, not a new page, so nothing they have typed is lost. -->
+    <MyModalConstructor
+      :open="readingRules"
+      title="Teacher commission scheme rules"
+      :subtitle="`Version ${rules.version}, ${formatDay(rules.date)}`"
+      width="lg"
+      @close="readingRules = false"
+    >
+      <div class="flex flex-col gap-8 text-base">
+        <CommissionRulesText :rules="rules" titleTag="h3" linksInNewTab />
+      </div>
+      <template #footer>
+        <MyButtonConstructor variant="secondary" @click="readingRules = false">Back to the form</MyButtonConstructor>
+      </template>
+    </MyModalConstructor>
   </MyCardConstructor>
 </template>

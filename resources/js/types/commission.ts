@@ -2,6 +2,35 @@
 // Commission figures, as App\Services\CommissionLedger works them out and
 // CommissionMemberController / DashboardController send them. Money is pence.
 
+export interface FaceToFaceRate {
+  from: number
+  to: number | null
+  percent: number
+}
+
+export interface CommissionRulesBlock {
+  lead?: string
+  text?: string
+  list?: string[]
+  /** Words inside `text` that are a link on the site; the email keeps them as plain text. */
+  link?: { words: string; href: string }
+}
+
+export interface CommissionRules {
+  version: number
+  date: string
+  sections: { title: string; blocks: CommissionRulesBlock[] }[]
+}
+
+/** What the scheme pays, from config/commission.php. */
+export interface CommissionTerms {
+  year: number
+  digitalPercent: number
+  faceToFace: FaceToFaceRate[]
+  /** In pence. */
+  minimumPayment: number
+}
+
 export type CommissionState = 'check' | 'waiting' | 'confirmed' | 'paid' | 'too_few' | 'not_counted'
 
 export interface CommissionExam {

@@ -6,30 +6,15 @@ import Head from '@/components/layouts/Head.vue'
 import Navbar from '@/components/layouts/Navbar.vue'
 import Breadcrumbs from '@/components/layouts/Breadcrumbs.vue'
 import MyFooter from '@/components/layouts/MyFooter.vue'
+import CommissionRulesText from '@/components/commission/CommissionRulesText.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import { usePageAnimation } from '@/composables/usePageAnimation'
 import { formatDay } from '@/data/examFees'
+import type { CommissionRules } from '@/types/commission'
 
-interface RulesBlock {
-  lead?: string
-  text?: string
-  list?: string[]
-  /** Words inside `text` that are a link on this page; the email keeps them as plain text. */
-  link?: { words: string; href: string }
-}
-
-defineProps<{
-  rules: {
-    version: number
-    date: string
-    sections: { title: string; blocks: RulesBlock[] }[]
-  }
-}>()
+defineProps<{ rules: CommissionRules }>()
 
 const { animClass } = usePageAnimation()
-
-// The text either side of its link.
-const around = (block: RulesBlock) => (block.text ?? '').split(block.link?.words ?? '')
 
 const joinLink = '/teacher-commission#join'
 
@@ -72,23 +57,7 @@ const breadcrumbPages = [
 
     <section class="border-t border-brand-border bg-brand-bg">
       <div class="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-12 text-lg sm:px-6">
-        <div v-for="section in rules.sections" :key="section.title" class="flex flex-col gap-3">
-          <MyTextConstructor variant="button-lg" titleTag="h2" spacing="none">
-            <template #myTitle>{{ section.title }}</template>
-          </MyTextConstructor>
-          <template v-for="(block, i) in section.blocks" :key="i">
-            <ul v-if="block.list" class="flex list-disc flex-col gap-2 pl-6">
-              <li v-for="line in block.list" :key="line">
-                <MyTextConstructor bodyVariant="inherit" spacing="none">{{ line }}</MyTextConstructor>
-              </li>
-            </ul>
-            <MyTextConstructor v-else bodyVariant="inherit" spacing="none">
-              <template v-if="block.lead"><strong>{{ block.lead }}</strong>{{ ' ' }}</template>
-              <template v-if="block.link">{{ around(block)[0] }}<a :href="block.link.href" class="font-semibold text-brand-accent-dark underline hover:opacity-80">{{ block.link.words }}</a>{{ around(block)[1] }}</template>
-              <template v-else>{{ block.text }}</template>
-            </MyTextConstructor>
-          </template>
-        </div>
+        <CommissionRulesText :rules="rules" />
 
         <MyTextConstructor bodyVariant="inherit" spacing="none">
           <Link :href="joinLink" class="font-semibold text-brand-accent-dark underline hover:opacity-80">Join the scheme</Link>

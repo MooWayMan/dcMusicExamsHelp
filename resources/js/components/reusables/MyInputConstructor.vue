@@ -1,6 +1,7 @@
 <!-- resources/js/components/reusables/MyInputConstructor.vue -->
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
+import MyRequiredMark from '@/components/reusables/MyRequiredMark.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import { COMPACT_CONTROL } from '@/lib/formControlSize'
 
@@ -163,7 +164,7 @@ const handleKeydown = (event: KeyboardEvent) => emit('keydown', event)
       >
         <template #myTitle>
           {{ label }}
-          <span v-if="required" class="ml-1 text-brand-danger">*</span>
+          <MyRequiredMark v-if="required" />
         </template>
       </MyTextConstructor>
     </label>

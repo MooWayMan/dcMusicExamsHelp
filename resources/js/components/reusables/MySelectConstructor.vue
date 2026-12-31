@@ -9,6 +9,7 @@ export interface SelectOption<T extends string | number = string | number> {
 <script setup lang="ts" generic="T extends string | number">
 import { computed } from 'vue'
 import { ChevronDown } from 'lucide-vue-next'
+import MyRequiredMark from '@/components/reusables/MyRequiredMark.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import { COMPACT_CONTROL } from '@/lib/formControlSize'
 
@@ -23,6 +24,7 @@ interface Props {
   tone?: 'surface' | 'glass'
   size?: 'small' | 'medium'
   disabled?: boolean
+  required?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -33,6 +35,7 @@ const props = withDefaults(defineProps<Props>(), {
   tone: 'surface',
   size: 'medium',
   disabled: false,
+  required: false,
 })
 
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
@@ -67,7 +70,7 @@ const optionClass = 'text-brand-text'
   <div class="w-full">
     <label v-if="label" :for="selectId" class="mb-1 block">
       <MyTextConstructor variant="button-sm" spacing="none" :textColor="tone === 'glass' ? 'text-white/80' : 'text-brand-text-soft'">
-        <template #myTitle>{{ label }}</template>
+        <template #myTitle>{{ label }}<MyRequiredMark v-if="required" /></template>
       </MyTextConstructor>
     </label>
     <div class="relative">
@@ -75,6 +78,7 @@ const optionClass = 'text-brand-text'
         :id="selectId"
         v-model="value"
         :disabled="disabled"
+        :required="required"
         :aria-label="ariaLabel || label || undefined"
         class="w-full appearance-none rounded-xl border focus:border-brand-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
         :class="[sizeClasses, toneClasses, '!pr-8']"

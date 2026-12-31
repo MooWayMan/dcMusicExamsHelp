@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { FEE_SCHEDULES } from '@/data/examFees'
-import { commissionPence, formatPence, perPupilRange, totalCommissionPence } from '@/lib/commission'
+import { commissionPence, formatPence, mainPoints, perPupilRange, totalCommissionPence } from '@/lib/commission'
 
 const digital = FEE_SCHEDULES.find((s) => s.year === 2027)!.digital
 
@@ -28,4 +28,19 @@ test('the total is each grade times its pupils', () => {
 
 test('the range the adverts quote', () => {
   assert.equal(perPupilRange(digital, 12), '£6 to £15')
+})
+
+test('the main points above the tick box follow the figures they are given', () => {
+  const points = mainPoints({
+    year: 2030,
+    digitalPercent: 7,
+    faceToFace: [{ from: 3, to: 6, percent: 8 }, { from: 7, to: null, percent: 9 }],
+    minimumPayment: 1500,
+  }).join(' ')
+
+  assert.match(points, /type 120 as the referral code/)
+  assert.match(points, /earn 7% of the exam fee/)
+  assert.match(points, /8% for 3 to 6 pupils in one session, or 9% for 7 or more pupils in one session\. Fewer than 3 earns nothing/)
+  assert.match(points, /dated in 2030/)
+  assert.match(points, /£15 or more/)
 })

@@ -20,18 +20,14 @@ import { scheduleForYear } from '@/data/examFees'
 import faqPage from '@/data/faqs/teacherCommission'
 import { faqAccordionItems } from '@/lib/faqs'
 import { perPupilRange } from '@/lib/commission'
-
-interface FaceToFaceRate {
-  from: number
-  to: number | null
-  percent: number
-}
+import type { CommissionRules, FaceToFaceRate } from '@/types/commission'
 
 const props = defineProps<{
   year: number
   digitalPercent: number
   faceToFace: FaceToFaceRate[]
-  rulesVersion: number
+  minimumPayment: number
+  rules: CommissionRules
   pupilBands: SelectOption<string>[]
 }>()
 
@@ -297,7 +293,7 @@ const linkClass = 'font-semibold text-brand-accent-dark underline hover:opacity-
           </div>
         </div>
         <div>
-          <CommissionJoinForm :rulesVersion="rulesVersion" :pupilBands="pupilBands" />
+          <CommissionJoinForm :terms="{ year, digitalPercent, faceToFace, minimumPayment }" :rules="rules" :pupilBands="pupilBands" />
           <div class="mt-5 text-base">
             <MyTextConstructor bodyVariant="inherit" textColor="text-white/80" alignment="center" spacing="none">
               Not sure yet, or aged 16 or 17? Email me at

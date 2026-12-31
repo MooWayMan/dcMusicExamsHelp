@@ -56,7 +56,9 @@ test('the page gets its figures from config', function () {
             ->where('digitalPercent', 12)
             ->where('faceToFace.0.percent', 10)
             ->where('faceToFace.1.from', 10)
-            ->where('rulesVersion', config('commission_rules.version'))
+            ->where('minimumPayment', config('commission.minimum_payment_pence'))
+            ->where('rules.version', config('commission_rules.version'))
+            ->has('rules.sections', count(config('commission_rules.sections')))
             ->has('pupilBands', 4)
     );
 });
@@ -72,6 +74,37 @@ test('the rules say the same figures as config', function () {
         $band = $rate['to'] ? "{$rate['from']} to {$rate['to']}" : "{$rate['from']} or more";
         expect($rules)->toContain("Face-to-face, {$band} pupils in one session: {$rate['percent']}% of the exam fees");
     }
+});
+
+test('the join form shows the rules over the form, never by leaving it', function () {
+    $sources = guardSources();
+    $form = $sources['resources/js/components/commission/CommissionJoinForm.vue'];
+
+    expect($form)
+        ->toContain('<CommissionRulesText')
+        ->toContain('mainPoints(terms)')
+        ->toContain('rules_version: props.rules.version')
+        ->not->toContain('/teacher-commission/rules');
+});
+
+test('everything the join form insists on is marked with a star, and news and offers is not', function () {
+    $form = guardSources()['resources/js/components/commission/CommissionJoinForm.vue'];
+
+    foreach (['name', 'email', 'joining_as', 'pupils_per_year', 'school_name', 'agreed'] as $field) {
+        expect($form)->toMatch('/v-model="form\.'.$field.'"[^>]*\srequired\s*\/>/', $field);
+    }
+
+    expect($form)->not->toMatch('/v-model="form\.marketing_consent"[^>]*\srequired\s*\/>/');
+});
+
+test('the rules are laid out in one place', function () {
+    $files = array_keys(array_filter(
+        guardSources(),
+        fn (string $code, string $path) => str_starts_with($path, 'resources/js/') && str_contains($code, 'in rules.sections'),
+        ARRAY_FILTER_USE_BOTH,
+    ));
+
+    expect($files)->toBe(['resources/js/components/commission/CommissionRulesText.vue']);
 });
 
 test('a teacher can join, and what they agreed to is saved', function () {

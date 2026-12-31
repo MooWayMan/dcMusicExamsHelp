@@ -52,7 +52,8 @@ class CommissionScheme
             'year' => (int) config('commission.year'),
             'digitalPercent' => (int) config('commission.digital_percent'),
             'faceToFace' => config('commission.face_to_face'),
-            'rulesVersion' => $this->rulesVersion(),
+            'minimumPayment' => (int) config('commission.minimum_payment_pence'),
+            'rules' => $this->rules(),
             'pupilBands' => collect(CommissionMember::PUPILS_PER_YEAR)
                 ->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])
                 ->values()
