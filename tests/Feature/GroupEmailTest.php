@@ -122,7 +122,7 @@ test('every starting design is accepted and can be drawn', function () {
     $starters = json_decode($process->getOutput(), true);
     $this->actingAs(emailAdmin());
 
-    expect($starters)->toHaveKeys(['dates', 'usual', 'news', 'letter', 'blank']);
+    expect($starters)->toHaveKeys(['usual', 'dates', 'blank']);
 
     foreach ($starters as $name => $content) {
         $this->post('/admin/emails', $content)->assertSessionHasNoErrors();
@@ -131,9 +131,13 @@ test('every starting design is accepted and can be drawn', function () {
         expect(app(EmailRenderer::class)->html($email, null))->toContain('Unsubscribe', $name === 'blank' ? '' : 'musicexams@musicexams.help');
     }
 
-    $usual = app(EmailRenderer::class)->html(new GroupEmail($starters['usual']), null);
-    expect(strpos($usual, 'Find out more'))->toBeLessThan(strpos($usual, 'musicStudioTeachCerts.png'))
-        ->and($usual)->toContain('Earn '.config('commission.digital_percent').'% commission');
+    // Every design has its message and button before its first picture.
+    foreach (['usual' => 'Find out more', 'dates' => 'See dates and fees'] as $name => $button) {
+        $html[$name] = app(EmailRenderer::class)->html(new GroupEmail($starters[$name]), null);
+        expect(strpos($html[$name], $button))->toBeInt()->toBeLessThan(strpos($html[$name], 'musicStudioTeachCerts.png'));
+    }
+
+    expect($html['usual'])->toContain('Earn '.config('commission.digital_percent').'% commission');
 });
 
 test('nothing promotional is offered in an exam updates email', function () {

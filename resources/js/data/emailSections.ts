@@ -192,48 +192,14 @@ function email(details: Partial<EmailContent>): EmailContent {
 const hello = () => newBlock('text', { text: 'Hi {first_name},\n\n' })
 const signOff = () => newBlock('text', { text: 'If you have a question, just reply to this email.\n\nMany thanks,\n\nPaul Sheridan' })
 
+// Paul wants his usual design on everything (31 Dec 2026). Headline, message
+// and button come before any picture, so an email app that hides pictures still
+// shows everything that matters.
 export const EMAIL_STARTERS: EmailStarter[] = [
-  {
-    value: 'dates',
-    label: 'Exam dates',
-    hint: 'Exam updates: the next dates, when to book by, and typing 120',
-    content: (facts) =>
-      email({
-        subject: 'Trinity exam dates for Liverpool and Wirral',
-        stream: 'updates',
-        blocks: [
-          newBlock('heading', { size: 'large', tone: 'blue', align: 'center', text: 'Trinity exam dates' }),
-          newBlock('text', { text: 'Hi {first_name},\n\nHere are the next Trinity face-to-face exam dates for Liverpool and Wirral.' }),
-          ...examDates(facts),
-          newBlock('button', { text: 'See dates and fees', url: `${SITE}/exam-fees#dates` }),
-          ...type120(),
-          signOff(),
-          ...changeOfAddress(),
-        ],
-      }),
-  },
-  {
-    value: 'news',
-    label: 'News',
-    hint: 'News and offers: a banner, your news and a button',
-    content: () =>
-      email({
-        blocks: [
-          newBlock('heading', { size: 'large', tone: 'blue', align: 'center', text: 'Your headline' }),
-          hello(),
-          newBlock('button', { text: 'Find out more', url: SITE }),
-          signOff(),
-          ...dashboard(),
-          ...changeOfAddress(),
-        ],
-      }),
-  },
   {
     value: 'usual',
     label: 'Your usual email',
-    hint: 'News and offers: your HubSpot email, with the message first and the pictures lower down',
-    // Headline, message and button come before any picture, so an email app
-    // that hides pictures still shows everything that matters.
+    hint: 'News and offers: for anything new, including commission and prizes',
     content: (facts) =>
       email({
         blocks: [
@@ -252,15 +218,31 @@ export const EMAIL_STARTERS: EmailStarter[] = [
       }),
   },
   {
-    value: 'letter',
-    label: 'Plain letter',
-    hint: 'Looks like an ordinary email from you',
-    content: () => email({ design: { ...DEFAULT_DESIGN, header: 'none' }, blocks: [hello(), signOff(), ...changeOfAddress()] }),
+    value: 'dates',
+    label: 'Your usual email, with exam dates',
+    hint: 'Exam updates: the same design with the next dates, and no commission or prizes',
+    content: (facts) =>
+      email({
+        subject: 'Trinity exam dates for Liverpool and Wirral',
+        stream: 'updates',
+        blocks: [
+          newBlock('heading', { size: 'large', tone: 'blue', align: 'center', text: 'Trinity exam dates' }),
+          newBlock('text', { text: 'Hi {first_name},\n\nHere are the next Trinity face-to-face exam dates for Liverpool and Wirral.' }),
+          ...examDates(facts),
+          newBlock('button', { text: 'See dates and fees', url: `${SITE}/exam-fees#dates` }),
+          ...type120(),
+          ...certificates(),
+          ...website(),
+          ...dashboard(),
+          signOff(),
+          ...changeOfAddress(),
+        ],
+      }),
   },
   {
     value: 'blank',
     label: 'Blank',
-    hint: 'Just your logo',
+    hint: 'Just your logo, to build your own',
     content: () => email({}),
   },
 ]
