@@ -12,6 +12,7 @@ uses(RefreshDatabase::class);
 
 // Public pages that take an email address but don't sign anybody up.
 const EMAIL_BUT_NOT_A_SIGN_UP = [
+    'resources/js/components/groupEmails/AddPersonPopup.vue',     // admin: asks how they told Paul yes
     'resources/js/components/trinityTeam/TrinityPersonPopup.vue', // admin: Trinity staff
     'resources/js/pages/Contact.vue',                             // a message to Paul
     'resources/js/pages/ConstructorsDemo.vue',                    // shows the components

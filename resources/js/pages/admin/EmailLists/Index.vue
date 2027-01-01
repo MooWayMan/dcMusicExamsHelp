@@ -1,26 +1,23 @@
 <!-- resources/js/pages/admin/EmailLists/Index.vue -->
 <script setup lang="ts">
-import { router, useForm, usePage } from '@inertiajs/vue3'
+import { useForm, usePage } from '@inertiajs/vue3'
 import { Plus } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
+import AddPersonPopup from '@/components/groupEmails/AddPersonPopup.vue'
 import EmailNotice from '@/components/groupEmails/EmailNotice.vue'
 import HandMadeListPopup from '@/components/groupEmails/HandMadeListPopup.vue'
 import HubSpotImport from '@/components/groupEmails/HubSpotImport.vue'
+import PeopleTable from '@/components/groupEmails/PeopleTable.vue'
 import SaidYesPopup from '@/components/groupEmails/SaidYesPopup.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
 import MyInputConstructor from '@/components/reusables/MyInputConstructor.vue'
-import MyPaginationConstructor from '@/components/reusables/MyPaginationConstructor.vue'
-import MySelectConstructor from '@/components/reusables/MySelectConstructor.vue'
 import type {SelectOption} from '@/components/reusables/MySelectConstructor.vue';
-import MyTableConstructor from '@/components/reusables/MyTableConstructor.vue'
 import MyTextareaConstructor from '@/components/reusables/MyTextareaConstructor.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import PageHeader from '@/components/reusables/PageHeader.vue'
 import { usePageAnimation } from '@/composables/usePageAnimation'
-import { usePagination } from '@/composables/usePagination'
-import { useWholeListSort } from '@/composables/useWholeListSort'
-import type { BookingContact, EmailPerson, HandMadeList, StreamCount } from '@/types/groupEmails'
+import type { BookingContact, EmailPerson, HandMadeList, ListedPerson, StreamCount } from '@/types/groupEmails'
 
 const props = defineProps<{ people: EmailPerson[]; contacts: BookingContact[]; lists: HandMadeList[]; streams: StreamCount[]; roles: SelectOption<string>[]; ways: SelectOption<string>[] }>()
 
@@ -36,10 +33,8 @@ function open(list: HandMadeList | null) {
 }
 
 // Everyone who can be looked up here: the people on the lists, and those known
-// only from exam bookings. Each row says where a "They said yes" is sent.
-type Row = Omit<EmailPerson, 'id'> & { id: string; personId: number; saidYesUrl: string }
-
-const everyone = computed<Row[]>(() =>
+// only from exam bookings.
+const everyone = computed<ListedPerson[]>(() =>
   [
     ...props.people.map((p) => ({ ...p, id: `person-${p.id}`, personId: p.id, saidYesUrl: `/admin/email-lists/said-yes/${p.id}` })),
     ...props.contacts.map((c) => ({
@@ -58,41 +53,22 @@ const everyone = computed<Row[]>(() =>
   ].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email)),
 )
 
-const askingAbout = ref<Row | null>(null)
+const askingAbout = ref<ListedPerson | null>(null)
+const adding = ref(false)
 
 const search = ref('')
-const show = ref('')
-const SHOW = [
-  { value: 'news', label: 'On News and offers' },
-  { value: 'updates', label: 'On Exam updates' },
-  { value: 'neither', label: 'On neither' },
-  { value: 'blocked', label: "Address doesn't work" },
-]
 
-const rows = computed(() => {
+const found = computed(() => {
   const words = search.value.trim().toLowerCase()
 
-  return everyone.value.filter(
-    (p) =>
-      (!words || `${p.name} ${p.email}`.toLowerCase().includes(words)) &&
-      (!show.value ||
-        (show.value === 'news' && p.news) ||
-        (show.value === 'updates' && p.updates) ||
-        (show.value === 'neither' && !p.news && !p.updates) ||
-        (show.value === 'blocked' && p.blocked)),
-  )
+  return everyone.value.filter((p) => !words || `${p.name} ${p.email}`.toLowerCase().includes(words))
 })
 
-const { sorted, onSort } = useWholeListSort(() => rows.value)
-const { page, pageCount, paged, showingFrom, showingTo, total, goToPage } = usePagination(sorted, { scrollToTop: false })
-
-const columns = [
-  { key: 'name', title: 'Name' },
-  { key: 'email', title: 'Email' },
-  { key: 'news', title: 'News' },
-  { key: 'updates', title: 'Updates' },
-  { key: 'blocked', title: "Doesn't work", sortable: false },
-]
+// Everyone is in exactly one of the three. "Said no" is only for someone who
+// chose no or unsubscribed: no answer is not a no.
+const saidYes = computed(() => found.value.filter((p) => p.news))
+const noAnswer = computed(() => found.value.filter((p) => !p.news && p.can_say_yes))
+const leaveAlone = computed(() => found.value.filter((p) => !p.news && !p.can_say_yes))
 
 const blocking = useForm({ emails: '' })
 
@@ -105,7 +81,7 @@ function block() {
   <div class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
     <PageHeader title="Email Lists" subtitle="Who can be emailed, and the lists you make yourself" eyebrow="Admin" size="compact">
       <template #actions>
-        <MyButtonConstructor variant="light" size="small" :icon="Plus" @click="open(null)">New list</MyButtonConstructor>
+        <MyButtonConstructor variant="light" size="small" :icon="Plus" @click="adding = true">Add someone</MyButtonConstructor>
       </template>
     </PageHeader>
 
@@ -131,33 +107,14 @@ function block() {
           <div class="text-base"><MyTextConstructor bodyVariant="inherit" spacing="none">{{ list.name }} ({{ list.members.length }})</MyTextConstructor></div>
           <MyButtonConstructor size="small" variant="outline" :aria-label="`Open ${list.name}`" @click="open(list)">Open</MyButtonConstructor>
         </div>
+        <div class="mt-4"><MyButtonConstructor size="small" variant="outline" :icon="Plus" @click="open(null)">New list</MyButtonConstructor></div>
       </MyCardConstructor>
 
-      <MyCardConstructor title="Everyone">
-        <div class="mt-4 grid gap-4 sm:grid-cols-2">
-          <MyInputConstructor v-model="search" type="search" label="Find someone" size="compact" placeholder="Name or email" />
-          <MySelectConstructor v-model="show" label="Show" size="small" placeholder="Everyone" :options="SHOW" />
-        </div>
-        <MyTableConstructor :data="paged" :columns="columns" rowKey="id" size="medium" bare class="mt-4" @sort="onSort">
-          <template #cell-news="{ row }">
-            <div class="flex flex-wrap items-center gap-2">
-              <MyTextConstructor bodyVariant="inherit" spacing="none">{{ row.news ? 'Yes' : 'No' }}</MyTextConstructor>
-              <div v-if="row.news_how || row.news_stopped" class="text-sm">
-                <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" spacing="none">{{ row.news_how ?? `They said no, ${row.news_stopped}` }}</MyTextConstructor>
-              </div>
-              <MyButtonConstructor v-if="row.can_say_yes" size="small" variant="outline" :aria-label="`${row.name || row.email} said yes`" @click="askingAbout = row as Row">They said yes</MyButtonConstructor>
-            </div>
-          </template>
-          <template #cell-updates="{ row }"><MyTextConstructor bodyVariant="inherit" spacing="none">{{ row.updates ? 'Yes' : 'No' }}</MyTextConstructor></template>
-          <template #cell-blocked="{ row }">
-            <div v-if="row.blocked" class="flex flex-wrap items-center gap-2">
-              <MyTextConstructor bodyVariant="inherit" spacing="none">Since {{ row.blocked }}</MyTextConstructor>
-              <MyButtonConstructor size="small" variant="outline" :aria-label="`Allow ${row.email} again`" @click="router.post(`/admin/email-lists/unblock/${row.personId}`, {}, { preserveScroll: true })">Allow again</MyButtonConstructor>
-            </div>
-          </template>
-        </MyTableConstructor>
-        <MyPaginationConstructor :page="page" :page-count="pageCount" :showing-from="showingFrom" :showing-to="showingTo" :total="total" noun="person" noun-plural="people" @update:page="goToPage" />
-      </MyCardConstructor>
+      <MyInputConstructor v-model="search" type="search" label="Find someone" size="compact" placeholder="Name or email" />
+
+      <PeopleTable kind="yes" title="OK to email" about="They said yes, so they get News and offers." :people="saidYes" />
+      <PeopleTable kind="no-answer" title="No answer yet" about="They don't get News and offers. If one of them tells you they'd like to, press the button." :people="noAnswer" @said-yes="askingAbout = $event" />
+      <PeopleTable kind="no" title="Said no, or doesn't work" about="They won't get News and offers. Leave these alone." :people="leaveAlone" />
 
       <MyCardConstructor title="Addresses that don't work">
         <div class="mt-3 text-base">
@@ -173,6 +130,7 @@ function block() {
     </div>
 
     <SaidYesPopup v-if="askingAbout" :person="askingAbout" :url="askingAbout.saidYesUrl" :ways="ways" @close="askingAbout = null" />
+    <AddPersonPopup v-if="adding" :ways="ways" :roles="roles" @close="adding = false" />
     <HandMadeListPopup v-if="popupOpen" :list="editing" :people="people" @close="popupOpen = false" />
   </div>
 </template>

@@ -96,6 +96,20 @@ class EmailPreferences
     }
 
     /**
+     * Takes back a yes Paul wrote down by mistake. They go back to having
+     * given no answer, not to a no. A yes they gave themselves isn't his to undo.
+     */
+    public function undoToldPaul(Subscriber $subscriber): void
+    {
+        if (! $subscriber->marketing_consent_how) {
+            throw ValidationException::withMessages(['how' => 'They said yes themselves, so only they can change it.']);
+        }
+
+        $subscriber->forgetNewsAnswer();
+        $this->save($subscriber);
+    }
+
+    /**
      * People Paul knows from exam bookings whose address isn't on any email
      * list. Pupils are left out, and so is anyone who stopped the emails at
      * another address of theirs.
@@ -131,6 +145,33 @@ class EmailPreferences
             'email' => mb_strtolower(trim($contact->email)),
             'role' => array_intersect(['teacher', 'school_admin'], $contact->types) ? 'teacher' : 'parent',
             'source' => 'exam_contact',
+            'subscribed_at' => now(),
+        ]);
+
+        $this->toldPaul($subscriber, $how);
+
+        return $subscriber;
+    }
+
+    /** Someone typed in by hand. An address the site already knows keeps its own record. */
+    public function newPersonToldPaul(string $name, string $email, string $role, string $how): Subscriber
+    {
+        $email = mb_strtolower(trim($email));
+        $subscriber = Subscriber::whereRaw('lower(trim(email)) = ?', [$email])->first();
+
+        if ($subscriber?->bounced_at) {
+            throw ValidationException::withMessages(['email' => 'That address is down as not working. Find them on this page and press “It works now” first.']);
+        }
+
+        if ($subscriber?->marketing_consent_at && ! $subscriber->unsubscribed_at) {
+            throw ValidationException::withMessages(['email' => 'They’re already OK to email.']);
+        }
+
+        $subscriber ??= new Subscriber([
+            'name' => trim($name),
+            'email' => $email,
+            'role' => in_array($role, ['anyone', 'unknown'], true) ? null : $role,
+            'source' => 'added_by_hand',
             'subscribed_at' => now(),
         ]);
 

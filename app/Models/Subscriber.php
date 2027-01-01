@@ -88,6 +88,13 @@ class Subscriber extends Model
         $this->news_stopped_at ??= now();
     }
 
+    /** Back to having given no answer either way, for a yes written down by mistake. */
+    public function forgetNewsAnswer(): void
+    {
+        $this->marketing_consent_at = null;
+        $this->marketing_consent_how = null;
+    }
+
     /**
      * Put them on the exam updates list: account holders and commission
      * scheme members. It never undoes an opt-out, which is kept separately.

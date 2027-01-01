@@ -124,6 +124,14 @@ export interface BookingContact {
   email: string
 }
 
+/** A row on Email Lists: someone on the lists, or known only from bookings. */
+export type ListedPerson = Omit<EmailPerson, 'id'> & {
+  id: string
+  personId: number
+  /** Where a "They said yes" for them is sent. */
+  saidYesUrl: string
+}
+
 export interface HandMadeList {
   id: number
   name: string

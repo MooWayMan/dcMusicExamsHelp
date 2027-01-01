@@ -122,6 +122,29 @@ class EmailListController extends Controller
         return back()->with('success', ($subscriber->name ?: $subscriber->email).' will get News and offers.');
     }
 
+    /** Someone the site has never met, such as a teacher who wrote in, told Paul yes. */
+    public function add(Request $request, EmailPreferences $preferences): RedirectResponse
+    {
+        $how = $this->how($request);
+        $person = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'role' => ['required', Rule::in(array_keys(Audience::ROLES))],
+        ]);
+
+        $subscriber = $preferences->newPersonToldPaul($person['name'], $person['email'], $person['role'], $how);
+
+        return back()->with('success', "{$subscriber->name} will get News and offers.");
+    }
+
+    /** "They said yes" was pressed by mistake. */
+    public function undoSaidYes(Subscriber $subscriber, EmailPreferences $preferences): RedirectResponse
+    {
+        $preferences->undoToldPaul($subscriber);
+
+        return back()->with('success', ($subscriber->name ?: $subscriber->email).' won’t get News and offers.');
+    }
+
     private function how(Request $request): string
     {
         return $request->validate(['how' => ['required', Rule::in(array_keys(EmailPreferences::TOLD_PAUL))]])['how'];

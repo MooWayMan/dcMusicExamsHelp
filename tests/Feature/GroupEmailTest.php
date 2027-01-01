@@ -504,6 +504,68 @@ test('a yes told to Paul is kept with how and when, and the list shows it', func
         ->where('people.0.news_how', 'By phone, '.now()->format('j M Y')));
 });
 
+test('a yes pressed by mistake can be undone, back to no answer', function () {
+    $this->actingAs(emailAdmin());
+    $adrian = Subscriber::factory()->create(['marketing_consent_at' => null, 'service_updates_at' => now()]);
+    $this->post("/admin/email-lists/said-yes/{$adrian->id}", ['how' => 'in_person']);
+
+    $this->delete("/admin/email-lists/said-yes/{$adrian->id}")->assertSessionHasNoErrors();
+
+    expect(app(Audience::class)->mayReceive($adrian, 'news'))->toBeFalse()
+        ->and(app(Audience::class)->mayReceive($adrian, 'updates'))->toBeTrue();
+    $this->get('/admin/email-lists')->assertInertia(fn ($p) => $p
+        ->where('people.0.news_how', null)
+        ->where('people.0.news_stopped', null)
+        ->where('people.0.can_say_yes', true));
+});
+
+test('someone the site has never met can be added when they say yes', function () {
+    $this->actingAs(emailAdmin());
+    $dave = ['name' => 'Dave', 'email' => ' Dave@Example.com', 'role' => 'teacher', 'how' => 'message'];
+
+    $this->post('/admin/email-lists/add', ['how' => 'message'])->assertSessionHasErrors(['name', 'email', 'role']);
+    $this->post('/admin/email-lists/add', [...$dave, 'how' => ''])->assertSessionHasErrors('how');
+    expect(Subscriber::count())->toBe(0);
+
+    $this->post('/admin/email-lists/add', $dave)->assertSessionHasNoErrors();
+    $sub = Subscriber::sole();
+    expect($sub->email)->toBe('dave@example.com')->and($sub->role)->toBe('teacher')->and($sub->marketing_consent_how)->toBe('message')
+        ->and(app(Audience::class)->mayReceive($sub, 'news'))->toBeTrue();
+
+    $this->post('/admin/email-lists/add', $dave)->assertSessionHasErrors('email');
+    expect(Subscriber::count())->toBe(1);
+});
+
+test('adding someone by hand gets round neither a no nor a dead address', function () {
+    $this->actingAs(emailAdmin());
+    $add = fn (Subscriber $s) => $this->post('/admin/email-lists/add', ['name' => 'X', 'email' => strtoupper($s->email), 'role' => 'teacher', 'how' => 'phone']);
+    $no = newsPerson();
+    app(EmailPreferences::class)->stop($no, 'news');
+    $dead = newsPerson(['bounced_at' => now()]);
+    $unasked = Subscriber::factory()->create(['name' => 'Una', 'marketing_consent_at' => null]);
+
+    $add($no)->assertSessionHasErrors('how');
+    $add($dead)->assertSessionHasErrors('email');
+    $add($unasked)->assertSessionHasNoErrors();
+
+    expect(app(Audience::class)->onStream('news')->pluck('id')->all())->toBe([$unasked->id])
+        ->and($unasked->refresh()->name)->toBe('Una')->and(Subscriber::count())->toBe(3);
+
+    $this->actingAs(User::factory()->create(['role' => 'teacher']));
+    $this->post('/admin/email-lists/add', ['name' => 'Y', 'email' => 'y@example.com', 'role' => 'teacher', 'how' => 'phone'])->assertForbidden();
+});
+
+test('a yes they gave themselves cannot be undone, and a teacher cannot undo one', function () {
+    $own = newsPerson();
+    $this->actingAs(emailAdmin())->delete("/admin/email-lists/said-yes/{$own->id}")->assertSessionHasErrors('how');
+
+    $told = newsPerson(['marketing_consent_how' => 'phone']);
+    $this->actingAs(User::factory()->create(['role' => 'teacher']))->delete("/admin/email-lists/said-yes/{$told->id}")->assertForbidden();
+
+    expect(app(Audience::class)->mayReceive($own, 'news'))->toBeTrue()
+        ->and(app(Audience::class)->mayReceive($told, 'news'))->toBeTrue();
+});
+
 test('Paul cannot say yes for someone who stopped the emails themselves', function (string $stop) {
     $this->actingAs(emailAdmin());
     $sub = newsPerson(['service_updates_at' => now()]);
