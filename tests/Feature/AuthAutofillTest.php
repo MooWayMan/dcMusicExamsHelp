@@ -27,3 +27,15 @@ test('the login and forgot-password email boxes are not autofocused', function (
 
     expect($email[0] ?? '')->not->toMatch('/\sautofocus\b/');
 })->with(['Login', 'ForgotPassword']);
+
+// The checklist and contact forms had no autocomplete, so browsers offered
+// nothing to fill in (Paul, 1 Jan 2027).
+test('public forms let the browser fill in a name and email', function (string $file) {
+    expect(file_get_contents(resource_path("js/{$file}")))
+        ->toContain('autocomplete="name"')
+        ->toContain('autocomplete="email"');
+})->with([
+    'components/LeadMagnetCapture.vue',
+    'components/commission/CommissionJoinForm.vue',
+    'pages/Contact.vue',
+]);

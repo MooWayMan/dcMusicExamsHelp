@@ -1,9 +1,11 @@
 <!-- resources/js/components/LeadMagnetCapture.vue -->
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { usePage } from '@inertiajs/vue3'
 import { CheckCircle2, FileDown } from 'lucide-vue-next'
 import NewsQuestion from '@/components/NewsQuestion.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
+import MyInputConstructor from '@/components/reusables/MyInputConstructor.vue'
 import { useAnalytics } from '@/composables/useAnalytics'
 import { NEWS_NOT_ANSWERED } from '@/lib/newsQuestion'
 import { xsrfToken } from '@/lib/utils'
@@ -43,8 +45,10 @@ const STORAGE_KEY = 'leadMagnetClaimed:trinity-exam-checklist'
 // On the homepage and elsewhere, the form is part of a browsing flow.
 const SCROLL_TO_TOP_AFTER_SUBMIT_PATHS = ['/switch-to-centre-120']
 
-const name = ref('')
-const email = ref('')
+// Someone signed in starts with their account's details.
+const user = usePage().props.auth?.user
+const name = ref(user?.name ?? '')
+const email = ref(user?.email ?? '')
 const news = ref('')
 // Honeypot — a real user never fills this; bots routinely do. Submissions
 // where this is non-empty are silently dropped server-side. See
@@ -227,21 +231,9 @@ async function handleSubmit() {
           class="absolute -left-[10000px] h-0 w-0 opacity-0"
         />
 
-        <input
-          v-model="name"
-          type="text"
-          placeholder="Your name"
-          required
-          class="w-full rounded-lg border border-brand-border bg-brand-surface px-4 py-3 text-base text-brand-text placeholder:text-brand-text-soft focus:border-brand-accent focus:outline-none focus:ring-2 focus:ring-brand-accent/30"
-        />
+        <MyInputConstructor v-model="name" label="Your name" labelSize="small" size="small" name="name" autocomplete="name" required />
 
-        <input
-          v-model="email"
-          type="email"
-          placeholder="Your email"
-          required
-          class="w-full rounded-lg border border-brand-border bg-brand-surface px-4 py-3 text-base text-brand-text placeholder:text-brand-text-soft focus:border-brand-accent focus:outline-none focus:ring-2 focus:ring-brand-accent/30"
-        />
+        <MyInputConstructor v-model="email" type="email" label="Email" labelSize="small" size="small" name="email" autocomplete="email" required />
 
         <NewsQuestion v-model="news" no-label="No, just the checklist" stacked />
 

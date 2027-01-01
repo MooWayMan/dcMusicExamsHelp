@@ -31,7 +31,7 @@ const { showBookingModal } = useBookingModal()
 const pageMeta = {
   title: 'Switch to Centre 120 for Trinity Exams',
   description:
-    'Already booking Trinity digital exams? Enter centre 120 at checkout, same exam and price, and your students unlock the Hall of Fame and prize draws.',
+    'Already booking Trinity digital exams? Type 120 when you book, same exam and price, and your students unlock the Hall of Fame and prize draws.',
   canonicalUrl: 'https://musicexams.help/switch-to-centre-120',
 }
 
@@ -186,7 +186,7 @@ const guidancePages = [
 
           <div :class="animClass('fade-up', 2)">
             <p class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-brand-text-soft sm:text-lg md:text-xl">
-              Same exam. Same price. Add <span class="inline-block rounded-full bg-brand-accent/15 px-3 py-0.5 font-bold text-brand-accent">centre 120</span> at booking and your students unlock the Hall of Fame, prize draws and tiered certificates — for every candidate, even those who don't pass. Free. Takes one click at checkout.
+              Same exam. Same price. Add <span class="inline-block rounded-full bg-brand-accent/15 px-3 py-0.5 font-bold text-brand-accent">centre 120</span> at booking and your students unlock the Hall of Fame, prize draws and tiered certificates — for every candidate, even those who don't pass. Free. Just type 120 when you book.
             </p>
           </div>
 

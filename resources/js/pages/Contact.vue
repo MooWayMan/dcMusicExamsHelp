@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { usePageAnimation } from '@/composables/usePageAnimation'
-import { router } from '@inertiajs/vue3'
+import { router, usePage } from '@inertiajs/vue3'
 import Head from '@/components/layouts/Head.vue'
 import Navbar from '@/components/layouts/Navbar.vue'
 import Breadcrumbs from '@/components/layouts/Breadcrumbs.vue'
@@ -36,9 +36,11 @@ const breadcrumbPages = [
 // `website_url` is the honeypot — a real user never fills it; bots routinely
 // do. Submissions where this is non-empty are silently dropped server-side.
 // See docs/dev-rules.md "Public forms" rule.
+// Someone signed in starts with their account's details.
+const user = usePage().props.auth?.user
 const form = ref({
-  name: '',
-  email: '',
+  name: user?.name ?? '',
+  email: user?.email ?? '',
   subject: '',
   message: '',
   website_url: '',
@@ -190,6 +192,8 @@ function submitForm() {
               v-model="form.name"
               type="text"
               label="Your name"
+              name="name"
+              autocomplete="name"
               placeholder="e.g. Jane Smith"
               size="small"
               variant="outline"
@@ -202,6 +206,8 @@ function submitForm() {
               v-model="form.email"
               type="email"
               label="Email address"
+              name="email"
+              autocomplete="email"
               placeholder="e.g. jane@example.com"
               size="small"
               variant="outline"
