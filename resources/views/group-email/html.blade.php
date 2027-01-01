@@ -25,7 +25,8 @@
 @php($tone = $tones[$design['header_tone']])
 <tr><td class="pad" align="center" style="padding:22px 36px;background-color:{{ $tone['bg'] }};">
 @if ($design['header'] === 'logo')
-<a href="{{ url('/') }}"><img src="{{ config('group_emails.logo') }}" alt="musicExams.help" height="56" style="display:inline-block;height:56px;width:auto;border:0;"></a>
+{{-- The lettering is for when pictures are blocked: the name shows in the logo's place. --}}
+<a href="{{ url('/') }}" style="color:{{ $tone['text'] }};text-decoration:none;"><img src="{{ config('group_emails.logo') }}" alt="musicExams.help" height="56" style="display:inline-block;height:56px;width:auto;border:0;font-size:28px;line-height:56px;font-weight:bold;color:{{ $tone['text'] }};"></a>
 @else
 <a href="{{ url('/') }}" style="font-size:22px;font-weight:bold;color:{{ $tone['text'] }};text-decoration:none;">musicExams.help</a>
 @endif

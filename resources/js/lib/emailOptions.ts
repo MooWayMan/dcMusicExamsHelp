@@ -10,7 +10,7 @@ export const TONES: SelectOption<BlockTone>[] = [
   { value: 'white', label: 'White' },
   { value: 'soft', label: 'Pale blue' },
   { value: 'blue', label: 'Blue' },
-  { value: 'dark', label: 'Navy' },
+  { value: 'dark', label: 'Black' },
 ]
 
 export const ALIGNS: SelectOption<BlockAlign>[] = [
@@ -32,7 +32,7 @@ export const HEADERS: SelectOption<EmailDesign['header']>[] = [
 
 export const BUTTON_COLOURS: SelectOption<EmailDesign['button_colour']>[] = [
   { value: 'accent-dark', label: 'Blue' },
-  { value: 'primary', label: 'Navy' },
+  { value: 'primary', label: 'Black' },
   { value: 'success', label: 'Burgundy' },
 ]
 

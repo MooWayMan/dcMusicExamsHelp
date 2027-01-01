@@ -239,6 +239,13 @@ test('someone’s name can’t put anything into the email either', function () 
     expect(app(EmailRenderer::class)->html($email, $person))->toContain('&lt;b&gt;Eve&lt;/b&gt;')->not->toContain('<b>Eve</b>');
 });
 
+test('with pictures blocked, the name in place of the logo can be read on any top background', function (string $tone, string $colour) {
+    $design = [...App\Services\GroupEmails\EmailContent::DESIGN, 'header' => 'logo', 'header_tone' => $tone];
+    $html = app(EmailRenderer::class)->html(new GroupEmail(emailContent(['design' => $design])), null);
+
+    expect($html)->toMatch('/<img [^>]*alt="musicExams\.help"[^>]*font-size:28px[^>]*[; ]color:'.config("group_emails.colours.{$colour}").'/');
+})->with([['white', 'text'], ['dark', 'text-inverse']]);
+
 test('a picture is shrunk, kept, and served without a login or cookie', function () {
     $url = $this->actingAs(emailAdmin())
         ->postJson('/admin/emails/image', ['image' => UploadedFile::fake()->image('big.jpg', 3000, 1500)])
