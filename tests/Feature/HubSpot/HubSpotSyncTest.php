@@ -40,6 +40,7 @@ test('registering without the opt-in still syncs to HubSpot as service-eligible 
         'role' => 'teacher',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'marketing_consent' => false,
     ])->assertRedirect();
 
     Bus::assertDispatchedAfterResponse(

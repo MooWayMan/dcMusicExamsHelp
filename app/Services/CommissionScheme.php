@@ -95,7 +95,7 @@ class CommissionScheme
      * same version changes nothing on the record; they are just sent their
      * copy again. Returns whether that email went.
      *
-     * @param  array{name: string, email: string, joining_as: string, school_name?: string|null, pupils_per_year: string, marketing_consent?: bool|null, source?: string|null}  $data
+     * @param  array{name: string, email: string, joining_as: string, school_name?: string|null, pupils_per_year: string, marketing_consent: bool|string, source?: string|null}  $data
      */
     public function join(array $data): bool
     {
@@ -118,7 +118,7 @@ class CommissionScheme
             ],
         );
 
-        $this->keepInTouch($member, (bool) ($data['marketing_consent'] ?? false));
+        $this->keepInTouch($member, (bool) $data['marketing_consent']);
 
         if ($member->wasRecentlyCreated) {
             $this->send(self::NOTIFY, new CommissionMemberJoined($member));
@@ -156,7 +156,7 @@ class CommissionScheme
     /**
      * Everyone who joins gets service emails (the scheme, their pupils' exams,
      * dates), the same as someone who opens an account. News and offers need
-     * the optional tick, and only the tick brings back someone who had
+     * them to answer yes, and only a yes brings back someone who had
      * unsubscribed. An existing subscriber keeps their own name, role and
      * where they first came from.
      */
@@ -175,14 +175,12 @@ class CommissionScheme
             ]);
         }
 
-        if ($wantsNews) {
-            if ($subscriber->unsubscribed_at) {
-                $subscriber->subscribed_at = now();
-                $subscriber->unsubscribed_at = null;
-            }
-
-            $subscriber->marketing_consent_at ??= now();
+        if ($wantsNews && $subscriber->unsubscribed_at) {
+            $subscriber->subscribed_at = now();
+            $subscriber->unsubscribed_at = null;
         }
+
+        $subscriber->answerAboutNews($wantsNews);
 
         $subscriber->addToExamUpdates();
         $subscriber->save();

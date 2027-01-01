@@ -4,6 +4,7 @@ import { onMounted, ref } from 'vue'
 import { CheckCircle2, FileDown } from 'lucide-vue-next'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import { useAnalytics } from '@/composables/useAnalytics'
+import { NEWS_HOW_OFTEN } from '@/lib/newsQuestion'
 import { xsrfToken } from '@/lib/utils'
 
 const { trackEvent } = useAnalytics()
@@ -244,7 +245,7 @@ async function handleSubmit() {
           />
           <span>
             <span class="font-semibold text-brand-text">Yes, send me Trinity exam tips, results-day reminders and centre 120 community updates.</span>
-            <span class="mt-0.5 block">Usually once or twice a month. Never spam. Easy unsubscribe.</span>
+            <span class="mt-0.5 block">{{ NEWS_HOW_OFTEN }}. Never spam. Easy unsubscribe.</span>
           </span>
         </label>
 

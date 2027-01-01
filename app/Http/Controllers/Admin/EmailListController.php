@@ -9,6 +9,7 @@ use App\Models\EmailList;
 use App\Models\GroupEmail;
 use App\Models\Subscriber;
 use App\Services\GroupEmails\Audience;
+use App\Services\GroupEmails\EmailPreferences;
 use App\Services\GroupEmails\HubSpotListImport;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +22,7 @@ use Inertia\Response;
 /** Who can be emailed, the lists Paul makes by hand, and the addresses that don't work. */
 class EmailListController extends Controller
 {
-    public function index(Audience $audience): Response
+    public function index(Audience $audience, EmailPreferences $preferences): Response
     {
         $on = collect(Audience::STREAMS)->map(fn (string $label, string $stream) => $audience->onStream($stream)->pluck('id')->flip());
 
@@ -31,6 +32,9 @@ class EmailListController extends Controller
                 'name' => $s->name,
                 'email' => $s->email,
                 'news' => $on[Audience::NEWS]->has($s->id),
+                'news_how' => $s->marketing_consent_how ? EmailPreferences::TOLD_PAUL[$s->marketing_consent_how].', '.$s->marketing_consent_at?->format('j M Y') : null,
+                'news_stopped' => ($s->news_stopped_at ?? $s->unsubscribed_at)?->format('j M Y'),
+                'can_say_yes' => ! $s->marketing_consent_at && ! $s->bounced_at && $preferences->canBeToldYes($s),
                 'updates' => $on[Audience::UPDATES]->has($s->id),
                 'blocked' => $s->bounced_at?->format('j M Y'),
             ]),
@@ -39,6 +43,7 @@ class EmailListController extends Controller
                 'members' => $list->subscribers->pluck('id'),
             ]),
             'streams' => collect(Audience::STREAMS)->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label, 'count' => $on[$value]->count()])->values(),
+            'ways' => collect(EmailPreferences::TOLD_PAUL)->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])->values(),
             'roles' => collect(Audience::ROLES)->except('anyone')->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])->values(),
         ]);
     }
@@ -97,6 +102,15 @@ class EmailListController extends Controller
         $subscriber->update(['bounced_at' => null]);
 
         return back()->with('success', "{$subscriber->email} can be emailed again.");
+    }
+
+    /** Someone told Paul they'd like news, so it's written down with how and when. */
+    public function saidYes(Request $request, Subscriber $subscriber, EmailPreferences $preferences): RedirectResponse
+    {
+        $how = $request->validate(['how' => ['required', Rule::in(array_keys(EmailPreferences::TOLD_PAUL))]])['how'];
+        $preferences->toldPaul($subscriber, $how);
+
+        return back()->with('success', ($subscriber->name ?: $subscriber->email).' will get News and offers.');
     }
 
     public function hubspot(Request $request, HubSpotListImport $import): JsonResponse

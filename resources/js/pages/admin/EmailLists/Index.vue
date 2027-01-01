@@ -6,6 +6,7 @@ import { computed, ref } from 'vue'
 import EmailNotice from '@/components/groupEmails/EmailNotice.vue'
 import HandMadeListPopup from '@/components/groupEmails/HandMadeListPopup.vue'
 import HubSpotImport from '@/components/groupEmails/HubSpotImport.vue'
+import SaidYesPopup from '@/components/groupEmails/SaidYesPopup.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
 import MyInputConstructor from '@/components/reusables/MyInputConstructor.vue'
@@ -21,7 +22,7 @@ import { usePagination } from '@/composables/usePagination'
 import { useWholeListSort } from '@/composables/useWholeListSort'
 import type { EmailPerson, HandMadeList, StreamCount } from '@/types/groupEmails'
 
-const props = defineProps<{ people: EmailPerson[]; lists: HandMadeList[]; streams: StreamCount[]; roles: SelectOption<string>[] }>()
+const props = defineProps<{ people: EmailPerson[]; lists: HandMadeList[]; streams: StreamCount[]; roles: SelectOption<string>[]; ways: SelectOption<string>[] }>()
 
 const { animClass } = usePageAnimation()
 const saved = computed(() => (usePage().props.flash as { success?: string } | undefined)?.success)
@@ -33,6 +34,8 @@ function open(list: HandMadeList | null) {
   editing.value = list
   popupOpen.value = true
 }
+
+const askingAbout = ref<EmailPerson | null>(null)
 
 const search = ref('')
 const show = ref('')
@@ -113,7 +116,15 @@ function block() {
           <MySelectConstructor v-model="show" label="Show" size="small" placeholder="Everyone" :options="SHOW" />
         </div>
         <MyTableConstructor :data="paged" :columns="columns" rowKey="id" size="medium" bare class="mt-4" @sort="onSort">
-          <template #cell-news="{ row }"><MyTextConstructor bodyVariant="inherit" spacing="none">{{ row.news ? 'Yes' : 'No' }}</MyTextConstructor></template>
+          <template #cell-news="{ row }">
+            <div class="flex flex-wrap items-center gap-2">
+              <MyTextConstructor bodyVariant="inherit" spacing="none">{{ row.news ? 'Yes' : 'No' }}</MyTextConstructor>
+              <div v-if="row.news_how || row.news_stopped" class="text-sm">
+                <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" spacing="none">{{ row.news_how ?? `They said no, ${row.news_stopped}` }}</MyTextConstructor>
+              </div>
+              <MyButtonConstructor v-if="row.can_say_yes" size="small" variant="outline" :aria-label="`${row.name || row.email} said yes`" @click="askingAbout = row as EmailPerson">They said yes</MyButtonConstructor>
+            </div>
+          </template>
           <template #cell-updates="{ row }"><MyTextConstructor bodyVariant="inherit" spacing="none">{{ row.updates ? 'Yes' : 'No' }}</MyTextConstructor></template>
           <template #cell-blocked="{ row }">
             <div v-if="row.blocked" class="flex flex-wrap items-center gap-2">
@@ -138,6 +149,7 @@ function block() {
       <HubSpotImport :streams="streams" :roles="roles" />
     </div>
 
+    <SaidYesPopup v-if="askingAbout" :person="askingAbout" :ways="ways" @close="askingAbout = null" />
     <HandMadeListPopup v-if="popupOpen" :list="editing" :people="people" @close="popupOpen = false" />
   </div>
 </template>

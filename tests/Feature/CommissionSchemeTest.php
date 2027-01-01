@@ -87,14 +87,12 @@ test('the join form shows the rules over the form, never by leaving it', functio
         ->not->toContain('/teacher-commission/rules');
 });
 
-test('everything the join form insists on is marked with a star, and news and offers is not', function () {
+test('everything the join form insists on is marked with a star', function () {
     $form = guardSources()['resources/js/components/commission/CommissionJoinForm.vue'];
 
     foreach (['name', 'email', 'joining_as', 'pupils_per_year', 'school_name', 'agreed'] as $field) {
         expect($form)->toMatch('/v-model="form\.'.$field.'"[^>]*\srequired\s*\/>/', $field);
     }
-
-    expect($form)->not->toMatch('/v-model="form\.marketing_consent"[^>]*\srequired\s*\/>/');
 });
 
 test('someone signed in finds their own name and email on the join form', function () {
@@ -203,7 +201,15 @@ test('throttle: the sixth try in a minute is refused', function () {
     $this->postJson('/teacher-commission/join', commissionForm(['email' => 't6@example.com']))->assertStatus(429);
 });
 
-test('everyone who joins gets service emails, and only the optional tick is consent to news and offers', function () {
+test('joining without answering the news question is refused', function () {
+    $form = commissionForm();
+    unset($form['marketing_consent']);
+
+    $this->postJson('/teacher-commission/join', $form)->assertJsonValidationErrors('marketing_consent');
+    expect(CommissionMember::count())->toBe(0);
+});
+
+test('everyone who joins gets service emails, and only a yes is consent to news and offers', function () {
     $this->postJson('/teacher-commission/join', commissionForm())->assertOk();
     expect(Subscriber::sole())
         ->email->toBe('tina@example.com')
@@ -217,7 +223,7 @@ test('everyone who joins gets service emails, and only the optional tick is cons
         ->marketing_consent_at->not->toBeNull();
 });
 
-test('an existing subscriber keeps their own details when they tick the box', function () {
+test('an existing subscriber keeps their own details when they say yes', function () {
     Subscriber::factory()->create(['name' => 'T. Teacher', 'email' => 'Tina@example.com', 'source' => 'website', 'marketing_consent_at' => null]);
 
     $this->postJson('/teacher-commission/join', commissionForm(['marketing_consent' => true]))->assertOk();
@@ -313,7 +319,7 @@ test('the promo is on the pages teachers use, and never on the parent or student
         ->toMatch('/v-if="canEarnCommission"[^>]*>\s*<CommissionPromo look="dashboard"/');
 });
 
-test('joining without the tick leaves an unsubscribed person unsubscribed', function () {
+test('joining with a no leaves an unsubscribed person unsubscribed', function () {
     Subscriber::factory()->create(['email' => 'tina@example.com', 'unsubscribed_at' => now(), 'marketing_consent_at' => null]);
 
     $this->postJson('/teacher-commission/join', commissionForm())->assertOk();

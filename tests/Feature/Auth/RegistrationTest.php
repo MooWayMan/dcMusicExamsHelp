@@ -58,6 +58,7 @@ test('a teacher can register and lands with role=teacher', function () {
         'role' => 'teacher',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'marketing_consent' => false,
     ]);
 
     $this->assertAuthenticated();
@@ -76,6 +77,7 @@ test('a parent can register and lands with role=parent', function () {
         'role' => 'parent',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'marketing_consent' => false,
     ])->assertRedirect();
 
     expect(User::where('email', 'patricia@example.com')->firstOrFail()->role)->toBe('parent');
@@ -89,6 +91,7 @@ test('an adult candidate can register with role=self', function () {
         'role' => 'self',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'marketing_consent' => false,
     ])->assertRedirect();
 
     expect(User::where('email', 'sam@example.com')->firstOrFail()->role)->toBe('self');
@@ -102,6 +105,7 @@ test('a school admin can register with role=school_admin', function () {
         'role' => 'school_admin',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'marketing_consent' => false,
     ])->assertRedirect();
 
     expect(User::where('email', 'sandra@example.com')->firstOrFail()->role)->toBe('school_admin');
@@ -119,6 +123,7 @@ test('self-registration cannot promote to admin', function () {
         'role' => 'admin',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'marketing_consent' => false,
     ])->assertSessionHasErrors('role');
 
     expect(User::where('email', 'sneaky@example.com')->exists())->toBeFalse();
@@ -132,6 +137,7 @@ test('an unknown role is rejected', function () {
         'role' => 'wizard',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'marketing_consent' => false,
     ])->assertSessionHasErrors('role');
 });
 
@@ -142,6 +148,7 @@ test('role is required', function () {
         'email' => 'rita@example.com',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'marketing_consent' => false,
     ])->assertSessionHasErrors('role');
 });
 
@@ -153,6 +160,7 @@ test('password must be confirmed', function () {
         'role' => 'teacher',
         'password' => 'password123',
         'password_confirmation' => 'different456',
+        'marketing_consent' => false,
     ])->assertSessionHasErrors('password');
 });
 
@@ -166,6 +174,7 @@ test('email must be unique', function () {
         'role' => 'teacher',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'marketing_consent' => false,
     ])->assertSessionHasErrors('email');
 });
 
@@ -173,6 +182,20 @@ test('email must be unique', function () {
 // Marketing consent — registrant mirrored into subscribers, consent only
 // stamped when the opt-in box is ticked (silence is not consent).
 // ──────────────────────────────────────────
+
+test('a sign-up that does not answer the news question is sent back to it', function () {
+    $this->skipUnlessFortifyHas(Features::registration());
+
+    $this->post(route('register.store'), [
+        'name' => 'Missed It',
+        'email' => 'missed@example.com',
+        'role' => 'teacher',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+    ])->assertSessionHasErrors('marketing_consent');
+
+    expect(User::where('email', 'missed@example.com')->exists())->toBeFalse();
+});
 
 test('registering with the opt-in ticked stamps subscriber marketing consent', function () {
     $this->skipUnlessFortifyHas(Features::registration());
@@ -202,14 +225,16 @@ test('registering without the opt-in creates a subscriber but no marketing conse
         'role' => 'teacher',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'marketing_consent' => false,
     ])->assertRedirect();
 
     $sub = Subscriber::where('email', 'nora@example.com')->first();
     expect($sub)->not->toBeNull();
     expect($sub->marketing_consent_at)->toBeNull();
+    expect($sub->news_stopped_at)->not->toBeNull();
 });
 
-test('registering never wipes an existing subscriber consent and de-duplicates by email', function () {
+test('answering no at sign-up stops news they had said yes to before, without a second record', function () {
     $this->skipUnlessFortifyHas(Features::registration());
 
     Subscriber::create([
@@ -226,10 +251,12 @@ test('registering never wipes an existing subscriber consent and de-duplicates b
         'role' => 'teacher',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'marketing_consent' => false,
     ])->assertRedirect();
 
-    expect(Subscriber::where('email', 'early@example.com')->count())->toBe(1);
-    expect(Subscriber::where('email', 'early@example.com')->first()->marketing_consent_at)->not->toBeNull();
+    expect(Subscriber::where('email', 'early@example.com')->sole())
+        ->marketing_consent_at->toBeNull()
+        ->news_stopped_at->not->toBeNull();
 });
 
 // ──────────────────────────────────────────
@@ -251,6 +278,7 @@ test('registration mirrors hubspot_contact_id from a matching exam_contacts row'
         'role' => 'teacher',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'marketing_consent' => false,
     ])->assertRedirect();
 
     expect(User::where('email', 'crm@example.com')->firstOrFail()->hubspot_contact_id)
@@ -265,6 +293,7 @@ test('registration succeeds when no exam_contacts row matches', function () {
         'role' => 'teacher',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'marketing_consent' => false,
     ])->assertRedirect();
 
     expect(User::where('email', 'stranger@example.com')->firstOrFail()->hubspot_contact_id)->toBeNull();
@@ -287,5 +316,6 @@ test('registration is disabled and returns 404', function () {
         'email' => 'test@example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
+        'marketing_consent' => false,
     ])->assertNotFound();
 });

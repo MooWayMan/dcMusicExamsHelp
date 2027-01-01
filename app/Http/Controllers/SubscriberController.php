@@ -119,8 +119,8 @@ class SubscriberController extends Controller
             $subscriber->unsubscribed_at = null;
         }
 
-        if ($marketingConsent && ! $subscriber->marketing_consent_at) {
-            $subscriber->marketing_consent_at = now();
+        if ($marketingConsent) {
+            $subscriber->sayYesToNews();
         }
 
         $subscriber->save();

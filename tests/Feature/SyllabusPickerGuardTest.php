@@ -40,7 +40,6 @@ const RAW_CHECKBOX_BASELINE = [
     'resources/js/pages/admin/Contacts/Edit.vue',
     'resources/js/pages/admin/ExamEntries/Index.vue',
     'resources/js/pages/admin/Imports/Index.vue',
-    'resources/js/pages/auth/Register.vue',
     'resources/js/pages/settings/Profile.vue',
 ];
 
@@ -54,4 +53,16 @@ test('the tick-box baseline only lists files that still need moving', function (
     $offenders = guardOffenders('/type="checkbox"/', ['resources/js/components/reusables/MyCheckboxConstructor.vue']);
 
     expect(array_values(array_diff(RAW_CHECKBOX_BASELINE, $offenders)))->toBe([]);
+});
+
+// Pick-one answers: MyRadioConstructor, added 1 Jan 2027. Same rule: only shorter.
+const RAW_RADIO_BASELINE = [
+    'resources/js/components/EmailCapture.vue',
+    'resources/js/pages/admin/Tasks/partials/TaskForm.vue',
+];
+
+test('no page outside the baseline draws its own pick-one answers, and the baseline is up to date', function () {
+    $offenders = guardOffenders('/type="radio"/', ['resources/js/components/reusables/MyRadioConstructor.vue']);
+
+    expect(collect($offenders)->sort()->values()->all())->toBe(RAW_RADIO_BASELINE);
 });

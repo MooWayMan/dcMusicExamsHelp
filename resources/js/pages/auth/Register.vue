@@ -2,10 +2,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { Form, Head } from '@inertiajs/vue3'
+import NewsQuestion from '@/components/NewsQuestion.vue'
 import PasswordFields from '@/components/auth/PasswordFields.vue'
 import TextLink from '@/components/TextLink.vue'
 import MyInputConstructor from '@/components/reusables/MyInputConstructor.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
+import MyRadioConstructor, { type RadioOption } from '@/components/reusables/MyRadioConstructor.vue'
+import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import { Spinner } from '@/components/ui/spinner'
 import { store as login } from '@/routes/login'
 
@@ -29,8 +32,10 @@ const props = defineProps<{
 
 const name = ref(props.prefill?.name ?? '')
 const email = ref(props.prefill?.email ?? '')
+const role = ref(props.prefill?.role ?? '')
+const news = ref('')
 
-const roleOptions: { value: string; label: string; description: string }[] = [
+const roleOptions: RadioOption[] = [
     {
         value: 'teacher',
         label: 'Teacher',
@@ -94,63 +99,18 @@ const visibleRoles = roleOptions.filter((opt) => props.roles.includes(opt.value)
                 :error="errors.email"
             />
 
-            <div>
-                <label class="mb-2 block text-lg font-semibold text-brand-text sm:text-xl">
-                    I&rsquo;m signing up as
-                </label>
-                <div class="flex flex-col gap-2">
-                    <label
-                        v-for="opt in visibleRoles"
-                        :key="opt.value"
-                        class="flex cursor-pointer items-start gap-3 rounded-lg border border-brand-border bg-brand-surface p-3 transition-colors hover:border-brand-accent has-[:checked]:border-brand-accent has-[:checked]:bg-brand-accent/5"
-                    >
-                        <input
-                            type="radio"
-                            name="role"
-                            :value="opt.value"
-                            :checked="opt.value === prefill?.role"
-                            class="mt-1 h-4 w-4 shrink-0 accent-brand-accent"
-                            required
-                        />
-                        <span class="flex flex-col">
-                            <span class="text-base font-semibold text-brand-text">{{ opt.label }}</span>
-                            <span class="text-sm text-brand-text-soft">{{ opt.description }}</span>
-                        </span>
-                    </label>
-                </div>
-                <p v-if="errors.role" class="mt-1 text-sm text-brand-danger">{{ errors.role }}</p>
-            </div>
+            <MyRadioConstructor v-model="role" name="role" label="I’m signing up as" :options="visibleRoles" :error="errors.role" required />
 
             <PasswordFields :errors="errors" />
 
             <div>
-                <label
-                    class="flex cursor-pointer items-start gap-3 rounded-lg border border-brand-border bg-brand-surface p-3 transition-colors hover:border-brand-accent has-[:checked]:border-brand-accent has-[:checked]:bg-brand-accent/5"
-                >
-                    <input
-                        type="checkbox"
-                        name="marketing_consent"
-                        value="1"
-                        class="mt-1 h-4 w-4 shrink-0 accent-brand-accent"
-                    />
-                    <span class="flex flex-col">
-                        <span class="text-base font-semibold text-brand-text">Keep me in the loop</span>
-                        <span class="text-sm text-brand-text-soft">
-                            We&rsquo;re building lots of useful new apps and tools for music teachers &mdash; tick to be
-                            the first to hear about them. Occasional emails only, and you can change this any time in
-                            your account settings.
-                        </span>
-                    </span>
-                </label>
-                <p class="mt-1 text-sm text-brand-text-soft">
-                    We&rsquo;ll never share your email address &mdash; see our
-                    <a href="/privacy" class="text-brand-accent hover:underline">privacy policy</a>.
-                </p>
-                <p class="mt-2 text-sm text-brand-text-soft">
-                    Creating an account also means we&rsquo;ll email you about your exams &mdash; results,
-                    reminders and account notices. Those aren&rsquo;t marketing, so you&rsquo;ll get them
-                    whether or not you tick the box above.
-                </p>
+                <NewsQuestion v-model="news" :error="errors.marketing_consent" />
+                <div class="mt-3 text-sm">
+                    <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" spacing="tight">
+                        You&rsquo;ll get emails about your exams either way: results, reminders and account notices.
+                        See our <a href="/privacy" class="text-brand-accent hover:underline">privacy policy</a>.
+                    </MyTextConstructor>
+                </div>
             </div>
 
             <MyButtonConstructor

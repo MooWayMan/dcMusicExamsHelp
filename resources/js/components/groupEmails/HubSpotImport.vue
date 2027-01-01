@@ -81,7 +81,7 @@ return []
     `${r.already_on} already on this list`,
     `${r.unsubscribed} unsubscribed, and kept off it`,
     `${r.dead} addresses that don't work, blocked`,
-    r.left_alone.length ? `${r.left_alone.length} left alone, because they are on the site and haven't said yes to news here: ${r.left_alone.join(', ')}` : '',
+    r.left_alone.length ? `${r.left_alone.length} left alone, because there's no yes from them here or in HubSpot: ${r.left_alone.join(', ')}` : '',
     r.invalid.length ? `${r.invalid.length} not a proper email address: ${r.invalid.join(', ')}` : '',
   ].filter(Boolean)
 })

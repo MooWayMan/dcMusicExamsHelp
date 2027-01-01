@@ -25,6 +25,7 @@ function registerAs(string $name, string $email, string $role): User
         'role' => $role,
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'marketing_consent' => false,
     ])->assertRedirect();
 
     return User::where('email', $email)->firstOrFail();

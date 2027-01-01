@@ -5,6 +5,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { Link, usePage } from '@inertiajs/vue3'
 import { CheckCircle } from 'lucide-vue-next'
 import CommissionRulesPopup from '@/components/commission/CommissionRulesPopup.vue'
+import NewsQuestion from '@/components/NewsQuestion.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
 import MyCheckboxConstructor from '@/components/reusables/MyCheckboxConstructor.vue'
@@ -13,6 +14,7 @@ import MySelectConstructor, { type SelectOption } from '@/components/reusables/M
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import { useAnalytics } from '@/composables/useAnalytics'
 import { mainPoints } from '@/lib/commission'
+import { NEWS_NOT_ANSWERED } from '@/lib/newsQuestion'
 import { sendJson } from '@/lib/sendJson'
 import type { CommissionRules, CommissionTerms } from '@/types/commission'
 
@@ -44,7 +46,7 @@ const form = reactive({
   school_name: '',
   pupils_per_year: '',
   agreed: false,
-  marketing_consent: false,
+  marketing_consent: '',
   // Honeypot: a real visitor never fills it. See docs/dev-rules.md "Public forms".
   website_url: '',
 })
@@ -74,6 +76,7 @@ function missing(): string {
   if (isSchool.value && !form.school_name.trim()) return "Please enter the school's name."
   if (!form.pupils_per_year) return 'Please choose roughly how many exam pupils you have a year.'
   if (!form.agreed) return 'Please tick the box to agree to the scheme rules.'
+  if (!form.marketing_consent) return NEWS_NOT_ANSWERED
   return ''
 }
 
@@ -205,13 +208,10 @@ async function join() {
         <MyCheckboxConstructor v-model="form.agreed" label="I agree to the scheme rules" required />
         <div class="text-base">
           <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" spacing="none">
-            I'll email you about the scheme, your pupils' exams and important dates. If you'd like news and offers too, tick below.
+            I'll email you about the scheme, your pupils' exams and important dates.
           </MyTextConstructor>
         </div>
-        <MyCheckboxConstructor
-          v-model="form.marketing_consent"
-          label="Send me news and offers, including new tools for music teachers (optional)"
-        />
+        <div class="mt-2"><NewsQuestion v-model="form.marketing_consent" /></div>
       </div>
 
       <div v-if="error" role="alert" class="text-base font-medium">

@@ -58,13 +58,13 @@ class ProfileController extends Controller
             $subscriber->subscribed_at = now();
         }
 
-        $subscriber->marketing_consent_at = $wants
-            ? ($subscriber->marketing_consent_at ?? now())
-            : null;
-
         // Ticking the box is them asking for it again after unsubscribing.
+        // Saving it unticked only counts as stopping if they were getting news.
         if ($wants) {
+            $subscriber->sayYesToNews();
             $subscriber->unsubscribed_at = null;
+        } elseif ($subscriber->marketing_consent_at) {
+            $subscriber->stopNews();
         }
 
         $subscriber->save();

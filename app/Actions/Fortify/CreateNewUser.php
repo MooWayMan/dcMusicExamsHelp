@@ -39,7 +39,9 @@ class CreateNewUser implements CreatesNewUsers
             ...$this->profileRules(),
             'role' => ['required', 'string', 'in:'.implode(',', $assignableRoles)],
             'password' => $this->passwordRules(),
-            'marketing_consent' => ['nullable', 'boolean'],
+            'marketing_consent' => ['required', 'boolean'],
+        ], [
+            'marketing_consent.required' => 'Please choose yes or no to Trinity news.',
         ])->validate();
 
         $user = User::create([
@@ -69,17 +71,16 @@ class CreateNewUser implements CreatesNewUsers
      * Mirror a newly registered user into the subscribers table so account
      * holders and marketing subscribers live in one place.
      *
-     * GDPR: `marketing_consent_at` is stamped ONLY when the opt-in box was
-     * ticked — an account signup on its own is not consent to marketing. If a
-     * subscriber row already exists (e.g. from the lead magnet) we never wipe
-     * an existing consent timestamp, and we re-activate a previously
-     * unsubscribed row since signing up implies current interest.
+     * GDPR: `marketing_consent_at` is stamped ONLY when they answered yes — an
+     * account signup on its own is not consent to marketing. A no stops news
+     * they had said yes to before. We re-activate a previously unsubscribed
+     * row since signing up implies current interest.
      *
      * @param  array<string, mixed>  $input
      */
     protected function linkSubscriber(array $input): void
     {
-        $wantsMarketing = (bool) ($input['marketing_consent'] ?? false);
+        $wantsMarketing = (bool) $input['marketing_consent'];
 
         $subscriber = Subscriber::firstOrNew(['email' => $input['email']]);
         $subscriber->name = $input['name'];
@@ -98,9 +99,7 @@ class CreateNewUser implements CreatesNewUsers
             $subscriber->subscribed_at = now();
         }
 
-        if ($wantsMarketing && ! $subscriber->marketing_consent_at) {
-            $subscriber->marketing_consent_at = now();
-        }
+        $subscriber->answerAboutNews($wantsMarketing);
 
         $subscriber->addToExamUpdates();
         $subscriber->save();

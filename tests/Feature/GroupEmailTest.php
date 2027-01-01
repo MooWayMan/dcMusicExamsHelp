@@ -150,9 +150,9 @@ test('nothing promotional is offered in an exam updates email', function () {
 test('opening an account puts someone on exam updates, but not back on after they stopped them', function () {
     $sub = Subscriber::factory()->create(['email' => 'back@example.com', 'service_opted_out_at' => now()]);
 
-    $this->post('/register', ['name' => 'Back Again', 'email' => 'back@example.com', 'role' => 'teacher', 'password' => 'Str0ng-Passw0rd!x', 'password_confirmation' => 'Str0ng-Passw0rd!x'])->assertSessionHasNoErrors();
+    $this->post('/register', ['name' => 'Back Again', 'email' => 'back@example.com', 'role' => 'teacher', 'password' => 'Str0ng-Passw0rd!x', 'password_confirmation' => 'Str0ng-Passw0rd!x', 'marketing_consent' => false])->assertSessionHasNoErrors();
     auth()->logout();
-    $this->post('/register', ['name' => 'New One', 'email' => 'new@example.com', 'role' => 'teacher', 'password' => 'Str0ng-Passw0rd!x', 'password_confirmation' => 'Str0ng-Passw0rd!x'])->assertSessionHasNoErrors();
+    $this->post('/register', ['name' => 'New One', 'email' => 'new@example.com', 'role' => 'teacher', 'password' => 'Str0ng-Passw0rd!x', 'password_confirmation' => 'Str0ng-Passw0rd!x', 'marketing_consent' => false])->assertSessionHasNoErrors();
 
     $audience = app(Audience::class);
     expect($sub->refresh()->service_updates_at)->not->toBeNull()
@@ -485,6 +485,57 @@ test('ticking the box in the profile brings news back after unsubscribing from e
         ->and(app(Audience::class)->mayReceive($sub, 'updates'))->toBeFalse();
 });
 
+// ── Saying yes to news ──────────────────────────────────────────
+
+test('a yes told to Paul is kept with how and when, and the list shows it', function () {
+    $this->actingAs(emailAdmin());
+    $emily = Subscriber::factory()->create(['name' => 'Emily', 'marketing_consent_at' => null, 'service_updates_at' => now()]);
+
+    $this->get('/admin/email-lists')->assertInertia(fn ($p) => $p->where('people.0.can_say_yes', true)->where('people.0.news_how', null)->has('ways', 3));
+    $this->post("/admin/email-lists/said-yes/{$emily->id}")->assertSessionHasErrors('how');
+    $this->post("/admin/email-lists/said-yes/{$emily->id}", ['how' => 'because'])->assertSessionHasErrors('how');
+    expect(app(Audience::class)->mayReceive($emily, 'news'))->toBeFalse();
+
+    $this->post("/admin/email-lists/said-yes/{$emily->id}", ['how' => 'phone'])->assertSessionHasNoErrors();
+    expect(app(Audience::class)->mayReceive($emily, 'news'))->toBeTrue();
+    $this->get('/admin/email-lists')->assertInertia(fn ($p) => $p
+        ->where('people.0.can_say_yes', false)
+        ->where('people.0.news', true)
+        ->where('people.0.news_how', 'By phone, '.now()->format('j M Y')));
+});
+
+test('Paul cannot say yes for someone who stopped the emails themselves', function (string $stop) {
+    $this->actingAs(emailAdmin());
+    $sub = newsPerson(['service_updates_at' => now()]);
+    $choices = app(EmailPreferences::class);
+    $stop === 'news' ? $choices->stop($sub, 'news') : $choices->stopEverything($sub);
+
+    $this->get('/admin/email-lists')->assertInertia(fn ($p) => $p->where('people.0.can_say_yes', false)->where('people.0.news_stopped', now()->format('j M Y')));
+    $this->post("/admin/email-lists/said-yes/{$sub->id}", ['how' => 'phone'])->assertSessionHasErrors('how');
+    expect(app(Audience::class)->mayReceive($sub, 'news'))->toBeFalse();
+
+    // They can still turn it back on themselves.
+    $choices->start($sub->refresh(), 'news');
+    expect(app(Audience::class)->mayReceive($sub, 'news'))->toBeTrue()->and($sub->refresh()->news_stopped_at)->toBeNull();
+})->with(['news', 'everything']);
+
+test('a teacher cannot record a yes', function () {
+    $sub = Subscriber::factory()->create(['marketing_consent_at' => null]);
+
+    $this->actingAs(User::factory()->create(['role' => 'teacher']))->post("/admin/email-lists/said-yes/{$sub->id}", ['how' => 'phone'])->assertForbidden();
+    expect($sub->refresh()->marketing_consent_at)->toBeNull();
+});
+
+test('a yes or no to news is only ever written by the Subscriber model', function () {
+    expect(guardOffenders('/->marketing_consent_at\s*(\?\?)?=(?![=>])/', ['app/Models/Subscriber.php']))->toBe([]);
+});
+
+test('both sign-up forms ask the same news question, with nothing chosen', function () {
+    foreach (['resources/js/pages/auth/Register.vue' => "const news = ref('')", 'resources/js/components/commission/CommissionJoinForm.vue' => "marketing_consent: ''"] as $file => $unanswered) {
+        expect(guardSources()[$file])->toContain('<NewsQuestion v-model=')->toContain($unanswered);
+    }
+});
+
 // ── Lists and HubSpot ───────────────────────────────────────────
 
 test('a list’s people are saved, and addresses that don’t work are blocked and allowed again', function () {
@@ -508,7 +559,7 @@ test('a list’s people are saved, and addresses that don’t work are blocked a
 
 function hubSpotFile(array $rows): UploadedFile
 {
-    $columns = ['Record ID', 'First Name', 'Last Name', 'Email', 'Create Date', 'Unsubscribed from all email', 'Opted out of email: Marketing Information', 'Opted out of email: Service/admin updates', 'Email hard bounce reason'];
+    $columns = ['Record ID', 'First Name', 'Last Name', 'Email', 'Create Date', 'Unsubscribed from all email', 'Opted out of email: Marketing Information', 'Opted out of email: Service/admin updates', 'Email hard bounce reason', 'Legal basis for processing contact\'s data'];
     $file = fopen('php://temp', 'r+');
     fputcsv($file, $columns, escape: '');
     foreach ($rows as $row) {
@@ -552,6 +603,26 @@ test('a HubSpot list comes over with every unsubscribe and dead address, once he
         ->and($new->marketing_consent_at->toDateString())->toBe('2026-05-09');
 
     expect($bring(true)['added'])->toBe(0);
+});
+
+test('a yes HubSpot holds comes over for someone who missed the box here, but never past their own no', function () {
+    $this->actingAs(emailAdmin());
+    $basis = 'Legal basis for processing contact\'s data';
+    $yes = ['Create Date' => '2026-05-09 12:06', $basis => 'Freely given consent from contact'];
+    foreach (['missed', 'customer', 'no', 'optedout'] as $who) {
+        Subscriber::factory()->create(['email' => "{$who}@example.com", 'marketing_consent_at' => null, 'news_stopped_at' => $who === 'no' ? now() : null]);
+    }
+
+    $result = $this->postJson('/admin/email-lists/hubspot', ['stream' => 'news', 'role' => 'teacher', 'save' => true, 'file' => hubSpotFile([
+        ['Email' => 'missed@example.com', ...$yes],
+        ['Email' => 'customer@example.com', $basis => 'Legitimate interest – existing customer'],
+        ['Email' => 'no@example.com', ...$yes],
+        ['Email' => 'optedout@example.com', ...$yes, 'Opted out of email: Marketing Information' => 'true'],
+    ])])->assertOk()->json();
+
+    expect($result)->toMatchArray(['turned_on' => 1, 'unsubscribed' => 2, 'left_alone' => ['customer@example.com']])
+        ->and(app(Audience::class)->onStream('news')->pluck('email')->all())->toBe(['missed@example.com'])
+        ->and(Subscriber::where('email', 'missed@example.com')->sole()->marketing_consent_at->toDateString())->toBe('2026-05-09');
 });
 
 test('a file that doesn’t say who unsubscribed is refused', function () {

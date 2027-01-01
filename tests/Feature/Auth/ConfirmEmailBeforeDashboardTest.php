@@ -35,6 +35,7 @@ function signUpAs(string $email): User
     test()->post('/register', [
         'name' => 'Somebody', 'email' => $email, 'role' => 'teacher',
         'password' => 'Trumpet-2027-Blues', 'password_confirmation' => 'Trumpet-2027-Blues',
+        'marketing_consent' => false,
     ])->assertRedirect();
 
     return User::where('email', $email)->sole();

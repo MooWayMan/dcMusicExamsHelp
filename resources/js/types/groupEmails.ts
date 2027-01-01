@@ -109,6 +109,10 @@ export interface EmailPerson {
   name: string
   email: string
   news: boolean
+  /** How they told Paul yes, if they didn't tick it themselves. */
+  news_how: string | null
+  news_stopped: string | null
+  can_say_yes: boolean
   updates: boolean
   blocked: string | null
 }

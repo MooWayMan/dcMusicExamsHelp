@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 class Subscriber extends Model
 {
@@ -19,6 +20,8 @@ class Subscriber extends Model
         'service_updates_at',
         'service_opted_out_at',
         'bounced_at',
+        'marketing_consent_how',
+        'news_stopped_at',
         'hubspot_contact_id',
         'hubspot_synced_at',
     ];
@@ -32,6 +35,7 @@ class Subscriber extends Model
             'service_updates_at' => 'datetime',
             'service_opted_out_at' => 'datetime',
             'bounced_at' => 'datetime',
+            'news_stopped_at' => 'datetime',
             'hubspot_synced_at' => 'datetime',
         ];
     }
@@ -54,6 +58,34 @@ class Subscriber extends Model
     public function scopeActive($query)
     {
         return $query->whereNull('unsubscribed_at');
+    }
+
+    /**
+     * They said yes to news. An earlier yes keeps its own date. $how is only
+     * for a yes they gave Paul in person rather than here.
+     */
+    public function sayYesToNews(?\DateTimeInterface $since = null, ?string $how = null): void
+    {
+        if (! $this->marketing_consent_at) {
+            $this->marketing_consent_at = Carbon::instance($since ?? now());
+            $this->marketing_consent_how = $how;
+        }
+
+        $this->news_stopped_at = null;
+    }
+
+    /** Their answer to the yes or no question on a sign-up form. A no is kept, so nothing can undo it later. */
+    public function answerAboutNews(bool $yes): void
+    {
+        $yes ? $this->sayYesToNews() : $this->stopNews();
+    }
+
+    /** They don't want news. Only they can change it back. */
+    public function stopNews(): void
+    {
+        $this->marketing_consent_at = null;
+        $this->marketing_consent_how = null;
+        $this->news_stopped_at ??= now();
     }
 
     /**

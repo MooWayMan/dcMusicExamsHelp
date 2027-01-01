@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Actions\Fortify\CreateNewUser;
 use App\Concerns\PasswordValidationRules;
 use App\Models\CommissionMember;
+use App\Models\Subscriber;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 
@@ -64,7 +65,12 @@ class CommissionAccount
                 'password' => $passwords['password'],
             ]);
         } else {
-            $user = $this->accounts->create([...$this->details($member), ...$passwords]);
+            $user = $this->accounts->create([
+                ...$this->details($member),
+                ...$passwords,
+                // Answered when they joined, so it stays as it is now.
+                'marketing_consent' => Subscriber::query()->whereRaw('lower(email) = ?', [$member->email])->whereNotNull('marketing_consent_at')->exists(),
+            ]);
         }
 
         $user->forceFill(['email_verified_at' => now()])->save();

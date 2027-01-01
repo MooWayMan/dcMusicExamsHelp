@@ -8,6 +8,7 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NEWS_INCLUDES, NEWS_PROMISE } from '@/lib/newsQuestion';
 import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
 
@@ -144,8 +145,7 @@ const user = computed(() => page.props.auth.user);
                     class="mt-1 h-4 w-4 shrink-0 accent-brand-accent"
                 />
                 <span class="text-sm text-muted-foreground">
-                    Email me occasionally about new apps, tools and Trinity exam updates. We&rsquo;ll never
-                    share your address, and you can opt out any time.
+                    Email me Trinity news: {{ NEWS_INCLUDES }} {{ NEWS_PROMISE }} You can stop it any time.
                 </span>
             </label>
 

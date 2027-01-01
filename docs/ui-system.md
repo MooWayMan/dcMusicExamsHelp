@@ -184,6 +184,9 @@ A slider with its value printed beside it. `v-model` (number), `min` (0), `max` 
 ### MyCheckboxConstructor.vue
 A tick box with an optional label. `v-model` (boolean), `label`, `ariaLabel` (give one when there is no label, e.g. in a table column headed by the question), `disabled`. Seven older files still draw a raw checkbox; they are listed as a shrink-only baseline in `SyllabusPickerGuardTest`.
 
+### MyRadioConstructor.vue
+A question with one answer to pick, each on its own card. `v-model` (string, '' = nothing chosen), `name`, `label`, `options`: `{ value, label, description? }[]`, `hint`, `error`, `required`, `inline` (side by side from a tablet up). Two older files still draw raw radios; they are a shrink-only baseline in `SyllabusPickerGuardTest`. `NewsQuestion.vue` is the yes/no to news built on it: use that on any form that asks about news.
+
 ### MyCardConstructor.vue
 A page section on its own card: surface, border, rounding, padding. `title` (optional, drawn with MyTextConstructor `button-lg`), `padding`: none | small (p-4) | medium (p-5, default) | large (p-6, p-8 from sm). `none` is for content that brings its own padding, e.g. a card holding a headed table. Margin or `text-center` can be passed as a class. 50 older admin cards are still hand-typed; they are a shrink-only baseline in `CardConstructorGuardTest`, and any new hand-typed card fails it.
 

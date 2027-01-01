@@ -128,12 +128,12 @@ test('can mass assign fillable fields', function () {
         ->and($subscriber->source)->toBe('landing');
 });
 
-test('fillable includes the expected 12 fields', function () {
+test('fillable includes the expected 14 fields', function () {
     $subscriber = new Subscriber();
 
     expect($subscriber->getFillable())
-        ->toHaveCount(12)
-        ->toContain('service_updates_at', 'service_opted_out_at', 'bounced_at', 'hubspot_contact_id', 'hubspot_synced_at');
+        ->toHaveCount(14)
+        ->toContain('service_updates_at', 'service_opted_out_at', 'bounced_at', 'marketing_consent_how', 'news_stopped_at', 'hubspot_contact_id', 'hubspot_synced_at');
 });
 
 // ──────────────────────────────────────────

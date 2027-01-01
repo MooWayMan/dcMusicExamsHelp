@@ -15,15 +15,20 @@ use Throwable;
 /**
  * Brings a list over from a HubSpot export (CSV, all properties).
  *
- * It can only ever be stricter than what is here already: an unsubscribe on
- * either side wins, and someone who is on the site but has not said yes to
- * news there is left as they are and named, for Paul to look at.
+ * An unsubscribe or a no on either side wins. Someone on the site who has not
+ * answered about news there keeps the yes HubSpot holds for them: until 2027
+ * the site's own question was a box many people missed, and missing it didn't
+ * take back a yes they had already given. Without one on record they are left
+ * as they are and named, for Paul to look at.
  */
 class HubSpotListImport
 {
     // The only bounce that means the address is dead. The others (spam,
     // policy, mailbox full) were about HubSpot's own sender or a bad day.
     private const DEAD = 'unknown';
+
+    // What HubSpot's "Legal basis" column says when they agreed to marketing.
+    private const AGREED = 'freely given consent';
 
     /**
      * @return array{added: int, turned_on: int, already_on: int, unsubscribed: int, dead: int, invalid: list<string>, left_alone: list<string>}
@@ -82,13 +87,13 @@ class HubSpotListImport
 
         if ($this->optedOut($row, $stream)) {
             if ($stream === Audience::NEWS) {
-                $subscriber->marketing_consent_at = null;
+                $subscriber->stopNews();
             } else {
                 $subscriber->service_opted_out_at ??= now();
             }
 
             if ($this->isYes($row['unsubscribed from all email'] ?? '')) {
-                $subscriber->marketing_consent_at = null;
+                $subscriber->stopNews();
                 $subscriber->service_opted_out_at ??= now();
                 $subscriber->unsubscribed_at ??= now();
             }
@@ -102,7 +107,7 @@ class HubSpotListImport
         if ($subscriber->unsubscribed_at) {
             $result['unsubscribed']++;
         } elseif ($stream === Audience::NEWS) {
-            $this->news($subscriber, $isNew, $since, $result);
+            $this->news($subscriber, $isNew || $this->agreed($row), $isNew, $since, $result);
         } else {
             $this->updates($subscriber, $isNew, $since, $result);
         }
@@ -110,13 +115,15 @@ class HubSpotListImport
         $subscriber->save();
     }
 
-    private function news(Subscriber $subscriber, bool $isNew, CarbonInterface $since, array &$result): void
+    private function news(Subscriber $subscriber, bool $saidYes, bool $isNew, CarbonInterface $since, array &$result): void
     {
         if ($subscriber->marketing_consent_at) {
             $result['already_on']++;
-        } elseif ($isNew) {
-            $subscriber->marketing_consent_at = $since;
-            $result['added']++;
+        } elseif ($subscriber->news_stopped_at) {
+            $result['unsubscribed']++;
+        } elseif ($saidYes) {
+            $subscriber->sayYesToNews($since);
+            $result[$isNew ? 'added' : 'turned_on']++;
         } else {
             $result['left_alone'][] = $subscriber->email;
         }
@@ -159,6 +166,12 @@ class HubSpotListImport
         }
 
         return false;
+    }
+
+    /** @param  array<string, string>  $row */
+    private function agreed(array $row): bool
+    {
+        return collect($row)->contains(fn (string $value, string $column) => str_starts_with($column, 'legal basis') && str_contains(mb_strtolower($value), self::AGREED));
     }
 
     /** @param  array<string, string>  $row */

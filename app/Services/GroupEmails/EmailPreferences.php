@@ -7,6 +7,7 @@ namespace App\Services\GroupEmails;
 use App\Jobs\SyncSubscriberToHubSpot;
 use App\Models\Subscriber;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Stopping and restarting group emails, one stream at a time, and the links
@@ -15,6 +16,13 @@ use Illuminate\Support\Facades\URL;
  */
 class EmailPreferences
 {
+    /** How someone can have told Paul they'd like news. Saved as the proof, with the date. */
+    public const TOLD_PAUL = [
+        'in_person' => 'In person',
+        'phone' => 'By phone',
+        'message' => 'By email or text',
+    ];
+
     public function __construct(private Audience $audience) {}
 
     public function pageUrl(Subscriber $subscriber, string $stream): string
@@ -65,7 +73,7 @@ class EmailPreferences
         }
 
         if ($stream === Audience::NEWS) {
-            $subscriber->marketing_consent_at ??= now();
+            $subscriber->sayYesToNews();
         } else {
             $subscriber->service_opted_out_at = null;
             $subscriber->addToExamUpdates();
@@ -74,10 +82,26 @@ class EmailPreferences
         $this->save($subscriber);
     }
 
+    /** They told Paul yes. It never overrides someone who said no here themselves. */
+    public function toldPaul(Subscriber $subscriber, string $how): void
+    {
+        if (! $this->canBeToldYes($subscriber)) {
+            throw ValidationException::withMessages(['how' => 'They said no to these emails themselves, so only they can turn them back on.']);
+        }
+
+        $subscriber->sayYesToNews(how: $how);
+        $this->save($subscriber);
+    }
+
+    public function canBeToldYes(Subscriber $subscriber): bool
+    {
+        return ! $subscriber->unsubscribed_at && ! $subscriber->news_stopped_at;
+    }
+
     private function turnOff(Subscriber $subscriber, string $stream): void
     {
         if ($stream === Audience::NEWS) {
-            $subscriber->marketing_consent_at = null;
+            $subscriber->stopNews();
         } else {
             $subscriber->service_opted_out_at ??= now();
         }
