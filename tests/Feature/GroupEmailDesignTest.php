@@ -55,3 +55,13 @@ test('the designer offers exactly what the server accepts', function () {
 test('who may be emailed is decided in one place', function () {
     expect(guardOffenders("/whereNotNull\(\s*'(subscribers\.)?service_updates_at'/", ['app/Services/GroupEmails/Audience.php']))->toBe([]);
 });
+
+test('links in the email preview open a new tab', function () {
+    $run = new Symfony\Component\Process\Process(
+        ['node', '--import', './tests/js/register-alias.mjs', '--test', 'tests/js/emailPreview.test.ts'],
+        base_path(),
+    );
+    $run->run();
+
+    expect($run->isSuccessful())->toBeTrue($run->getOutput().$run->getErrorOutput());
+});
