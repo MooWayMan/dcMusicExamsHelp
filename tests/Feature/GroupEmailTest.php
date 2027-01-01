@@ -519,11 +519,48 @@ test('Paul cannot say yes for someone who stopped the emails themselves', functi
     expect(app(Audience::class)->mayReceive($sub, 'news'))->toBeTrue()->and($sub->refresh()->news_stopped_at)->toBeNull();
 })->with(['news', 'everything']);
 
+test('someone known from bookings can be put on the news list with one button', function () {
+    $this->actingAs(emailAdmin());
+    $chris = ExamContact::create(['name' => 'Chris', 'email' => 'Chris@Home.example']);
+    $chris->addType('teacher');
+    ExamContact::create(['name' => 'Pupil', 'email' => 'pupil@example.com'])->addType('candidate');
+    ExamContact::create(['name' => 'No email'])->addType('teacher');
+
+    $this->get('/admin/email-lists')->assertInertia(fn ($p) => $p->has('contacts', 1)->where('contacts.0.id', $chris->id));
+    $this->post("/admin/email-lists/said-yes/contact/{$chris->id}")->assertSessionHasErrors('how');
+    expect(Subscriber::count())->toBe(0);
+
+    $this->post("/admin/email-lists/said-yes/contact/{$chris->id}", ['how' => 'in_person'])->assertSessionHasNoErrors();
+    $sub = Subscriber::sole();
+    expect($sub->email)->toBe('chris@home.example')
+        ->and($sub->role)->toBe('teacher')
+        ->and($sub->marketing_consent_how)->toBe('in_person')
+        ->and(app(Audience::class)->mayReceive($sub, 'news'))->toBeTrue();
+
+    // Listed now, so he isn't offered twice and can't be added twice.
+    $this->get('/admin/email-lists')->assertInertia(fn ($p) => $p->has('contacts', 0)->has('people', 1));
+    $this->post("/admin/email-lists/said-yes/contact/{$chris->id}", ['how' => 'phone'])->assertSessionHasErrors('how');
+    expect(Subscriber::count())->toBe(1);
+});
+
+test('a booking contact who stopped the emails at another address is not offered', function () {
+    $this->actingAs(emailAdmin());
+    $ann = ExamContact::create(['name' => 'Ann', 'email' => 'ann@home.example']);
+    $ann->addType('teacher');
+    ContactEmail::create(['exam_contact_id' => $ann->id, 'email' => 'ann@work.example']);
+    app(EmailPreferences::class)->stop(newsPerson(['email' => 'ann@work.example']), 'news');
+
+    $this->get('/admin/email-lists')->assertInertia(fn ($p) => $p->has('contacts', 0));
+    $this->post("/admin/email-lists/said-yes/contact/{$ann->id}", ['how' => 'phone'])->assertSessionHasErrors('how');
+    expect(Subscriber::where('email', 'ann@home.example')->exists())->toBeFalse();
+});
+
 test('a teacher cannot record a yes', function () {
     $sub = Subscriber::factory()->create(['marketing_consent_at' => null]);
 
     $this->actingAs(User::factory()->create(['role' => 'teacher']))->post("/admin/email-lists/said-yes/{$sub->id}", ['how' => 'phone'])->assertForbidden();
-    expect($sub->refresh()->marketing_consent_at)->toBeNull();
+    $this->post('/admin/email-lists/said-yes/contact/'.ExamContact::create(['name' => 'C', 'email' => 'c@example.com'])->id, ['how' => 'phone'])->assertForbidden();
+    expect($sub->refresh()->marketing_consent_at)->toBeNull()->and(Subscriber::count())->toBe(1);
 });
 
 test('a yes or no to news is only ever written by the Subscriber model', function () {

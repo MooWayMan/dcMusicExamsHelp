@@ -7,16 +7,15 @@ import MySelectConstructor from '@/components/reusables/MySelectConstructor.vue'
 import type { SelectOption } from '@/components/reusables/MySelectConstructor.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import { NEWS_INCLUDES } from '@/lib/newsQuestion'
-import type { EmailPerson } from '@/types/groupEmails'
 
 // Writes down that someone told Paul they'd like news. How and when is the proof.
-const props = defineProps<{ person: EmailPerson; ways: SelectOption<string>[] }>()
+const props = defineProps<{ person: { name: string; email: string }; url: string; ways: SelectOption<string>[] }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
 
 const form = useForm({ how: '' })
 
 function save() {
-  form.post(`/admin/email-lists/said-yes/${props.person.id}`, { preserveScroll: true, onSuccess: () => emit('close') })
+  form.post(props.url, { preserveScroll: true, onSuccess: () => emit('close') })
 }
 </script>
 

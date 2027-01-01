@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\EmailList;
+use App\Models\ExamContact;
 use App\Models\GroupEmail;
 use App\Models\Subscriber;
 use App\Services\GroupEmails\Audience;
@@ -38,6 +39,8 @@ class EmailListController extends Controller
                 'updates' => $on[Audience::UPDATES]->has($s->id),
                 'blocked' => $s->bounced_at?->format('j M Y'),
             ]),
+            // Known from exam bookings, but never asked about news at that address.
+            'contacts' => $preferences->contactsNotListed()->map(fn (ExamContact $c) => ['id' => $c->id, 'name' => $c->name, 'email' => $c->email]),
             'lists' => EmailList::with('subscribers:id')->orderBy('name')->get()->map(fn (EmailList $list) => [
                 ...$list->only(['id', 'name']),
                 'members' => $list->subscribers->pluck('id'),
@@ -107,10 +110,21 @@ class EmailListController extends Controller
     /** Someone told Paul they'd like news, so it's written down with how and when. */
     public function saidYes(Request $request, Subscriber $subscriber, EmailPreferences $preferences): RedirectResponse
     {
-        $how = $request->validate(['how' => ['required', Rule::in(array_keys(EmailPreferences::TOLD_PAUL))]])['how'];
-        $preferences->toldPaul($subscriber, $how);
+        $preferences->toldPaul($subscriber, $this->how($request));
 
         return back()->with('success', ($subscriber->name ?: $subscriber->email).' will get News and offers.');
+    }
+
+    public function contactSaidYes(Request $request, ExamContact $contact, EmailPreferences $preferences): RedirectResponse
+    {
+        $subscriber = $preferences->contactToldPaul($contact, $this->how($request));
+
+        return back()->with('success', ($subscriber->name ?: $subscriber->email).' will get News and offers.');
+    }
+
+    private function how(Request $request): string
+    {
+        return $request->validate(['how' => ['required', Rule::in(array_keys(EmailPreferences::TOLD_PAUL))]])['how'];
     }
 
     public function hubspot(Request $request, HubSpotListImport $import): JsonResponse

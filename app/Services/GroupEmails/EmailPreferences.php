@@ -5,7 +5,9 @@
 namespace App\Services\GroupEmails;
 
 use App\Jobs\SyncSubscriberToHubSpot;
+use App\Models\ExamContact;
 use App\Models\Subscriber;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 
@@ -91,6 +93,50 @@ class EmailPreferences
 
         $subscriber->sayYesToNews(how: $how);
         $this->save($subscriber);
+    }
+
+    /**
+     * People Paul knows from exam bookings whose address isn't on any email
+     * list. Pupils are left out, and so is anyone who stopped the emails at
+     * another address of theirs.
+     *
+     * @return Collection<int, ExamContact>
+     */
+    public function contactsNotListed(): Collection
+    {
+        $listed = Subscriber::all()->keyBy(fn (Subscriber $s) => mb_strtolower(trim($s->email)));
+
+        return ExamContact::query()
+            ->whereNotNull('email')
+            ->where('email', '!=', '')
+            ->withType(['teacher', 'school_admin', 'parent'])
+            ->with('emails')
+            ->orderBy('id')
+            ->get()
+            ->reject(fn (ExamContact $c) => $listed->has(mb_strtolower(trim($c->email)))
+                || $c->emails->contains(fn ($e) => ($s = $listed->get(mb_strtolower(trim($e->email)))) && ! $this->canBeToldYes($s)))
+            ->unique(fn (ExamContact $c) => mb_strtolower(trim($c->email)))
+            ->values();
+    }
+
+    /** One of those people told Paul yes, so their booking address goes on the list. */
+    public function contactToldPaul(ExamContact $contact, string $how): Subscriber
+    {
+        if (! $this->contactsNotListed()->contains('id', $contact->id)) {
+            throw ValidationException::withMessages(['how' => 'They’re on the lists already, or have stopped these emails themselves. Refresh the page and look them up.']);
+        }
+
+        $subscriber = new Subscriber([
+            'name' => $contact->name,
+            'email' => mb_strtolower(trim($contact->email)),
+            'role' => array_intersect(['teacher', 'school_admin'], $contact->types) ? 'teacher' : 'parent',
+            'source' => 'exam_contact',
+            'subscribed_at' => now(),
+        ]);
+
+        $this->toldPaul($subscriber, $how);
+
+        return $subscriber;
     }
 
     public function canBeToldYes(Subscriber $subscriber): bool

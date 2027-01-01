@@ -117,6 +117,13 @@ export interface EmailPerson {
   blocked: string | null
 }
 
+/** Someone known from exam bookings who isn't on the email lists. */
+export interface BookingContact {
+  id: number
+  name: string
+  email: string
+}
+
 export interface HandMadeList {
   id: number
   name: string

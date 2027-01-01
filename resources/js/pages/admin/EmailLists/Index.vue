@@ -20,9 +20,9 @@ import PageHeader from '@/components/reusables/PageHeader.vue'
 import { usePageAnimation } from '@/composables/usePageAnimation'
 import { usePagination } from '@/composables/usePagination'
 import { useWholeListSort } from '@/composables/useWholeListSort'
-import type { EmailPerson, HandMadeList, StreamCount } from '@/types/groupEmails'
+import type { BookingContact, EmailPerson, HandMadeList, StreamCount } from '@/types/groupEmails'
 
-const props = defineProps<{ people: EmailPerson[]; lists: HandMadeList[]; streams: StreamCount[]; roles: SelectOption<string>[]; ways: SelectOption<string>[] }>()
+const props = defineProps<{ people: EmailPerson[]; contacts: BookingContact[]; lists: HandMadeList[]; streams: StreamCount[]; roles: SelectOption<string>[]; ways: SelectOption<string>[] }>()
 
 const { animClass } = usePageAnimation()
 const saved = computed(() => (usePage().props.flash as { success?: string } | undefined)?.success)
@@ -35,7 +35,30 @@ function open(list: HandMadeList | null) {
   popupOpen.value = true
 }
 
-const askingAbout = ref<EmailPerson | null>(null)
+// Everyone who can be looked up here: the people on the lists, and those known
+// only from exam bookings. Each row says where a "They said yes" is sent.
+type Row = Omit<EmailPerson, 'id'> & { id: string; personId: number; saidYesUrl: string }
+
+const everyone = computed<Row[]>(() =>
+  [
+    ...props.people.map((p) => ({ ...p, id: `person-${p.id}`, personId: p.id, saidYesUrl: `/admin/email-lists/said-yes/${p.id}` })),
+    ...props.contacts.map((c) => ({
+      name: c.name,
+      email: c.email,
+      news: false,
+      news_how: null,
+      news_stopped: null,
+      can_say_yes: true,
+      updates: false,
+      blocked: null,
+      id: `contact-${c.id}`,
+      personId: c.id,
+      saidYesUrl: `/admin/email-lists/said-yes/contact/${c.id}`,
+    })),
+  ].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email)),
+)
+
+const askingAbout = ref<Row | null>(null)
 
 const search = ref('')
 const show = ref('')
@@ -49,7 +72,7 @@ const SHOW = [
 const rows = computed(() => {
   const words = search.value.trim().toLowerCase()
 
-  return props.people.filter(
+  return everyone.value.filter(
     (p) =>
       (!words || `${p.name} ${p.email}`.toLowerCase().includes(words)) &&
       (!show.value ||
@@ -122,14 +145,14 @@ function block() {
               <div v-if="row.news_how || row.news_stopped" class="text-sm">
                 <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" spacing="none">{{ row.news_how ?? `They said no, ${row.news_stopped}` }}</MyTextConstructor>
               </div>
-              <MyButtonConstructor v-if="row.can_say_yes" size="small" variant="outline" :aria-label="`${row.name || row.email} said yes`" @click="askingAbout = row as EmailPerson">They said yes</MyButtonConstructor>
+              <MyButtonConstructor v-if="row.can_say_yes" size="small" variant="outline" :aria-label="`${row.name || row.email} said yes`" @click="askingAbout = row as Row">They said yes</MyButtonConstructor>
             </div>
           </template>
           <template #cell-updates="{ row }"><MyTextConstructor bodyVariant="inherit" spacing="none">{{ row.updates ? 'Yes' : 'No' }}</MyTextConstructor></template>
           <template #cell-blocked="{ row }">
             <div v-if="row.blocked" class="flex flex-wrap items-center gap-2">
               <MyTextConstructor bodyVariant="inherit" spacing="none">Since {{ row.blocked }}</MyTextConstructor>
-              <MyButtonConstructor size="small" variant="outline" :aria-label="`Allow ${row.email} again`" @click="router.post(`/admin/email-lists/unblock/${row.id}`, {}, { preserveScroll: true })">Allow again</MyButtonConstructor>
+              <MyButtonConstructor size="small" variant="outline" :aria-label="`Allow ${row.email} again`" @click="router.post(`/admin/email-lists/unblock/${row.personId}`, {}, { preserveScroll: true })">Allow again</MyButtonConstructor>
             </div>
           </template>
         </MyTableConstructor>
@@ -149,7 +172,7 @@ function block() {
       <HubSpotImport :streams="streams" :roles="roles" />
     </div>
 
-    <SaidYesPopup v-if="askingAbout" :person="askingAbout" :ways="ways" @close="askingAbout = null" />
+    <SaidYesPopup v-if="askingAbout" :person="askingAbout" :url="askingAbout.saidYesUrl" :ways="ways" @close="askingAbout = null" />
     <HandMadeListPopup v-if="popupOpen" :list="editing" :people="people" @close="popupOpen = false" />
   </div>
 </template>
