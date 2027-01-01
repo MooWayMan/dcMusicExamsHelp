@@ -114,10 +114,6 @@ createInertiaApp({
 
     setup({ el, App, props, plugin }) {
         const CookieConsent = defineAsyncComponent(() => import('@/components/CookieConsent.vue'))
-        // NewsletterPopup retired in favour of the inline LeadMagnetCapture
-        // lead-magnet on Welcome.vue. Component file kept in the repo so
-        // existing tests / other forms still resolve, but no longer mounted
-        // globally — Paul to delete properly once the lead magnet is proven.
         const ScrollToTop = defineAsyncComponent(() => import('@/components/ScrollToTop.vue'))
 
         createApp({

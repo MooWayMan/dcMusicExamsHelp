@@ -154,10 +154,7 @@ Route::inertia('/terms', 'TermsOfUse')->name('terms');
 // field a real visitor never fills but bots routinely do. See dev-rules.md
 // "Public forms" rule for the rationale.
 Route::middleware('throttle:5,1,public-forms')->group(function () {
-    Route::post('/subscribe', [SubscriberController::class, 'store'])->name('subscribe');
-    // Lead magnet — captures name + email + optional marketing consent and
-    // emails the Trinity Exam Checklist PDF. Distinct from /subscribe so the
-    // existing newsletter forms keep working.
+    // The free Trinity Exam Checklist form: emails the PDF.
     Route::post('/lead-magnet/subscribe', [SubscriberController::class, 'leadMagnet'])->name('lead-magnet.subscribe');
     Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
     Route::post('/teacher-commission/join', [CommissionSchemeController::class, 'join'])->name('teacher-commission.join');

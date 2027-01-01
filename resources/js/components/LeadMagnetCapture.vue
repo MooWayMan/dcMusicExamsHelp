@@ -2,16 +2,17 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { CheckCircle2, FileDown } from 'lucide-vue-next'
+import NewsQuestion from '@/components/NewsQuestion.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import { useAnalytics } from '@/composables/useAnalytics'
-import { NEWS_HOW_OFTEN } from '@/lib/newsQuestion'
+import { NEWS_NOT_ANSWERED } from '@/lib/newsQuestion'
 import { xsrfToken } from '@/lib/utils'
 
 const { trackEvent } = useAnalytics()
 
-// Lead magnet capture form: collect name + email, optional marketing
-// consent (GDPR — silence is NOT consent), then POST to
-// /lead-magnet/subscribe which emails the Trinity Exam Checklist PDF.
+// Lead magnet capture form: collect name + email and a yes or no to news,
+// then POST to /lead-magnet/subscribe which emails the Trinity Exam
+// Checklist PDF.
 //
 // Lives inline on Welcome.vue between the hero and the grid sections.
 // Brand-token styled so it slots into either light or dark backgrounds
@@ -44,7 +45,7 @@ const SCROLL_TO_TOP_AFTER_SUBMIT_PATHS = ['/switch-to-centre-120']
 
 const name = ref('')
 const email = ref('')
-const marketingConsent = ref(false)
+const news = ref('')
 // Honeypot — a real user never fills this; bots routinely do. Submissions
 // where this is non-empty are silently dropped server-side. See
 // docs/dev-rules.md "Public forms" rule.
@@ -80,6 +81,11 @@ async function handleSubmit() {
     return
   }
 
+  if (!news.value) {
+    errorMessage.value = NEWS_NOT_ANSWERED
+    return
+  }
+
   isSubmitting.value = true
 
   try {
@@ -95,7 +101,7 @@ async function handleSubmit() {
       body: JSON.stringify({
         name: name.value.trim(),
         email: email.value.trim(),
-        marketing_consent: marketingConsent.value,
+        marketing_consent: news.value,
         website_url: websiteUrl.value,
       }),
     })
@@ -143,7 +149,7 @@ async function handleSubmit() {
     trackEvent('lead_form_submit', {
       value: 14,
       lead_magnet: 'trinity-exam-checklist',
-      marketing_consent: marketingConsent.value,
+      marketing_consent: news.value === '1',
     }, 'trinity-exam-checklist')
 
     // Remember in this browser so they don't see the form on every visit.
@@ -237,17 +243,7 @@ async function handleSubmit() {
           class="w-full rounded-lg border border-brand-border bg-brand-surface px-4 py-3 text-base text-brand-text placeholder:text-brand-text-soft focus:border-brand-accent focus:outline-none focus:ring-2 focus:ring-brand-accent/30"
         />
 
-        <label class="flex cursor-pointer items-start gap-2 text-sm text-brand-text-soft">
-          <input
-            v-model="marketingConsent"
-            type="checkbox"
-            class="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded border-brand-border accent-brand-accent"
-          />
-          <span>
-            <span class="font-semibold text-brand-text">Yes, send me Trinity exam tips, results-day reminders and centre 120 community updates.</span>
-            <span class="mt-0.5 block">{{ NEWS_HOW_OFTEN }}. Never spam. Easy unsubscribe.</span>
-          </span>
-        </label>
+        <NewsQuestion v-model="news" no-label="No, just the checklist" stacked />
 
         <MyButtonConstructor
           type="submit"
@@ -264,7 +260,7 @@ async function handleSubmit() {
         </p>
 
         <p class="text-center text-xs text-brand-text-soft">
-          We email you the PDF once. Tick the box above for occasional Trinity exam guidance.
+          You'll get the checklist whichever you choose.
           <a href="/privacy" class="underline hover:text-brand-accent">Privacy Policy</a>
         </p>
       </form>

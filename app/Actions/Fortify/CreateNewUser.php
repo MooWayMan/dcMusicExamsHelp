@@ -9,6 +9,7 @@ use App\Models\Subscriber;
 use App\Models\User;
 use App\Services\AccountContacts;
 use App\Services\CommissionScheme;
+use App\Support\NewsAnswer;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
@@ -39,10 +40,8 @@ class CreateNewUser implements CreatesNewUsers
             ...$this->profileRules(),
             'role' => ['required', 'string', 'in:'.implode(',', $assignableRoles)],
             'password' => $this->passwordRules(),
-            'marketing_consent' => ['required', 'boolean'],
-        ], [
-            'marketing_consent.required' => 'Please choose yes or no to Trinity news.',
-        ])->validate();
+            ...NewsAnswer::RULES,
+        ], NewsAnswer::MESSAGES)->validate();
 
         $user = User::create([
             'name' => $input['name'],

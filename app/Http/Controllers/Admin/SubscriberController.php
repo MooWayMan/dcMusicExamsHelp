@@ -12,7 +12,7 @@ use Inertia\Response;
 
 /**
  * Admin viewer for the subscribers list. Shows everyone who has signed
- * up via /subscribe or the /lead-magnet/subscribe lead-magnet form, with
+ * up, such as through the free checklist form, with
  * filters for source, search, and marketing-consent.
  *
  * Eager-loads matching User accounts by email so admin can see at a

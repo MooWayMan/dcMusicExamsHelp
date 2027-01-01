@@ -2,7 +2,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { router } from '@inertiajs/vue3'
-import { useSubscription } from '@/composables/useSubscription'
 import { useBookingModal } from '@/composables/useBookingModal'
 import { GraduationCap, Users, Trophy, Gift, Award, HeartHandshake, BookOpen, ChevronRight } from 'lucide-vue-next'
 import Head from '@/components/layouts/Head.vue'
@@ -15,7 +14,6 @@ import MyRunnerConstructor from '@/components/reusables/MyRunnerConstructor.vue'
 import MyRunnerListTextInfo from '@/components/reusables/MyRunnerListTextInfo.vue'
 import MyAccordionConstructor from '@/components/reusables/MyAccordionConstructor.vue'
 import MyFooter from '@/components/layouts/MyFooter.vue'
-// EmailCapture import removed 2026-05-04 — superseded by LeadMagnetCapture.
 import LeadMagnetCapture from '@/components/LeadMagnetCapture.vue'
 import SiteSearchBox from '@/components/SiteSearchBox.vue'
 import { searchUrl } from '@/composables/useSiteSearch'
@@ -35,7 +33,6 @@ const quickLinks = [
   { label: 'Which guitar exam', url: GUITAR_EXAMS_ANCHOR },
 ]
 
-const { isSubscribed } = useSubscription()
 const { showBookingModal } = useBookingModal()
 
 const pageMeta = {
@@ -916,10 +913,6 @@ const handleRunnerClick = (card: { url?: string; isExternal?: boolean }) => {
         <div class="absolute inset-0 bg-gradient-to-b from-black via-transparent to-black" />
       </div>
     </section>
-
-    <!-- Bottom EmailCapture removed 2026-05-04 — replaced by the inline
-         LeadMagnetCapture lead magnet earlier on the page. Single,
-         clear CTA rather than two competing signup forms. -->
 
     <!-- FOOTER -->
     <MyFooter variant="gradient" />

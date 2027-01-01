@@ -35,7 +35,6 @@ test('piece plans are read and written by PiecePlans only', function () {
 // their own before it existed. The list may only get shorter: moving one
 // onto the constructor means deleting its line here.
 const RAW_CHECKBOX_BASELINE = [
-    'resources/js/components/LeadMagnetCapture.vue',
     'resources/js/components/PrizeWorkflowChecks.vue',
     'resources/js/pages/admin/Contacts/Edit.vue',
     'resources/js/pages/admin/ExamEntries/Index.vue',
@@ -57,7 +56,6 @@ test('the tick-box baseline only lists files that still need moving', function (
 
 // Pick-one answers: MyRadioConstructor, added 1 Jan 2027. Same rule: only shorter.
 const RAW_RADIO_BASELINE = [
-    'resources/js/components/EmailCapture.vue',
     'resources/js/pages/admin/Tasks/partials/TaskForm.vue',
 ];
 

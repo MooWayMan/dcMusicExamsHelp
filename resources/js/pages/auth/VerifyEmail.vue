@@ -1,7 +1,7 @@
 <!-- resources/js/pages/auth/VerifyEmail.vue -->
 <!-- Where a new account waits until its email is confirmed. A dashboard shows pupils' names and results, so the address has to be proved first. -->
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3'
+import { Form, Head, router } from '@inertiajs/vue3'
 import TextLink from '@/components/TextLink.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
@@ -17,6 +17,13 @@ defineOptions({
 })
 
 defineProps<{ status?: string; email: string }>()
+
+// They're signed in while they wait, so this signs them out first. "Log out"
+// puzzled people who didn't feel signed in yet.
+function startAgain() {
+  router.flushAll()
+  router.visit('/register')
+}
 </script>
 
 <template>
@@ -42,7 +49,7 @@ defineProps<{ status?: string; email: string }>()
 
     <div class="flex flex-wrap justify-center gap-x-6 gap-y-2 text-base">
       <TextLink :href="edit()" class="text-brand-accent hover:underline">Wrong address? Change it</TextLink>
-      <TextLink :href="logout()" as="button" class="text-brand-accent hover:underline">Log out</TextLink>
+      <TextLink :href="logout()" as="button" class="text-brand-accent hover:underline" @success="startAgain">Not you? Start again</TextLink>
     </div>
   </div>
 </template>

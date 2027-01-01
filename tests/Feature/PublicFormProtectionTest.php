@@ -2,8 +2,8 @@
 
 // tests/Feature/PublicFormProtectionTest.php
 //
-// Bot-protection tests for the three public POST endpoints — `/subscribe`,
-// `/lead-magnet/subscribe`, `/contact`. These endpoints are reachable by
+// Bot-protection tests for the public POST endpoints `/lead-magnet/subscribe`
+// and `/contact`. These endpoints are reachable by
 // anyone on the internet and (in the case of contact and lead-magnet) fire
 // real outbound emails, so they're the prime target for spam abuse and
 // email-bombing. Two layers of defence are tested here:
@@ -15,7 +15,7 @@
 //      but no DB write, no email sent) so the bot can't detect the trap.
 //
 //   2. Rate limiting — Laravel's throttle:5,1 middleware caps each IP at
-//      5 submissions per minute across the three endpoints. The 6th request
+//      5 submissions per minute across the public forms. The 6th request
 //      returns 429.
 //
 // Both defences are independently necessary: a slow distributed bot evades
@@ -70,18 +70,6 @@ test('honeypot: /lead-magnet/subscribe silently drops submissions with website_u
     Mail::assertNothingSent();
 });
 
-test('honeypot: /subscribe silently drops submissions with website_url filled', function () {
-    $response = $this->postJson('/subscribe', [
-        'name' => 'Spammy McBot',
-        'email' => 'bot@example.com',
-        'website_url' => 'https://spam.example.com',
-    ]);
-
-    $response->assertOk()->assertJson(['success' => true]);
-
-    expect(Subscriber::where('email', 'bot@example.com')->exists())->toBeFalse();
-});
-
 test('honeypot: empty website_url lets a legitimate submission through', function () {
     Mail::fake();
 
@@ -90,6 +78,7 @@ test('honeypot: empty website_url lets a legitimate submission through', functio
     $response = $this->postJson('/lead-magnet/subscribe', [
         'name' => 'Real Person',
         'email' => 'real@example.com',
+        'marketing_consent' => '0',
         'website_url' => '',
     ]);
 
@@ -133,26 +122,11 @@ test('throttle: /lead-magnet/subscribe returns 429 on the 6th request within a m
         $this->postJson('/lead-magnet/subscribe', [
             'name' => "Visitor {$i}",
             'email' => "visitor{$i}@example.com",
+            'marketing_consent' => '0',
         ])->assertOk();
     }
 
     $response = $this->postJson('/lead-magnet/subscribe', [
-        'name' => 'Visitor 6',
-        'email' => 'visitor6@example.com',
-    ]);
-
-    $response->assertStatus(429);
-});
-
-test('throttle: /subscribe returns 429 on the 6th request within a minute', function () {
-    for ($i = 1; $i <= 5; $i++) {
-        $this->postJson('/subscribe', [
-            'name' => "Visitor {$i}",
-            'email' => "visitor{$i}@example.com",
-        ])->assertOk();
-    }
-
-    $response = $this->postJson('/subscribe', [
         'name' => 'Visitor 6',
         'email' => 'visitor6@example.com',
     ]);

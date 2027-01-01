@@ -2,7 +2,6 @@
 // Single source of truth for cookie consent state. Used by:
 //  - CookieConsent.vue (the popup banner)
 //  - CookiePolicy.vue (inline accept/decline buttons on the policy page)
-//  - NewsletterPopup.vue (waits until consent has been resolved)
 
 import { ref } from 'vue'
 

@@ -10,7 +10,6 @@
 const HAND_ROLLED_OVERLAY_BASELINE = [
     'resources/js/components/BookingModal.vue',
     'resources/js/components/CookieConsent.vue',
-    'resources/js/components/NewsletterPopup.vue',
     'resources/js/pages/Dashboard.vue',
     'resources/js/pages/admin/ExamEntries/Index.vue',
     'resources/js/pages/admin/Labels/Index.vue',

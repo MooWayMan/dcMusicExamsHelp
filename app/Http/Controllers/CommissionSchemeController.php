@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CommissionMember;
 use App\Services\CommissionScheme;
+use App\Support\NewsAnswer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -47,13 +48,13 @@ class CommissionSchemeController extends Controller
             // The version they were shown, so nobody is recorded as agreeing
             // to rules that changed while the page was open.
             'rules_version' => ['required', 'integer', Rule::in([$this->scheme->rulesVersion()])],
-            'marketing_consent' => ['required', 'boolean'],
+            ...NewsAnswer::RULES,
             'source' => ['nullable', 'string', 'max:255'],
         ], [
             'name.not_regex' => 'Please enter just your name.',
             'school_name.required_if' => 'Please enter the school’s name.',
             'school_name.not_regex' => 'Please enter just the school’s name.',
-            'marketing_consent.required' => 'Please choose yes or no to Trinity news.',
+            ...NewsAnswer::MESSAGES,
             'agreed.accepted' => 'Please tick the box to agree to the scheme rules.',
             'rules_version.in' => 'The scheme rules have been updated. Please refresh this page and read them again.',
         ]);

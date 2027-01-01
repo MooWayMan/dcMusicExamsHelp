@@ -117,7 +117,7 @@ Every public, unauthenticated POST endpoint reachable from the website MUST have
 
 Both layers are independently necessary. Without throttle, a fast attacker overwhelms before honeypot matters. Without honeypot, distributed bots evade per-IP throttling. Together they cut deep into automated abuse without any friction for real users.
 
-Why this matters: contact / lead-magnet / subscribe endpoints fire real outbound emails. An unprotected endpoint is a free email-bombing tool against any third-party address — and bot abuse burns sender reputation, which silently kills deliverability for the entire site. See `tests/Feature/PublicFormProtectionTest.php` for the regression tests.
+Why this matters: contact / lead-magnet / commission sign-up endpoints fire real outbound emails. An unprotected endpoint is a free email-bombing tool against any third-party address — and bot abuse burns sender reputation, which silently kills deliverability for the entire site. See `tests/Feature/PublicFormProtectionTest.php` for the regression tests.
 
 If adding a new public POST endpoint, the route MUST go inside the existing `throttle:5,1` group and the controller MUST honeypot-check.
 
@@ -132,7 +132,7 @@ Constructor changes must also be applied to MooWayMan/dcTemplate.
 ## Group emails (replaces HubSpot sending, built 31 Dec 2026)
 - Admin → Emails (write, design, send) and Email Lists. Code in `app/Services/GroupEmails/`; settings and colours in `config/group_emails.php`.
 - `Audience` is the only place that decides who may be emailed. News needs `marketing_consent_at`; exam updates need `service_updates_at` and no `service_opted_out_at`. Never put anything promotional in an exam update.
-- Every sign-up form asks about news with `NewsQuestion.vue`, and an answer is required. Never choose one for them or go back to a tick box. What the yes covers is written once, in `resources/js/lib/newsQuestion.ts`. Only the `Subscriber` model writes a yes or no (`sayYesToNews`, `stopNews`). A yes told to Paul goes in through Email Lists, with how and when.
+- Every sign-up form, old or new, HAS to ask about news with `NewsQuestion.vue`, and an answer is required (Paul, 1 Jan 2027). The server uses `NewsAnswer::RULES`. `NewsQuestionGuardTest` fails on a form that takes an email without it. Never choose one for them or go back to a tick box. What the yes covers is written once, in `resources/js/lib/newsQuestion.ts`. Only the `Subscriber` model writes a yes or no (`sayYesToNews`, `stopNews`). A yes told to Paul goes in through Email Lists, with how and when.
 - No queue: the open admin page asks for one batch at a time. `GroupEmailSender` claims each person first, so nobody gets two copies.
 - Group emails only really send in production. Elsewhere `MAIL_MAILER` must be `log`, or sending is refused.
 - Ready-made sections and starting designs: `resources/js/data/emailSections.ts`. Exam dates and access notes come from `examDates.ts`.
