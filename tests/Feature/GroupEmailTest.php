@@ -555,6 +555,19 @@ test('adding someone by hand gets round neither a no nor a dead address', functi
     $this->post('/admin/email-lists/add', ['name' => 'Y', 'email' => 'y@example.com', 'role' => 'teacher', 'how' => 'phone'])->assertForbidden();
 });
 
+test('someone who tells Paul no is taken off everything, and he cannot put them back', function () {
+    $denise = newsPerson(['service_updates_at' => now()]);
+
+    $this->actingAs(User::factory()->create(['role' => 'teacher']))->post("/admin/email-lists/said-no/{$denise->id}")->assertForbidden();
+    expect(app(Audience::class)->mayReceive($denise, 'news'))->toBeTrue();
+
+    $this->actingAs(emailAdmin())->post("/admin/email-lists/said-no/{$denise->id}")->assertSessionHasNoErrors();
+    expect(app(Audience::class)->mayReceive($denise, 'news'))->toBeFalse()
+        ->and(app(Audience::class)->mayReceive($denise, 'updates'))->toBeFalse();
+    $this->get('/admin/email-lists')->assertInertia(fn ($p) => $p->where('people.0.can_say_yes', false)->where('people.0.news_stopped', now()->format('j M Y')));
+    $this->post("/admin/email-lists/said-yes/{$denise->id}", ['how' => 'phone'])->assertSessionHasErrors('how');
+});
+
 test('a yes they gave themselves cannot be undone, and a teacher cannot undo one', function () {
     $own = newsPerson();
     $this->actingAs(emailAdmin())->delete("/admin/email-lists/said-yes/{$own->id}")->assertSessionHasErrors('how');

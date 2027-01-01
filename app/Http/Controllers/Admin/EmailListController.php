@@ -137,6 +137,14 @@ class EmailListController extends Controller
         return back()->with('success', "{$subscriber->name} will get News and offers.");
     }
 
+    /** Someone told Paul to take them off. That means every group email, not only news. */
+    public function saidNo(Subscriber $subscriber, EmailPreferences $preferences): RedirectResponse
+    {
+        $preferences->stopEverything($subscriber);
+
+        return back()->with('success', ($subscriber->name ?: $subscriber->email).' won’t be emailed again.');
+    }
+
     /** "They said yes" was pressed by mistake. */
     public function undoSaidYes(Subscriber $subscriber, EmailPreferences $preferences): RedirectResponse
     {

@@ -8,6 +8,7 @@ import EmailNotice from '@/components/groupEmails/EmailNotice.vue'
 import HandMadeListPopup from '@/components/groupEmails/HandMadeListPopup.vue'
 import HubSpotImport from '@/components/groupEmails/HubSpotImport.vue'
 import PeopleTable from '@/components/groupEmails/PeopleTable.vue'
+import SaidNoPopup from '@/components/groupEmails/SaidNoPopup.vue'
 import SaidYesPopup from '@/components/groupEmails/SaidYesPopup.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
@@ -54,6 +55,7 @@ const everyone = computed<ListedPerson[]>(() =>
 )
 
 const askingAbout = ref<ListedPerson | null>(null)
+const takingOff = ref<ListedPerson | null>(null)
 const adding = ref(false)
 
 const search = ref('')
@@ -112,7 +114,7 @@ function block() {
 
       <MyInputConstructor v-model="search" type="search" label="Find someone" size="compact" placeholder="Name or email" />
 
-      <PeopleTable kind="yes" title="OK to email" about="They said yes, so they get News and offers." :people="saidYes" />
+      <PeopleTable kind="yes" title="OK to email" about="They said yes, so they get News and offers." :people="saidYes" @said-no="takingOff = $event" />
       <PeopleTable kind="no-answer" title="No answer yet" about="They don't get News and offers. If one of them tells you they'd like to, press the button." :people="noAnswer" @said-yes="askingAbout = $event" />
       <PeopleTable kind="no" title="Said no, or doesn't work" about="They won't get News and offers. Leave these alone." :people="leaveAlone" />
 
@@ -130,6 +132,7 @@ function block() {
     </div>
 
     <SaidYesPopup v-if="askingAbout" :person="askingAbout" :url="askingAbout.saidYesUrl" :ways="ways" @close="askingAbout = null" />
+    <SaidNoPopup v-if="takingOff" :person="takingOff" @close="takingOff = null" />
     <AddPersonPopup v-if="adding" :ways="ways" :roles="roles" @close="adding = false" />
     <HandMadeListPopup v-if="popupOpen" :list="editing" :people="people" @close="popupOpen = false" />
   </div>

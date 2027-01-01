@@ -14,7 +14,7 @@ import type { ListedPerson } from '@/types/groupEmails'
 // One of the three tables on Email Lists. `kind` is where its people stand
 // with news, and decides the one thing that can be done to them from here.
 const props = defineProps<{ kind: 'yes' | 'no-answer' | 'no'; title: string; about: string; people: ListedPerson[] }>()
-defineEmits<{ (e: 'said-yes', person: ListedPerson): void }>()
+defineEmits<{ (e: 'said-yes' | 'said-no', person: ListedPerson): void }>()
 
 const columns = computed(() => [
   { key: 'name', title: 'Name' },
@@ -42,6 +42,7 @@ const unblock = (person: ListedPerson) => router.post(`/admin/email-lists/unbloc
           <div v-else-if="kind === 'yes'" class="flex flex-wrap items-center gap-2">
             <MyTextConstructor bodyVariant="inherit" spacing="none">{{ row.news_how ? `Yes. ${row.news_how}` : 'Yes' }}</MyTextConstructor>
             <MyButtonConstructor v-if="row.news_how" size="small" variant="outline" :aria-label="`Undo ${row.name || row.email} said yes`" @click="undo(row as ListedPerson)">Undo</MyButtonConstructor>
+            <MyButtonConstructor size="small" variant="outline" :aria-label="`${row.name || row.email} said no`" @click="$emit('said-no', row as ListedPerson)">They said no</MyButtonConstructor>
           </div>
           <div v-else class="flex flex-wrap items-center gap-2">
             <MyTextConstructor v-if="row.news_stopped" bodyVariant="inherit" spacing="none">Said no</MyTextConstructor>

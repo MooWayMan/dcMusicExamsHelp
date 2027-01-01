@@ -109,6 +109,7 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::post('email-lists/add', [EmailListController::class, 'add'])->name('email-lists.add');
         Route::post('email-lists/said-yes/contact/{contact}', [EmailListController::class, 'contactSaidYes'])->name('email-lists.contact-said-yes');
         Route::post('email-lists/said-yes/{subscriber}', [EmailListController::class, 'saidYes'])->name('email-lists.said-yes');
+        Route::post('email-lists/said-no/{subscriber}', [EmailListController::class, 'saidNo'])->name('email-lists.said-no');
         Route::delete('email-lists/said-yes/{subscriber}', [EmailListController::class, 'undoSaidYes'])->name('email-lists.undo-said-yes');
         Route::post('email-lists/hubspot', [EmailListController::class, 'hubspot'])->name('email-lists.hubspot');
         Route::put('email-lists/{emailList}', [EmailListController::class, 'update'])->name('email-lists.update');
