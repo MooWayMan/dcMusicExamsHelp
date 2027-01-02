@@ -16,6 +16,7 @@ import MyAccordionConstructor from '@/components/reusables/MyAccordionConstructo
 import MyFooter from '@/components/layouts/MyFooter.vue'
 import LeadMagnetCapture from '@/components/LeadMagnetCapture.vue'
 import SiteSearchBox from '@/components/SiteSearchBox.vue'
+import WhatsNew from '@/components/WhatsNew.vue'
 import { searchUrl } from '@/composables/useSiteSearch'
 import { GUITAR_EXAMS_ANCHOR } from '@/lib/guitarExams'
 import { useAccordionHashOpen } from '@/composables/useAccordionHashOpen'
@@ -402,6 +403,9 @@ const handleRunnerClick = (card: { url?: string; isExternal?: boolean }) => {
         Book with Centre Code 120 and unlock free support, incentives and recognition
       </p>
     </div>
+
+    <!-- WHAT'S NEW — for people who have been before -->
+    <WhatsNew />
 
     <!-- LEAD MAGNET — Trinity Exam Checklist PDF -->
     <section class="border-y border-brand-border bg-brand-surface-soft">

@@ -29,6 +29,7 @@ use App\Http\Controllers\Admin\ResultsScanController;
 use App\Http\Controllers\Admin\RoadmapController;
 use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\SessionLogController;
+use App\Http\Controllers\Admin\SitePicturesController;
 use App\Http\Controllers\Admin\SiteStatsController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\SubscriberController;
@@ -247,6 +248,9 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::resource('trinity-team', TrinityStaffController::class)
             ->only(['index', 'store', 'update', 'destroy'])
             ->parameters(['trinity-team' => 'trinityStaff']);
+
+        // Pictures: every one the site uses, and where
+        Route::get('pictures', SitePicturesController::class)->name('pictures');
 
         // Success Stories: who is on the public page, and what it says
         Route::resource('success-stories', SuccessStoryController::class)

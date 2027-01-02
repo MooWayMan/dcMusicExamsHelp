@@ -8,6 +8,10 @@
     :cards="[{ icon: Award, title: 'Recognition', detail: 'Teachers who...', link: '/page', linkText: 'Find out more' }]"
     :columns="2"
   />
+
+  `image` puts a picture under the header, and pressing it does what the footer
+  does. `imageFrom` is which part shows when it is cropped; `imageNote` is small
+  print on the picture, e.g. that it was made by AI. `cardClick` is for counting.
 -->
 <script setup lang="ts">
 import { type Component } from 'vue'
@@ -20,6 +24,10 @@ interface GlassCard {
   detail: string
   link?: string
   linkText?: string
+  image?: string
+  imageAlt?: string
+  imageFrom?: 'top' | 'center'
+  imageNote?: string
   [key: string]: unknown
 }
 
@@ -33,6 +41,8 @@ const props = withDefaults(defineProps<Props>(), {
   columns: 2,
   showFooter: true,
 })
+
+const emit = defineEmits<{ (e: 'cardClick', card: GlassCard): void }>()
 
 const gridClass = {
   1: 'grid-cols-1',
@@ -63,6 +73,27 @@ const isExternal = (url?: string) => {
         </div>
       </div>
 
+      <!-- Picture — the footer says the same in words, so it is skipped by the keyboard -->
+      <component
+        :is="card.link ? 'a' : 'div'"
+        v-if="card.image"
+        :href="card.link"
+        :target="isExternal(card.link) ? '_blank' : undefined"
+        :rel="isExternal(card.link) ? 'noopener noreferrer' : undefined"
+        :tabindex="card.link ? -1 : undefined"
+        class="relative block aspect-video overflow-hidden"
+        @click="emit('cardClick', card)"
+      >
+        <img
+          :src="card.image"
+          :alt="card.imageAlt ?? ''"
+          class="h-full w-full object-cover"
+          :class="card.imageFrom === 'top' ? 'object-top' : 'object-center'"
+          loading="lazy"
+        />
+        <span v-if="card.imageNote" class="absolute bottom-0 right-0 rounded-tl-lg bg-black/70 px-2 py-1 text-xs text-white">{{ card.imageNote }}</span>
+      </component>
+
       <!-- Body — glass area with description -->
       <div class="flex-1 p-5 sm:p-6">
         <p class="text-base leading-snug text-white sm:text-base md:text-lg" v-html="card.detail"></p>
@@ -76,6 +107,7 @@ const isExternal = (url?: string) => {
         :target="isExternal(card.link) ? '_blank' : undefined"
         :rel="isExternal(card.link) ? 'noopener noreferrer' : undefined"
         class="flex items-center justify-center gap-2 bg-black px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90"
+        @click="emit('cardClick', card)"
       >
         {{ card.linkText || 'Find out more' }}
         <ArrowRight class="h-4 w-4" />

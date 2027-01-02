@@ -18,6 +18,7 @@ import {
     Construction,
     Gift,
     Hourglass,
+    Images,
     FileSpreadsheet,
     Contact as ContactIcon,
     MessageSquareText,
@@ -231,6 +232,11 @@ const adminToolsNavItems: NavItem[] = [
         title: 'Results Scan',
         href: '/admin/results-scan',
         icon: ClipboardCheck,
+    },
+    {
+        title: 'Pictures',
+        href: '/admin/pictures',
+        icon: Images,
     },
     {
         title: 'Page Maintenance',
