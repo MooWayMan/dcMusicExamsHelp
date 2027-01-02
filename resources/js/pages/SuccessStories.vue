@@ -1,8 +1,7 @@
 <!-- resources/js/pages/SuccessStories.vue -->
 <script setup lang="ts">
-import { Music, Piano, Drum, Medal, GraduationCap, Star, ExternalLink, Headphones, Play } from 'lucide-vue-next'
+import { Music, Star, ExternalLink, Headphones, Play } from 'lucide-vue-next'
 import { computed, ref  } from 'vue'
-import type {Component} from 'vue';
 import BookingModal from '@/components/BookingModal.vue'
 import Breadcrumbs from '@/components/layouts/Breadcrumbs.vue'
 import Head from '@/components/layouts/Head.vue'
@@ -19,6 +18,7 @@ import { useBookingModal } from '@/composables/useBookingModal'
 import { usePageAnimation } from '@/composables/usePageAnimation'
 import { DIPLOMAS } from '@/data/diplomas'
 import { SUCCESS_STORIES_PATH, TRINITY_STORIES_URL } from '@/data/successStories'
+import { instrumentIcon } from '@/lib/instrumentIcons'
 import { musicLinks } from '@/lib/musicServices'
 import type { PublicStory, PublicStoryGroup } from '@/types/successStories'
 
@@ -44,14 +44,6 @@ const breadcrumbPages = [
   { name: 'Success Stories', href: SUCCESS_STORIES_PATH, current: true },
 ]
 
-const groupIcons: Record<string, Component> = {
-  'orchestras': Music,
-  'soloists': Piano,
-  'rock-pop-jazz': Drum,
-  'military-bands': Medal,
-  'teachers-composers': GraduationCap,
-}
-
 const cardTitle = (musician: PublicStory) => `${musician.name} ${musician.letters}`
 
 const musicianGroups = computed(() =>
@@ -64,7 +56,7 @@ const musicianGroups = computed(() =>
       .filter((musician) => musician.youtube_id || musicLinks(musician).length)
       .map((musician) => ({ musician, slot: `body-${cardTitle(musician)}` })),
     cards: group.musicians.map((musician) => ({
-      icon: groupIcons[group.id] ?? Music,
+      icon: instrumentIcon(musician.subtitle, Music),
       title: cardTitle(musician),
       subtitle: musician.subtitle,
       detail: musician.detail,

@@ -154,3 +154,11 @@ test('the concert platform opens with a mix of instruments, not a row of organs 
         ->where('groups.1.musicians', fn ($musicians) => collect($musicians)->take(9)->countBy('subtitle')->max() <= 2
             && collect($musicians)->take(9)->pluck('name')->contains('Boyan Ivanov')));
 });
+
+test('a card’s icon is its own instrument, not the same one all the way down', function () {
+    $process = new Symfony\Component\Process\Process(['node', '--import', './tests/js/register-alias.mjs', '--test', 'tests/js/instruments.test.ts'], base_path());
+    $process->run();
+
+    expect($process->isSuccessful())->toBeTrue($process->getOutput().$process->getErrorOutput())
+        ->and(guardSources()['resources/js/pages/SuccessStories.vue'])->toContain('instrumentIcon(musician.subtitle');
+});
