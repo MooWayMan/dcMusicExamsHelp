@@ -325,6 +325,12 @@ const resultColumns = [
           <p class="mx-auto mt-3 max-w-2xl text-center text-base text-white/80 sm:text-base md:text-lg">
             For those who want to keep going after Grade 8, Trinity offers three levels of performance diploma.
           </p>
+          <div class="mx-auto mt-4 max-w-2xl text-base md:text-lg">
+            <MyTextConstructor bodyVariant="inherit" alignment="center" textColor="text-white" spacing="none">
+              <strong>Are you a teacher? These are for you too.</strong> Your diploma doesn’t have to be in teaching. You
+              perform a recital, so there are no pupils involved.
+            </MyTextConstructor>
+          </div>
         </div>
 
         <div :class="animClass('fade-up', 2)" class="mt-8 space-y-6">
@@ -354,7 +360,7 @@ const resultColumns = [
       <div class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:py-16">
         <div :class="animClass('fade-up', 1)">
           <MyTextConstructor variant="subheading" fontFamily="display" alignment="center" spacing="tight">
-            <template #myTitle>Are you a teacher? There are diplomas for that too</template>
+            <template #myTitle>You can take a diploma in teaching too</template>
           </MyTextConstructor>
         </div>
 

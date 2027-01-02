@@ -2,7 +2,7 @@
 
 import { PoundSterling, GraduationCap, Headphones } from 'lucide-vue-next'
 import type { Component } from 'vue'
-import { DIPLOMAS, TEACHING_DIPLOMAS_ID } from '@/data/diplomas'
+import { DIPLOMAS, PERFORMANCE_DIPLOMAS_ID } from '@/data/diplomas'
 import { SUCCESS_STORIES_PATH } from '@/data/successStories'
 
 // The "What's new" cards on the homepage, for people who have looked round the
@@ -24,14 +24,14 @@ export interface NewThing {
   needsCommissionScheme?: boolean
 }
 
-// A teaching diploma starts at ATCL, so hers is the right gown for the card.
+// Diplomas start at ATCL, so hers is the right gown for the card.
 const atcl = DIPLOMAS[0]
 
 export const WHATS_NEW: NewThing[] = [
   {
     id: 'commission',
     title: 'Earn Commission',
-    detail: 'Teachers and schools can now earn money back on the exams their pupils take.',
+    detail: 'Teachers and schools can now earn money back on the exams their pupils take, which helps with their teaching business.',
     link: '/teacher-commission',
     linkText: 'See how it works',
     icon: PoundSterling,
@@ -52,10 +52,11 @@ export const WHATS_NEW: NewThing[] = [
     imageAlt: 'The trumpet section of a big band playing on stage',
   },
   {
-    id: 'teaching-diplomas',
+    id: 'diplomas',
     title: 'Diplomas for Teachers',
-    detail: 'Could this be your year? Take an exam yourself, and add letters after your own name.',
-    link: `/exam-guide/grades-explained#${TEACHING_DIPLOMAS_ID}`,
+    detail: 'Could this be your year? Teachers can take any diploma, in performing or teaching, and add letters after their name.',
+    // The performance diplomas come first on that page, with the teaching ones below.
+    link: `/exam-guide/grades-explained#${PERFORMANCE_DIPLOMAS_ID}`,
     linkText: 'See the diplomas',
     icon: GraduationCap,
     image: atcl.photo,

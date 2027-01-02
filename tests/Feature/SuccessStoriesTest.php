@@ -108,6 +108,11 @@ test('the links to the two kinds of diploma go to a part of the page that is the
         ->and(guardSources()['resources/js/data/searchIndex.ts'])->toContain('/exam-guide/grades-explained#teaching-diplomas');
 });
 
+test('teachers are told they can take any diploma, not only a teaching one', function () {
+    expect(guardSources()['resources/js/data/whatsNew.ts'])->toContain('#${PERFORMANCE_DIPLOMAS_ID}')->not->toContain('TEACHING_DIPLOMAS_ID')
+        ->and(guardSources()['resources/js/pages/ExamGuideGrades.vue'])->toContain('Your diploma doesn’t have to be in teaching.');
+});
+
 test('a musician’s recordings reach the page, and only ones from the real services', function () {
     $this->get('/success-stories')->assertInertia(fn ($page) => $page
         ->where('groups.1.musicians.0.name', 'Ian Tracey')
