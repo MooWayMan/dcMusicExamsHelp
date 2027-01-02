@@ -14,6 +14,7 @@ import MyFooter from '@/components/layouts/MyFooter.vue'
 import { Award, CheckCircle, GraduationCap, ArrowRight, Music } from 'lucide-vue-next'
 import { useAccordionHashOpen } from '@/composables/useAccordionHashOpen'
 import faqPage from '@/data/faqs/examGuideGrades'
+import { DIPLOMAS } from '@/data/diplomas'
 import { SUCCESS_STORIES_PATH } from '@/data/successStories'
 import { faqAccordionItems } from '@/lib/faqs'
 
@@ -95,25 +96,6 @@ const resultColumns = [
   { key: 'result', title: 'Result', sortable: false },
   { key: 'marks', title: 'Marks', sortable: false, align: 'center' as const },
   { key: 'description', title: 'What it means', sortable: false },
-]
-
-/* ── Diplomas ── */
-const diplomas = [
-  {
-    title: 'ATCL — Associate',
-    level: 'Equivalent to the first year of a music degree',
-    description: 'The first diploma level, for performers who want to continue developing beyond the graded exams. You perform a 25–35 minute recital programme.',
-  },
-  {
-    title: 'LTCL — Licentiate',
-    level: 'Equivalent to a full undergraduate music degree',
-    description: 'A demanding diploma requiring a 35–45 minute recital with a high level of technical mastery and interpretive depth.',
-  },
-  {
-    title: 'FTCL — Fellowship',
-    level: 'Equivalent to a postgraduate music degree',
-    description: 'The highest performance diploma Trinity offers. A 50–60 minute recital at professional concert standard. Extremely prestigious.',
-  },
 ]
 
 /* ── FAQ ── */
@@ -342,11 +324,11 @@ const diplomas = [
 
         <div :class="animClass('fade-up', 2)" class="mt-8 space-y-6">
           <div
-            v-for="diploma in diplomas"
-            :key="diploma.title"
+            v-for="diploma in DIPLOMAS"
+            :key="diploma.letters"
             class="rounded-2xl border-4 border-brand-accent bg-white/10 p-6 shadow-2xl backdrop-blur-sm"
           >
-            <p class="text-base font-bold text-white sm:text-base md:text-lg">{{ diploma.title }}</p>
+            <p class="text-base font-bold text-white sm:text-base md:text-lg">{{ diploma.letters }} — {{ diploma.name }}</p>
             <p class="mt-1 text-sm font-medium text-white sm:text-sm md:text-base">{{ diploma.level }}</p>
             <p class="mt-2 text-base text-white/80 sm:text-base md:text-lg">{{ diploma.description }}</p>
           </div>

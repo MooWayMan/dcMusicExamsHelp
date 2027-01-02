@@ -9,12 +9,14 @@ import Head from '@/components/layouts/Head.vue'
 import MyFooter from '@/components/layouts/MyFooter.vue'
 import Navbar from '@/components/layouts/Navbar.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
+import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
 import MyGlassCardConstructor from '@/components/reusables/MyGlassCardConstructor.vue'
 import MyPhotoSection from '@/components/reusables/MyPhotoSection.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import VideoModal from '@/components/VideoModal.vue'
 import { useBookingModal } from '@/composables/useBookingModal'
 import { usePageAnimation } from '@/composables/usePageAnimation'
+import { DIPLOMAS } from '@/data/diplomas'
 import { SUCCESS_STORIES_PATH, TRINITY_STORIES_URL } from '@/data/successStories'
 import type { PublicStory, PublicStoryGroup } from '@/types/successStories'
 
@@ -113,8 +115,41 @@ const playing = ref<{ story: PublicStory; youtubeId: string } | null>(null)
           <MyTextConstructor variant="muted" alignment="center">
             <template #myPara>
               Here are a few of the professional musicians who hold a Trinity diploma, from orchestras and
-              concert halls to rock, pop and jazz. The letters after their names are the same ones you can work towards.
+              concert halls to rock, pop and jazz.
             </template>
+          </MyTextConstructor>
+        </div>
+
+        <!-- The three diplomas, and what you can wear -->
+        <div :class="animClass('fade-up', 4)" class="mx-auto mt-6 max-w-2xl">
+          <MyTextConstructor variant="muted" alignment="center">
+            <template #myPara>
+              The letters after their names are the same ones
+              <span class="rounded-full bg-brand-accent-dark px-3 py-0.5 font-semibold text-white">you</span>
+              can work towards.
+            </template>
+          </MyTextConstructor>
+        </div>
+
+        <div :class="animClass('fade-up', 5)" class="mt-6 grid gap-4 sm:grid-cols-3">
+          <MyCardConstructor v-for="diploma in DIPLOMAS" :key="diploma.letters" padding="small">
+            <img :src="diploma.photo" :alt="diploma.photoAlt" width="720" height="1021" class="mx-auto block h-auto w-full max-w-64 rounded-lg sm:max-w-none" />
+            <div class="mt-4">
+              <MyTextConstructor variant="button-lg" alignment="center" spacing="none" titleTag="h2">
+                <template #myTitle>{{ diploma.letters }}</template>
+              </MyTextConstructor>
+            </div>
+            <div class="mt-2 space-y-2 text-base">
+              <MyTextConstructor bodyVariant="inherit" alignment="center" spacing="none"><strong>{{ diploma.fullName }}</strong></MyTextConstructor>
+              <MyTextConstructor bodyVariant="inherit" alignment="center" textColor="text-brand-text-soft" spacing="none">{{ diploma.level }}</MyTextConstructor>
+              <MyTextConstructor bodyVariant="inherit" alignment="center" textColor="text-brand-text-soft" spacing="none">You can wear: {{ diploma.dress.charAt(0).toLowerCase() + diploma.dress.slice(1) }}</MyTextConstructor>
+            </div>
+          </MyCardConstructor>
+        </div>
+
+        <div :class="animClass('fade-up', 5)" class="mt-4 text-sm">
+          <MyTextConstructor bodyVariant="inherit" alignment="center" textColor="text-brand-text-soft" spacing="none">
+            These are AI-generated pictures, not real diploma holders.
           </MyTextConstructor>
         </div>
       </div>

@@ -64,3 +64,28 @@ test('YouTube is embedded by VideoModal only, through its no-cookie address', fu
     expect(guardOffenders('/youtube(-nocookie)?\.com\/embed/', ['resources/js/components/VideoModal.vue']))->toBe([])
         ->and(guardSources()['resources/js/components/VideoModal.vue'])->toContain('youtube-nocookie.com/embed/');
 });
+
+test('the three diplomas are written once, each with its photo', function () {
+    $diplomas = guardSources()['resources/js/data/diplomas.ts'];
+    preg_match_all("/photo: '([^']+)'/", $diplomas, $photos);
+
+    expect(guardOffenders('/Licentiate of Trinity College London/', ['resources/js/data/diplomas.ts']))->toBe([])
+        ->and($photos[1])->toHaveCount(3);
+
+    foreach ($photos[1] as $photo) {
+        expect(public_path($photo))->toBeFile();
+    }
+});
+
+test('the diploma photos are labelled as AI, on the page and inside the files', function () {
+    expect(guardSources()['resources/js/pages/SuccessStories.vue'])->toContain('AI-generated pictures')
+        ->and(guardOffenders('/diploma\.photo\b/', ['resources/js/pages/SuccessStories.vue']))->toBe([]);
+
+    foreach (['atcl', 'ltcl', 'ftcl'] as $letters) {
+        expect(file_get_contents(public_path("images/diploma-{$letters}.webp")))->toContain('trainedAlgorithmicMedia');
+    }
+});
+
+test('a diploma is never said to be equal to a whole degree', function () {
+    expect(guardOffenders('/Equivalent to [^\'"\n]*degree/i', []))->toBe([]);
+});
