@@ -200,6 +200,11 @@ export function gradeRows(rows: GradeFee[]): { grade: string; fee: string }[] {
   return rows.map((r) => ({ grade: r.grade, fee: formatFee(r.fee) }))
 }
 
+// A diploma taken in units costs all of its units together.
+export function diplomaTotal(rows: DiplomaFee[], diploma: string): number {
+  return rows.filter((r) => r.diploma === diploma).reduce((sum, r) => sum + r.fee, 0)
+}
+
 export function diplomaRows(rows: DiplomaFee[]): { key: string; diploma: string; unit: string; fee: string }[] {
   return rows.map((r) => ({
     key: `${r.diploma} ${r.unit ?? ''}`.trim(),

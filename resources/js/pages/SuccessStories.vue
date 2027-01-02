@@ -149,7 +149,7 @@ const playing = ref<{ story: PublicStory; youtubeId: string } | null>(null)
 
         <div :class="animClass('fade-up', 5)" class="mt-4 text-sm">
           <MyTextConstructor bodyVariant="inherit" alignment="center" textColor="text-brand-text-soft" spacing="none">
-            These are AI-generated pictures, not real diploma holders.
+            These are AI-generated pictures. Scroll down to meet the real diploma holders.
           </MyTextConstructor>
         </div>
       </div>

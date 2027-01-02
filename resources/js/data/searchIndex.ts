@@ -172,6 +172,14 @@ const topicEntries: SearchEntry[] = [
     keywords: ['grades', 'marks', 'pass', 'merit', 'distinction', 'scoring', 'out of 100'],
   },
   {
+    id: 'guide-teaching-diplomas',
+    title: 'Teaching Diplomas',
+    snippet: 'ATCL and LTCL teaching diplomas for music teachers, face-to-face in Liverpool and Wirral. What each one involves and what it costs.',
+    url: '/exam-guide/grades-explained#teaching-diplomas',
+    section: 'Exam Guide',
+    keywords: ['teaching diploma', 'teacher qualification', 'atcl teaching', 'ltcl teaching', 'cme', 'professional qualifications'],
+  },
+  {
     id: 'guide-expect',
     title: 'What to Expect',
     snippet: 'What happens on exam day and afterwards — the written report, how results are validated by Trinity, and how to order your certificate.',

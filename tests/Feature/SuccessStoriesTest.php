@@ -89,3 +89,21 @@ test('the diploma photos are labelled as AI, on the page and inside the files', 
 test('a diploma is never said to be equal to a whole degree', function () {
     expect(guardOffenders('/Equivalent to [^\'"\n]*degree/i', []))->toBe([]);
 });
+
+test('each teaching diploma finds the fee for both its units', function () {
+    $fees = guardSources()['resources/js/data/examFees.ts'];
+    preg_match_all("/feeName: '([^']+)'/", guardSources()['resources/js/data/diplomas.ts'], $names);
+
+    expect($names[1])->toHaveCount(2);
+
+    // Every year's schedule has a Unit 1 and a Unit 2 under that name.
+    foreach ($names[1] as $name) {
+        expect(substr_count($fees, "diploma: '{$name}', unit:"))->toBe(2 * preg_match_all('/^    year: \d{4},$/m', $fees));
+    }
+});
+
+test('the links to the two kinds of diploma go to a part of the page that is there', function () {
+    expect(guardSources()['resources/js/data/diplomas.ts'])->toContain("TEACHING_DIPLOMAS_ID = 'teaching-diplomas'")
+        ->and(guardSources()['resources/js/pages/ExamGuideGrades.vue'])->toContain(':id="TEACHING_DIPLOMAS_ID"', ':id="PERFORMANCE_DIPLOMAS_ID"')
+        ->and(guardSources()['resources/js/data/searchIndex.ts'])->toContain('/exam-guide/grades-explained#teaching-diplomas');
+});

@@ -28,6 +28,14 @@ export function perPupilRange(rows: GradeFee[], percent: number): string {
 
 const pupilBand = (rate: FaceToFaceRate) => (rate.to ? `${rate.from} to ${rate.to}` : `${rate.from} or more`)
 
+// The mix-up teachers are most likely to make, with the smallest group that earns.
+export function separateSessionsExample(faceToFace: FaceToFaceRate[]): string {
+  const smallest = faceToFace[0].from
+  const others = smallest - 2
+
+  return `For example, ${others} Rock & Pop ${others === 1 ? 'pupil' : 'pupils'} and 2 Classical & Jazz pupils don’t add up to ${smallest}.`
+}
+
 // What someone should know before they agree, shown above the join form's tick
 // box. A short version of the rules, never a replacement for them.
 export function mainPoints(terms: CommissionTerms): string[] {
@@ -37,6 +45,7 @@ export function mainPoints(terms: CommissionTerms): string[] {
     'Join before the exam is booked, and type 120 as the referral code every time you book a digital exam. It can’t be added afterwards.',
     `Digital practical grades and diplomas earn ${terms.digitalPercent}% of the exam fee, from your first pupil.`,
     `Face-to-face exams earn ${rates.join(', or ')}. Fewer than ${terms.faceToFace[0].from} earns nothing.`,
+    `Classical & Jazz and Rock & Pop are counted separately. ${separateSessionsExample(terms.faceToFace)}`,
     `Only exams dated in ${terms.year} count.`,
     `I pay once a month, when you have £${terms.minimumPayment / 100} or more to come.`,
   ]

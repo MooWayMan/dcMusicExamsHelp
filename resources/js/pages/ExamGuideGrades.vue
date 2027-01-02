@@ -8,13 +8,15 @@ import Breadcrumbs from '@/components/layouts/Breadcrumbs.vue'
 import BookingModal from '@/components/BookingModal.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
+import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
 import MyTableConstructor from '@/components/reusables/MyTableConstructor.vue'
 import MyAccordionConstructor from '@/components/reusables/MyAccordionConstructor.vue'
 import MyFooter from '@/components/layouts/MyFooter.vue'
 import { Award, CheckCircle, GraduationCap, ArrowRight, Music } from 'lucide-vue-next'
 import { useAccordionHashOpen } from '@/composables/useAccordionHashOpen'
 import faqPage from '@/data/faqs/examGuideGrades'
-import { DIPLOMAS } from '@/data/diplomas'
+import { DIPLOMAS, PERFORMANCE_DIPLOMAS_ID, TEACHING_DIPLOMAS, TEACHING_DIPLOMAS_ID } from '@/data/diplomas'
+import { currentSchedule, diplomaTotal, formatFee } from '@/data/examFees'
 import { SUCCESS_STORIES_PATH } from '@/data/successStories'
 import { faqAccordionItems } from '@/lib/faqs'
 
@@ -22,6 +24,8 @@ useAccordionHashOpen()
 
 const { animClass } = usePageAnimation()
 const { showBookingModal } = useBookingModal()
+
+const fees = currentSchedule(new Date())
 
 const pageMeta = {
   title: 'Trinity Music Grades Explained',
@@ -301,7 +305,8 @@ const resultColumns = [
 
     <!-- DIPLOMAS -->
     <section
-      class="relative bg-cover bg-center bg-no-repeat"
+      :id="PERFORMANCE_DIPLOMAS_ID"
+      class="relative scroll-mt-32 bg-cover bg-center bg-no-repeat"
       style="background-image: url('https://moowaymusicbucket.s3.eu-west-2.amazonaws.com/musicexamshelp/blue_BG_10.jpg')"
     >
       <div class="absolute inset-0 bg-black/50"></div>
@@ -338,6 +343,59 @@ const resultColumns = [
           <a :href="`${SUCCESS_STORIES_PATH}?from=grades-explained`">
             <MyButtonConstructor variant="light" size="medium">
               Musicians Who Hold Them
+            </MyButtonConstructor>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- TEACHING DIPLOMAS -->
+    <section :id="TEACHING_DIPLOMAS_ID" class="scroll-mt-32 bg-brand-surface">
+      <div class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:py-16">
+        <div :class="animClass('fade-up', 1)">
+          <MyTextConstructor variant="subheading" fontFamily="display" alignment="center" spacing="tight">
+            <template #myTitle>Are you a teacher? There are diplomas for that too</template>
+          </MyTextConstructor>
+        </div>
+
+        <div :class="animClass('fade-up', 2)" class="mx-auto mt-4 max-w-2xl">
+          <MyTextConstructor variant="muted" alignment="center">
+            <template #myPara>
+              Add to your professional qualifications with a Trinity teaching diploma, taken face-to-face in Liverpool
+              or Wirral. You need Grade 8 in the instrument or voice you teach, and it can be from another exam board.
+            </template>
+          </MyTextConstructor>
+        </div>
+
+        <div :class="animClass('fade-up', 3)" class="mt-8 grid gap-4 md:grid-cols-2">
+          <MyCardConstructor v-for="diploma in TEACHING_DIPLOMAS" :key="diploma.title">
+            <MyTextConstructor variant="button-lg" spacing="none" titleTag="h3">
+              <template #myTitle>{{ diploma.title }}</template>
+            </MyTextConstructor>
+            <div class="mt-2 space-y-3 text-base">
+              <MyTextConstructor bodyVariant="inherit" spacing="none">{{ diploma.summary }}</MyTextConstructor>
+              <ul class="list-disc space-y-2 pl-5">
+                <li v-for="point in diploma.points" :key="point">
+                  <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" spacing="none">{{ point }}</MyTextConstructor>
+                </li>
+              </ul>
+              <MyTextConstructor bodyVariant="inherit" spacing="none">
+                <strong>{{ fees.year }} fee: {{ formatFee(diplomaTotal(fees.diplomasFaceToFace, diploma.feeName)) }}</strong>, for both parts
+              </MyTextConstructor>
+            </div>
+          </MyCardConstructor>
+        </div>
+
+        <div :class="animClass('fade-up', 4)" class="mx-auto mt-6 max-w-2xl text-base">
+          <MyTextConstructor bodyVariant="inherit" alignment="center" textColor="text-brand-text-soft" spacing="none">
+            These are booked through me, not online. Talk to me first, and I’ll send you the forms and help you choose a date.
+          </MyTextConstructor>
+        </div>
+
+        <div class="mt-6 flex justify-center">
+          <a href="/contact?from=grades-explained">
+            <MyButtonConstructor variant="primary" size="large">
+              Ask About a Teaching Diploma
             </MyButtonConstructor>
           </a>
         </div>

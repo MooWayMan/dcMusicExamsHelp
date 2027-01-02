@@ -49,3 +49,41 @@ export const DIPLOMAS: Diploma[] = [
     photoAlt: 'A woman looking back over her shoulder in a black gown, with a purple hood lined with mauve down her back',
   },
 ]
+
+// The two teaching diplomas centre 120 can host, from Trinity's "Diplomas in
+// Music: Performance and Teaching" syllabus (trinitycollege.com/resource/?id=4001,
+// checked 2 Jan 2027). LTCL Music Teaching is left out: it is for whole classes
+// and is examined at a school. Fees come from examFees by `feeName`.
+export interface TeachingDiploma {
+  title: string
+  /** The same words as its two units in examFees. */
+  feeName: string
+  summary: string
+  points: string[]
+}
+
+export const TEACHING_DIPLOMAS_ID = 'teaching-diplomas'
+export const PERFORMANCE_DIPLOMAS_ID = 'performance-diplomas'
+
+export const TEACHING_DIPLOMAS: TeachingDiploma[] = [
+  {
+    title: 'ATCL Principles of Teaching',
+    feeName: 'ATCL Principles (Instrumental/Vocal Teaching)',
+    summary: 'A good first teaching qualification. You don’t need to play a recital or bring a pupil.',
+    points: [
+      'For anyone aged 18 or over.',
+      'Written work: about 4,000 words, sent in when you enter.',
+      'On the day: 40 minutes, with a short talk, a musical test and a discussion with the examiner.',
+    ],
+  },
+  {
+    title: 'LTCL Instrumental/Vocal Teaching',
+    feeName: 'LTCL Principles (Instrumental/Vocal Teaching)',
+    summary: 'For teachers with more experience. The examiner watches you teach.',
+    points: [
+      'For anyone aged 21 or over.',
+      'Written work: about 8,000 words, sent in when you enter.',
+      'On the day: 60 minutes, with a 30-minute lesson with your own pupil or small group, a musical test and a discussion with the examiner.',
+    ],
+  },
+]

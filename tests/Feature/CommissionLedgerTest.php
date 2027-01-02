@@ -113,12 +113,39 @@ test('face-to-face pays nothing below 5, 10% from 5 and 12% from 10, on every pu
     expect(ledgerFor('tina@example.test')['due'])->toBe($total);
 })->with([[4, 0], [5, 3000], [9, 5400], [10, 7200]]);
 
+test('a teacher taking a diploma with their pupils counts as one of their own five', function () {
+    ledgerMember('Tina Teacher', 'tina@example.test');
+    $this->travelTo('2027-05-10 12:00:00');
+    ledgerSession('tina@example.test', 4, ['fee' => 102]);
+
+    expect(ledgerFor('tina@example.test')['due'])->toBe(0);
+
+    ledgerEntry('tina@example.test', [
+        'candidate_name' => 'Tina Teacher', 'grade' => 'ATCL', 'delivery_method' => 'Default', 'fee' => 343, 'exam_date' => '2027-03-04',
+    ], ['delivery_method' => 'Default', 'commission_paid_at' => '2027-04-10']);
+
+    // 10% of four Grade 5s at £102 and an ATCL at £343.
+    expect(ledgerFor('tina@example.test')['due'])->toBe(7510)
+        ->and(json_encode(config('commission_rules.sections'), JSON_UNESCAPED_UNICODE))->toContain('Teachers count too.');
+});
+
 test('a small group is told how many more it needs', function () {
     ledgerMember('Tina Teacher', 'tina@example.test');
     ledgerSession('tina@example.test', 3);
 
     expect(ledgerFor('tina@example.test')['rows'][0])
-        ->toMatchArray(['state' => 'too_few', 'note' => '3 of the 5 you need in this session', 'pence' => 0]);
+        ->toMatchArray(['state' => 'too_few', 'note' => '3 of the 5 Classical & Jazz pupils you need in this session', 'pence' => 0]);
+});
+
+test('3 Rock & Pop and 2 Classical & Jazz do not make 5, and each says which it is short of', function () {
+    ledgerMember('Tina Teacher', 'tina@example.test');
+    ledgerSession('tina@example.test', 3, ['subject_area' => 'Rock and Pop Guitar', 'exam_date' => '2027-03-06']);
+    ledgerSession('tina@example.test', 2);
+
+    expect(collect(ledgerFor('tina@example.test')['rows'])->pluck('note')->unique()->sort()->values()->all())->toBe([
+        '2 of the 5 Classical & Jazz pupils you need in this session',
+        '3 of the 5 Rock & Pop pupils you need in this session',
+    ]);
 });
 
 test('Liverpool and Wirral add up; Rock & Pop, another term and digital do not', function () {

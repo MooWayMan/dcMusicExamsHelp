@@ -323,7 +323,7 @@ final class CommissionLedger
                 $row['percent'] = $this->faceToFacePercent($count);
 
                 if ($row['percent'] === 0) {
-                    return ['state' => self::TOO_FEW, 'note' => "{$count} of the {$smallest} you need in this session"] + $row;
+                    return ['state' => self::TOO_FEW, 'note' => "{$count} of the {$smallest} ".(str_starts_with($row['session'], 'rock') ? 'Rock & Pop' : 'Classical & Jazz').' pupils you need in this session'] + $row;
                 }
             }
             $row['pence'] = (int) round($row['fee_pence'] * $row['percent'] / 100);

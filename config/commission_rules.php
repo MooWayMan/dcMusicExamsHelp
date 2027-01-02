@@ -8,12 +8,16 @@
 // Once anyone has joined on the live site, any change to the wording needs a
 // new version number and date, so the record of who agreed to what stays true.
 //
+// Version 2 (2 Jan 2027): a teacher taking an exam themselves earns on it, and
+// counts towards their own 5 or 10. Also an example of Classical & Jazz and
+// Rock & Pop being counted separately, which was always the rule.
+//
 // A block is either ['text' => ..., 'lead' => optional bold opening] or
 // ['list' => [...]]. Plain text only.
 
 return [
-    'version' => 1,
-    'date' => '2026-12-30',
+    'version' => 2,
+    'date' => '2027-01-02',
     'sections' => [
         [
             'title' => '1. Who runs the scheme',
@@ -39,8 +43,9 @@ return [
                     'Music theory, drama and English language exams don’t earn commission and don’t count towards your 5 or 10.',
                     'The exam fee is what Trinity charges for that exam. If you add an admin fee of your own on top, that part doesn’t earn commission.',
                     'The face-to-face rate applies to all your pupils in that session, not just those after the fifth or tenth.',
-                    'Classical & Jazz and Rock & Pop are separate sessions, so your pupils are counted separately for each. Within a session, Liverpool and Wirral count together, even if your pupils are on different days.',
+                    'Classical & Jazz and Rock & Pop are separate sessions, so your pupils are counted separately for each. For example, 3 Rock & Pop pupils and 2 Classical & Jazz pupils don’t add up to 5, so they wouldn’t earn commission. Within a session, Liverpool and Wirral count together, even if your pupils are on different days.',
                     'Fewer than 5 face-to-face pupils in a session earns no commission.',
+                    'Teachers count too. If you, or a teacher at your school, take an exam yourselves, such as a diploma, it earns commission in the same way and counts towards your 5 or 10.',
                 ]],
             ],
         ],

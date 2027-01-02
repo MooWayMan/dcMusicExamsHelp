@@ -19,7 +19,8 @@ import { usePageAnimation } from '@/composables/usePageAnimation'
 import { scheduleForYear } from '@/data/examFees'
 import faqPage from '@/data/faqs/teacherCommission'
 import { faqAccordionItems } from '@/lib/faqs'
-import { perPupilRange } from '@/lib/commission'
+import { PERFORMANCE_DIPLOMAS_ID, TEACHING_DIPLOMAS_ID } from '@/data/diplomas'
+import { perPupilRange, separateSessionsExample } from '@/lib/commission'
 import type { CommissionRules, FaceToFaceRate } from '@/types/commission'
 
 const props = defineProps<{
@@ -190,8 +191,22 @@ const linkClass = 'font-semibold text-brand-accent-dark underline hover:opacity-
         </MyTextConstructor>
         <div class="mt-3 max-w-3xl text-base">
           <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" spacing="none">
-            Exams in Liverpool and Wirral, three times a year. Classical &amp; Jazz and Rock &amp; Pop are counted
-            separately. The rate you reach is paid on all your pupils in that session.
+            Exams in Liverpool and Wirral, three times a year. The rate you reach is paid on all your pupils in that
+            session.
+          </MyTextConstructor>
+        </div>
+        <div class="mt-3 max-w-3xl text-base">
+          <MyTextConstructor bodyVariant="inherit" textColor="text-brand-text-soft" spacing="none">
+            <strong>You count too.</strong> If you take an exam or diploma in the same session as your pupils, you’re one
+            of your own {{ faceToFace[0].from }}. It could be a great year to add to your own professional qualifications.
+            See the <Link :href="`/exam-guide/grades-explained?from=teacher-commission#${PERFORMANCE_DIPLOMAS_ID}`" :class="linkClass">performance diplomas</Link>
+            and the <Link :href="`/exam-guide/grades-explained?from=teacher-commission#${TEACHING_DIPLOMAS_ID}`" :class="linkClass">teaching diplomas</Link>.
+          </MyTextConstructor>
+        </div>
+        <div class="mt-3 max-w-3xl text-base">
+          <MyTextConstructor bodyVariant="inherit" spacing="none">
+            <strong>Classical &amp; Jazz and Rock &amp; Pop are separate sessions, so they're counted separately.</strong>
+            {{ separateSessionsExample(faceToFace) }}
           </MyTextConstructor>
         </div>
 

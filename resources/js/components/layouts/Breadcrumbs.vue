@@ -51,6 +51,7 @@ const parentPages: Record<string, { name: string; href: string }> = {
   'syllabuses': { name: 'Syllabuses', href: '/exam-guide/syllabuses' },
   'own-choice-songs': { name: 'Own-Choice Songs', href: '/exam-guide/own-choice-songs' },
   'special-needs': { name: 'Special Needs', href: '/exam-guide/special-needs' },
+  'teacher-commission': { name: 'Earn Commission', href: '/teacher-commission' },
   'success-stories': { name: 'Success Stories', href: '/success-stories' },
 }
 
