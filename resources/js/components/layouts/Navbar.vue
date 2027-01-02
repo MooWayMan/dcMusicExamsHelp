@@ -79,6 +79,7 @@ const navigation = computed<NavItem[]>(() => {
         { name: 'Top Ten Pieces', href: '/top-ten' },
         { name: '---', href: '#divider-thankyou' },
         { name: '★ Recognition (click here)', href: '/recognition', highlight: true },
+        { name: 'Success Stories', href: '/success-stories' },
         { name: 'Incentives', href: '/incentives' },
         { name: '---', href: '#divider-1' },
         { name: 'Exam Guide', href: '/exam-guide' },

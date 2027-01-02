@@ -44,6 +44,7 @@ dataset('public_pages', [
     '/exam-guide/syllabuses',
     '/exam-guide/own-choice-songs',
     '/exam-guide/special-needs',
+    '/success-stories',
 ]);
 
 test('public page declares color-scheme=light via meta tag', function (string $url) {

@@ -134,6 +134,11 @@ test('GET /exam-guide/special-needs returns 200', function () {
         ->assertStatus(200);
 });
 
+test('GET /success-stories returns 200', function () {
+    $this->get('/success-stories')
+        ->assertStatus(200);
+});
+
 test('GET /exam-fees returns 200', function () {
     $this->get('/exam-fees')
         ->assertStatus(200);

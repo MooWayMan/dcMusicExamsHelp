@@ -22,7 +22,7 @@ const pageMeta = {
   canonicalUrl: 'https://musicexams.help/cookies',
 }
 
-const lastUpdated = '4 April 2026'
+const lastUpdated = '2 January 2027'
 </script>
 
 <template>
@@ -166,6 +166,17 @@ const lastUpdated = '4 April 2026'
               <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" class="font-medium text-brand-accent hover:underline">policies.google.com/privacy</a>.
               You can also opt out of Google Analytics across all websites by installing the
               <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" class="font-medium text-brand-accent hover:underline">Google Analytics opt-out browser add-on</a>.
+            </p>
+          </div>
+
+          <!-- VIDEOS -->
+          <div>
+            <h2 class="text-lg font-bold text-brand-primary sm:text-xl">Videos</h2>
+            <p class="mt-2 text-base leading-relaxed text-brand-text sm:text-base md:text-lg">
+              Some pages have a button that opens a YouTube video. Nothing is loaded from YouTube until you press it, and
+              we use YouTube's privacy-enhanced player. Once the video opens, YouTube, which is part of Google, may store
+              information on your device under
+              <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" class="font-medium text-brand-accent hover:underline">its own privacy policy</a>.
             </p>
           </div>
 

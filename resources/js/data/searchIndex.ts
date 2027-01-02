@@ -4,6 +4,7 @@ import { GIFT_TOKEN_REDEEM_RULE } from '@/lib/prizeRules'
 import { GUITAR_EXAMS_ANCHOR, GUITAR_EXAMS_SUMMARY } from '@/lib/guitarExams'
 import { OWN_CHOICE_PATH } from '@/data/ownChoiceSongs'
 import { SPECIAL_NEEDS_PATH } from '@/data/specialNeeds'
+import { SUCCESS_STORIES_PATH } from '@/data/successStories'
 import { FAQ_PAGES } from '@/data/faqs'
 import { faqLink, plainText } from '@/lib/faqs'
 import { hasPhrase, hasTerm, queryTerms, words } from '@/lib/searchMatch'
@@ -217,6 +218,14 @@ const topicEntries: SearchEntry[] = [
     url: SPECIAL_NEEDS_PATH,
     section: 'Exam Guide',
     keywords: ['special needs', 'sen', 'send', 'sen form', 'access arrangements', 'reasonable adjustments', 'disability', 'dyslexia', 'autism', 'adhd', 'extra time', 'additional needs', 'learning difficulty', 'wheelchair', 'visually impaired', 'hearing'],
+  },
+  {
+    id: 'page-success-stories',
+    title: 'Success Stories: Musicians with Trinity Diplomas',
+    snippet: 'Professional musicians who hold an ATCL, LTCL or FTCL, from orchestras to rock, pop and jazz, plus stories from Trinity candidates.',
+    url: SUCCESS_STORIES_PATH,
+    section: 'Pages',
+    keywords: ['success stories', 'famous musicians', 'professional musicians', 'who has a trinity diploma', 'career in music', 'careers', 'inspiration'],
   },
   {
     id: 'topic-guitar-exams',

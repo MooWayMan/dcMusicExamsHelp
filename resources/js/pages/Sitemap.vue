@@ -79,6 +79,7 @@ const sections: SitemapSection[] = [
     title: 'Recognition & incentives',
     links: [
       { name: 'Hall of Fame (Recognition)', href: '/recognition' },
+      { name: 'Success Stories', href: '/success-stories' },
       { name: 'Incentives', href: '/incentives' },
     ],
   },

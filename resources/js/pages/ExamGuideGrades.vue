@@ -14,6 +14,7 @@ import MyFooter from '@/components/layouts/MyFooter.vue'
 import { Award, CheckCircle, GraduationCap, ArrowRight, Music } from 'lucide-vue-next'
 import { useAccordionHashOpen } from '@/composables/useAccordionHashOpen'
 import faqPage from '@/data/faqs/examGuideGrades'
+import { SUCCESS_STORIES_PATH } from '@/data/successStories'
 import { faqAccordionItems } from '@/lib/faqs'
 
 useAccordionHashOpen()
@@ -349,6 +350,14 @@ const diplomas = [
             <p class="mt-1 text-sm font-medium text-white sm:text-sm md:text-base">{{ diploma.level }}</p>
             <p class="mt-2 text-base text-white/80 sm:text-base md:text-lg">{{ diploma.description }}</p>
           </div>
+        </div>
+
+        <div class="mt-8 flex justify-center">
+          <a :href="`${SUCCESS_STORIES_PATH}?from=grades-explained`">
+            <MyButtonConstructor variant="light" size="medium">
+              Musicians Who Hold Them
+            </MyButtonConstructor>
+          </a>
         </div>
       </div>
     </section>

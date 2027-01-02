@@ -29,6 +29,7 @@ export const PUBLIC_PAGES: readonly string[] = [
     'ExamGuideOwnChoice',
     'ExamGuideSpecialNeeds',
     'ExamGuideSyllabuses',
+    'SuccessStories',
     'ExamFees',
     'Incentives',
     'Contact',
