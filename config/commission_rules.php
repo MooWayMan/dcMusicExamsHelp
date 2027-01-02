@@ -10,7 +10,8 @@
 //
 // Version 2 (2 Jan 2027): a teacher taking an exam themselves earns on it, and
 // counts towards their own 5 or 10. Also an example of Classical & Jazz and
-// Rock & Pop being counted separately, which was always the rule.
+// Rock & Pop being counted separately, which was always the rule. And every
+// player or singer in a Group Certificate exam counts as one pupil.
 //
 // A block is either ['text' => ..., 'lead' => optional bold opening] or
 // ['list' => [...]]. Plain text only.
@@ -46,6 +47,7 @@ return [
                     'Classical & Jazz and Rock & Pop are separate sessions, so your pupils are counted separately for each. For example, 3 Rock & Pop pupils and 2 Classical & Jazz pupils don’t add up to 5, so they wouldn’t earn commission. Within a session, Liverpool and Wirral count together, even if your pupils are on different days.',
                     'Fewer than 5 face-to-face pupils in a session earns no commission.',
                     'Teachers count too. If you, or a teacher at your school, take an exam yourselves, such as a diploma, it earns commission in the same way and counts towards your 5 or 10.',
+                    'If a group, band or choir takes a Group Certificate exam together, every player or singer counts as one pupil towards your 5 or 10.',
                 ]],
             ],
         ],
