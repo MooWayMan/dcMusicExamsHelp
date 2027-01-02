@@ -35,7 +35,7 @@ class SuccessStoriesController extends Controller
     private function card(SuccessStory $story): array
     {
         return [
-            ...$story->only(['name', 'letters', 'subtitle', 'link', 'link_text', 'youtube_id']),
+            ...$story->only(['name', 'letters', 'subtitle', 'link', 'link_text', 'youtube_id', 'recording', 'spotify_url', 'apple_url', 'amazon_url']),
             // The glass card draws its detail as HTML, so it is made safe here.
             'detail' => e($story->detail),
         ];

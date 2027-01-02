@@ -54,7 +54,7 @@ test('only an admin can see or change the success stories', function () {
 test('the admin page shows everyone, with their proof', function () {
     $this->actingAs(successStoriesAdmin())->get('/admin/success-stories')->assertOk()->assertInertia(fn ($page) => $page
         ->component('admin/SuccessStories/Index')
-        ->has('stories', 38)
+        ->has('stories', 41)
         ->has('sections', 6)
         ->where('stories', fn ($stories) => collect($stories)->firstWhere('name', 'Ian Tracey')['proof_url'] === 'https://www.liturgicalmusicians.org/patron.html'
             && collect($stories)->firstWhere('name', 'Joseph')['youtube'] === 'https://youtu.be/fUZKNIWwl64'));
@@ -160,6 +160,19 @@ test('a Trinity story needs no letters or proof, and keeps the video from any Yo
 
     $sam = SuccessStory::where('name', 'Sam')->sole();
     expect($sam->youtube_id)->toBe('QkhtQZXwSRg')->and($sam->link_text)->toBeNull();
+});
+
+test('a musician’s recordings are saved, and a link in the wrong box is refused', function () {
+    $this->actingAs(successStoriesAdmin());
+    $spotify = 'https://open.spotify.com/album/4a6avGoQBY0FzBDQ9Yr7UP';
+
+    $this->post('/admin/success-stories', musicianDetails(['apple_url' => $spotify, 'amazon_url' => 'https://open.spotify.com.evil.example/x', 'spotify_url' => 'javascript:alert(1)']))
+        ->assertSessionHasErrors(['apple_url', 'amazon_url', 'spotify_url']);
+    $this->post('/admin/success-stories', musicianDetails(['spotify_url' => $spotify, 'youtube' => 'https://youtu.be/fUZKNIWwl64', 'recording' => 'Piano music']))
+        ->assertSessionHasNoErrors();
+
+    expect(SuccessStory::where('name', 'Test Player')->sole()->only(['spotify_url', 'youtube_id', 'recording', 'apple_url']))
+        ->toBe(['spotify_url' => $spotify, 'youtube_id' => 'fUZKNIWwl64', 'recording' => 'Piano music', 'apple_url' => null]);
 });
 
 test('YouTube links are read whichever way they are copied', function (string $link, ?string $id) {

@@ -37,6 +37,10 @@ const form = useForm({
   link_text: props.story?.link_text ?? 'Visit their website',
   proof_url: props.story?.proof_url ?? '',
   youtube: props.story?.youtube ?? '',
+  recording: props.story?.recording ?? '',
+  spotify_url: props.story?.spotify_url ?? '',
+  apple_url: props.story?.apple_url ?? '',
+  amazon_url: props.story?.amazon_url ?? '',
   is_hidden: props.story?.is_hidden ?? false,
   checked_on: props.story?.checked_on ?? props.today,
 })
@@ -109,9 +113,17 @@ function remove() {
       <div v-if="isMusician" class="sm:col-span-2">
         <MyInputConstructor v-model="form.proof_url" label="Web page where you saw their letters (never shown on the site)" placeholder="example.com/biography" size="compact" required :error="form.errors.proof_url" />
       </div>
-      <div v-else class="sm:col-span-2">
-        <MyInputConstructor v-model="form.youtube" label="Trinity’s YouTube video, if there is one" placeholder="https://youtu.be/" size="compact" :error="form.errors.youtube" />
+      <div :class="{ 'sm:col-span-2': !isMusician }">
+        <MyInputConstructor v-model="form.youtube" :label="isMusician ? 'YouTube video, if there is one' : 'Trinity’s YouTube video, if there is one'" placeholder="https://youtu.be/" size="compact" :error="form.errors.youtube" />
       </div>
+      <template v-if="isMusician">
+        <MyInputConstructor v-model="form.spotify_url" label="Spotify link" placeholder="https://open.spotify.com/" size="compact" :error="form.errors.spotify_url" />
+        <MyInputConstructor v-model="form.apple_url" label="Apple Music link" placeholder="https://music.apple.com/" size="compact" :error="form.errors.apple_url" />
+        <MyInputConstructor v-model="form.amazon_url" label="Amazon Music link" placeholder="https://music.amazon.co.uk/" size="compact" :error="form.errors.amazon_url" />
+        <div class="sm:col-span-2">
+          <MyInputConstructor v-model="form.recording" label="What people will hear, e.g. Piano music by Hubert Parry" size="compact" :error="form.errors.recording" />
+        </div>
+      </template>
       <MySelectConstructor v-if="isMusician" v-model="wording" label="Button wording" size="small" :options="wordings" required />
       <MyInputConstructor v-model="form.checked_on" type="date" label="Last checked" size="compact" required :error="form.errors.checked_on" />
       <div v-if="isMusician && ownWording" class="sm:col-span-2">

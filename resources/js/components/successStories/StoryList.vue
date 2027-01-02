@@ -6,6 +6,7 @@ import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
 import MyTableConstructor from '@/components/reusables/MyTableConstructor.vue'
 import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
+import { musicLinks } from '@/lib/musicServices'
 import { storyWarnings } from '@/lib/storyWarnings'
 import type { AdminStory } from '@/types/successStories'
 
@@ -47,6 +48,9 @@ function act(story: AdminStory, action: 'up' | 'down' | 'hide' | 'show' | 'check
             </template>
             <template v-if="row.youtube">
               · <a :href="row.youtube" target="_blank" rel="noopener noreferrer" class="text-brand-accent-dark underline">Video</a>
+            </template>
+            <template v-for="link in musicLinks(row)" :key="link.name">
+              · <a :href="link.url" target="_blank" rel="noopener noreferrer" class="text-brand-accent-dark underline">{{ link.name }}</a>
             </template>
           </MyTextConstructor>
           <MyTextConstructor v-for="warning in storyWarnings(row.detail, row.link)" :key="warning" bodyVariant="inherit" textColor="text-brand-danger" spacing="none">{{ warning }}</MyTextConstructor>

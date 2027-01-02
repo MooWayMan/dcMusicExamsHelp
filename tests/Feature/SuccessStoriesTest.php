@@ -17,7 +17,7 @@ test('the page starts with everyone moved across from the old list', function ()
         ->where('groups.0.title', 'In the orchestra')
         ->where('groups.0.musicians.0.name', 'Paul Beniston')
         ->where('groups.0.musicians.0.letters', 'FTCL')
-        ->where('groups', fn ($groups) => collect($groups)->sum(fn ($group) => count($group['musicians'])) === 32)
+        ->where('groups', fn ($groups) => collect($groups)->sum(fn ($group) => count($group['musicians'])) === 35)
         ->has('stories', 6)
         ->where('stories.0.youtube_id', 'fUZKNIWwl64')
         ->where('checked', 'January 2027'));
@@ -106,4 +106,28 @@ test('the links to the two kinds of diploma go to a part of the page that is the
     expect(guardSources()['resources/js/data/diplomas.ts'])->toContain("TEACHING_DIPLOMAS_ID = 'teaching-diplomas'")
         ->and(guardSources()['resources/js/pages/ExamGuideGrades.vue'])->toContain(':id="TEACHING_DIPLOMAS_ID"', ':id="PERFORMANCE_DIPLOMAS_ID"')
         ->and(guardSources()['resources/js/data/searchIndex.ts'])->toContain('/exam-guide/grades-explained#teaching-diplomas');
+});
+
+test('a musician’s recordings reach the page, and only ones from the real services', function () {
+    $this->get('/success-stories')->assertInertia(fn ($page) => $page
+        ->where('groups.1.musicians.0.name', 'Ian Tracey')
+        ->where('groups.1.musicians.0.youtube_id', 'Efyp0nja5Zg')
+        ->where('groups.1.musicians.0.spotify_url', 'https://open.spotify.com/album/4a6avGoQBY0FzBDQ9Yr7UP')
+        ->where('groups.1.musicians.0.apple_url', 'https://music.apple.com/gb/album/691332219')
+        ->where('groups.1.musicians.0.amazon_url', null));
+
+    // Every name in the list matched somebody, and each says what you will hear.
+    $heard = SuccessStory::whereNotNull('recording')->get();
+    expect($heard)->toHaveCount(24)
+        ->and($heard->filter(fn ($story) => ! $story->youtube_id && ! $story->spotify_url && ! $story->apple_url)->all())->toBe([]);
+});
+
+test('YouTube is offered last, and a service without a link has no button', function () {
+    $process = new Symfony\Component\Process\Process(['node', '--import', './tests/js/register-alias.mjs', '--test', 'tests/js/musicServices.test.ts'], base_path());
+    $process->run();
+
+    expect($process->isSuccessful())->toBeTrue($process->getOutput().$process->getErrorOutput());
+
+    $popup = guardSources()['resources/js/components/ListenPopup.vue'];
+    expect(strpos($popup, 'in links'))->toBeLessThan(strpos($popup, 'hasVideo"'));
 });

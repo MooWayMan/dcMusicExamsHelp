@@ -30,7 +30,7 @@ class SuccessStoryController extends Controller
             'letters' => array_map(fn (string $letters) => ['value' => $letters, 'label' => $letters], SuccessStory::LETTERS),
             'today' => today()->toDateString(),
             'stories' => SuccessStory::query()->inOrder()->get()->map(fn (SuccessStory $story) => [
-                ...$story->only(['id', 'section', 'name', 'letters', 'subtitle', 'detail', 'link', 'link_text', 'proof_url', 'is_hidden']),
+                ...$story->only(['id', 'section', 'name', 'letters', 'subtitle', 'detail', 'link', 'link_text', 'proof_url', 'recording', 'spotify_url', 'apple_url', 'amazon_url', 'is_hidden']),
                 'youtube' => $story->youtube_id ? "https://youtu.be/{$story->youtube_id}" : null,
                 'checked' => $story->checked_on->format('j M Y'),
                 'checked_on' => $story->checked_on->toDateString(),
@@ -110,6 +110,14 @@ class SuccessStoryController extends Controller
                     $fail('That doesn’t look like a YouTube video link.');
                 }
             }],
+            'recording' => ['nullable', 'string', 'max:150'],
+            ...collect(SuccessStory::MUSIC_SERVICES)->map(fn (array $service) => [
+                'nullable', 'url:https', 'max:300', function (string $attribute, mixed $value, Closure $fail) use ($service) {
+                    if (! in_array(parse_url($value, PHP_URL_HOST), $service['hosts'], true)) {
+                        $fail("That doesn’t look like a link from {$service['name']}.");
+                    }
+                },
+            ])->all(),
             'is_hidden' => ['required', 'boolean'],
             'checked_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
         ], [
@@ -131,7 +139,9 @@ class SuccessStoryController extends Controller
             'proof_url' => $isMusician ? $details['proof_url'] : null,
             // A Trinity story's button always says "Read Joseph's story".
             'link_text' => $isMusician ? ($details['link_text'] ?? null) : null,
-            'youtube_id' => ! $isMusician && $youtube ? SuccessStory::youtubeId($youtube) : null,
+            'youtube_id' => $youtube ? SuccessStory::youtubeId($youtube) : null,
+            // Only musicians have recordings to hear; a Trinity story has its video.
+            ...($isMusician ? [] : array_fill_keys(['recording', ...array_keys(SuccessStory::MUSIC_SERVICES)], null)),
         ];
     }
 }

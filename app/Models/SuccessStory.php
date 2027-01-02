@@ -29,9 +29,16 @@ class SuccessStory extends Model
 
     public const LETTERS = ['ATCL', 'LTCL', 'FTCL', 'LTCL FTCL', 'ATCL LTCL', 'ATCL FTCL', 'ATCL LTCL FTCL'];
 
+    /** Where else a musician can be heard, and the only addresses each box takes. */
+    public const MUSIC_SERVICES = [
+        'spotify_url' => ['name' => 'Spotify', 'hosts' => ['open.spotify.com']],
+        'apple_url' => ['name' => 'Apple Music', 'hosts' => ['music.apple.com', 'classical.music.apple.com']],
+        'amazon_url' => ['name' => 'Amazon Music', 'hosts' => ['music.amazon.co.uk', 'music.amazon.com']],
+    ];
+
     protected $fillable = [
         'section', 'name', 'letters', 'subtitle', 'detail', 'link', 'link_text',
-        'proof_url', 'youtube_id', 'position', 'is_hidden', 'checked_on',
+        'proof_url', 'youtube_id', 'recording', 'spotify_url', 'apple_url', 'amazon_url', 'position', 'is_hidden', 'checked_on',
     ];
 
     protected function casts(): array

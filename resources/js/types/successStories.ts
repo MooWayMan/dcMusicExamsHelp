@@ -1,7 +1,16 @@
 // resources/js/types/successStories.ts
 
+/** Where a musician can be heard, beside their YouTube video. */
+export interface Recordings {
+  /** What you will hear, e.g. "Piano music by Hubert Parry". */
+  recording: string | null
+  spotify_url: string | null
+  apple_url: string | null
+  amazon_url: string | null
+}
+
 /** A card as the public page gets it. `detail` is already safe to draw as HTML. */
-export interface PublicStory {
+export interface PublicStory extends Recordings {
   name: string
   letters: string | null
   /** The instrument, or the exam for a Trinity story. */
@@ -19,7 +28,7 @@ export interface PublicStoryGroup {
 }
 
 /** A card as admin gets it. */
-export interface AdminStory {
+export interface AdminStory extends Recordings {
   id: number
   section: string
   name: string

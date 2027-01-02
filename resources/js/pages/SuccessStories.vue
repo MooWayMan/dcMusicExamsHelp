@@ -1,6 +1,6 @@
 <!-- resources/js/pages/SuccessStories.vue -->
 <script setup lang="ts">
-import { Music, Piano, Drum, Medal, GraduationCap, Star, ExternalLink, Play } from 'lucide-vue-next'
+import { Music, Piano, Drum, Medal, GraduationCap, Star, ExternalLink, Headphones, Play } from 'lucide-vue-next'
 import { computed, ref  } from 'vue'
 import type {Component} from 'vue';
 import BookingModal from '@/components/BookingModal.vue'
@@ -8,6 +8,7 @@ import Breadcrumbs from '@/components/layouts/Breadcrumbs.vue'
 import Head from '@/components/layouts/Head.vue'
 import MyFooter from '@/components/layouts/MyFooter.vue'
 import Navbar from '@/components/layouts/Navbar.vue'
+import ListenPopup from '@/components/ListenPopup.vue'
 import MyButtonConstructor from '@/components/reusables/MyButtonConstructor.vue'
 import MyCardConstructor from '@/components/reusables/MyCardConstructor.vue'
 import MyGlassCardConstructor from '@/components/reusables/MyGlassCardConstructor.vue'
@@ -18,6 +19,7 @@ import { useBookingModal } from '@/composables/useBookingModal'
 import { usePageAnimation } from '@/composables/usePageAnimation'
 import { DIPLOMAS } from '@/data/diplomas'
 import { SUCCESS_STORIES_PATH, TRINITY_STORIES_URL } from '@/data/successStories'
+import { musicLinks } from '@/lib/musicServices'
 import type { PublicStory, PublicStoryGroup } from '@/types/successStories'
 
 // Who is listed, and what it says about them, is kept in admin: Success Stories.
@@ -50,14 +52,20 @@ const groupIcons: Record<string, Component> = {
   'teachers-composers': GraduationCap,
 }
 
+const cardTitle = (musician: PublicStory) => `${musician.name} ${musician.letters}`
+
 const musicianGroups = computed(() =>
   props.groups.map((group) => ({
     ...group,
     // Two or four cards sit better in pairs than as a row of three with gaps.
     columns: [1, 2, 4].includes(group.musicians.length) ? (2 as const) : (3 as const),
+    // The ones who can be heard, and the card slot their button goes in.
+    heard: group.musicians
+      .filter((musician) => musician.youtube_id || musicLinks(musician).length)
+      .map((musician) => ({ musician, slot: `body-${cardTitle(musician)}` })),
     cards: group.musicians.map((musician) => ({
       icon: groupIcons[group.id] ?? Music,
-      title: `${musician.name} ${musician.letters}`,
+      title: cardTitle(musician),
       subtitle: musician.subtitle,
       detail: musician.detail,
       link: musician.link,
@@ -84,6 +92,38 @@ const videoStories = computed(() =>
   ),
 )
 const playing = ref<{ story: PublicStory; youtubeId: string } | null>(null)
+
+/* ── Musicians: a button to hear them. It asks where first, unless YouTube is the only place ── */
+const listening = ref<PublicStory | null>(null)
+
+function hear(musician: PublicStory) {
+  if (musicLinks(musician).length) {
+    listening.value = musician
+  } else {
+    playVideo(musician)
+  }
+}
+
+function playVideo(story: PublicStory) {
+  listening.value = null
+
+  if (story.youtube_id) {
+    playing.value = { story, youtubeId: story.youtube_id }
+  }
+}
+
+// A Trinity story's video is Trinity's; a musician's popup says what it is.
+const videoWords = computed(() => {
+  const story = playing.value?.story
+
+  if (!story) {
+    return null
+  }
+
+  return story.letters
+    ? { title: cardTitle(story), subtitle: story.recording ?? story.subtitle, linkText: story.link_text || 'Visit their website' }
+    : { title: `${story.name}’s story`, subtitle: `${story.subtitle}. Video by Trinity College London.`, linkText: 'Read the Full Story' }
+})
 </script>
 
 <template>
@@ -166,7 +206,15 @@ const playing = ref<{ story: PublicStory; youtubeId: string } | null>(null)
           </div>
 
           <div :class="animClass('fade-up', 2)" class="mt-8">
-            <MyGlassCardConstructor :cards="group.cards" :columns="group.columns" />
+            <MyGlassCardConstructor :cards="group.cards" :columns="group.columns">
+              <template v-for="{ musician, slot } in group.heard" :key="slot" #[slot]>
+                <div class="mt-4">
+                  <MyButtonConstructor variant="light" size="small" :icon="Headphones" :aria-label="`Hear ${musician.name}’s music`" @click="hear(musician)">
+                    Hear Their Music
+                  </MyButtonConstructor>
+                </div>
+              </template>
+            </MyGlassCardConstructor>
           </div>
         </div>
 
@@ -267,14 +315,24 @@ const playing = ref<{ story: PublicStory; youtubeId: string } | null>(null)
 
     <BookingModal :show="showBookingModal" @close="showBookingModal = false" />
 
+    <ListenPopup
+      v-if="listening"
+      :title="cardTitle(listening)"
+      :subtitle="listening.recording ?? undefined"
+      :links="musicLinks(listening)"
+      :has-video="!!listening.youtube_id"
+      @close="listening = null"
+      @youtube="playVideo(listening)"
+    />
+
     <VideoModal
-      v-if="playing"
+      v-if="playing && videoWords"
       open
-      :title="`${playing.story.name}’s story`"
-      :subtitle="`${playing.story.subtitle}. Video by Trinity College London.`"
+      :title="videoWords.title"
+      :subtitle="videoWords.subtitle"
       :youtube-id="playing.youtubeId"
       :link="playing.story.link"
-      link-text="Read the Full Story"
+      :link-text="videoWords.linkText"
       @close="playing = null"
     />
   </div>
