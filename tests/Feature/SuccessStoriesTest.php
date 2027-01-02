@@ -17,7 +17,7 @@ test('the page starts with everyone moved across from the old list', function ()
         ->where('groups.0.title', 'In the orchestra')
         ->where('groups.0.musicians.0.name', 'Paul Beniston')
         ->where('groups.0.musicians.0.letters', 'FTCL')
-        ->where('groups', fn ($groups) => collect($groups)->sum(fn ($group) => count($group['musicians'])) === 56)
+        ->where('groups', fn ($groups) => collect($groups)->sum(fn ($group) => count($group['musicians'])) === 68)
         ->has('stories', 6)
         ->where('stories.0.youtube_id', 'fUZKNIWwl64')
         ->where('checked', 'January 2027'));
@@ -118,7 +118,7 @@ test('a musician’s recordings reach the page, and only ones from the real serv
 
     // Every name in the list matched somebody, and each says what you will hear.
     $heard = SuccessStory::whereNotNull('recording')->get();
-    expect($heard)->toHaveCount(30)
+    expect($heard)->toHaveCount(34)
         ->and($heard->filter(fn ($story) => ! $story->youtube_id && ! $story->spotify_url && ! $story->apple_url)->all())->toBe([]);
 });
 
@@ -147,4 +147,10 @@ test('every card is ready to show: once each, secure links, and wording that wil
             expect($musician->link)->toStartWith('https://');
         }
     }
+});
+
+test('the concert platform opens with a mix of instruments, not a row of organs and pianos', function () {
+    $this->get('/success-stories')->assertInertia(fn ($page) => $page
+        ->where('groups.1.musicians', fn ($musicians) => collect($musicians)->take(9)->countBy('subtitle')->max() <= 2
+            && collect($musicians)->take(9)->pluck('name')->contains('Boyan Ivanov')));
 });

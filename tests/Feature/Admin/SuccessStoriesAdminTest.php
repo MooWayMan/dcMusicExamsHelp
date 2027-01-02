@@ -54,7 +54,7 @@ test('only an admin can see or change the success stories', function () {
 test('the admin page shows everyone, with their proof', function () {
     $this->actingAs(successStoriesAdmin())->get('/admin/success-stories')->assertOk()->assertInertia(fn ($page) => $page
         ->component('admin/SuccessStories/Index')
-        ->has('stories', 62)
+        ->has('stories', 74)
         ->has('sections', 6)
         ->where('stories', fn ($stories) => collect($stories)->firstWhere('name', 'Ian Tracey')['proof_url'] === 'https://www.liturgicalmusicians.org/patron.html'
             && collect($stories)->firstWhere('name', 'Joseph')['youtube'] === 'https://youtu.be/fUZKNIWwl64'));
@@ -82,6 +82,8 @@ test('someone can be changed, moved to another group, and deleted', function () 
 
 test('the one-press buttons move, hide, show and mark as checked', function () {
     $this->actingAs(successStoriesAdmin());
+    // Just the two of them, so the top and the bottom of the group are both tried.
+    SuccessStory::where('section', 'military-bands')->whereNotIn('name', ['Rachel Smith', 'Andy Lightfoot'])->delete();
     $names = fn () => SuccessStory::where('section', 'military-bands')->inOrder()->pluck('name')->all();
     $andy = SuccessStory::where('name', 'Andy Lightfoot')->sole();
     $press = fn (string $action) => $this->patch("/admin/success-stories/{$andy->id}/{$action}")->assertSessionHasNoErrors();
