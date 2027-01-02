@@ -22,6 +22,22 @@ class HandleInertiaRequests extends Middleware
     protected $rootView = 'app';
 
     /**
+     * Pages the browser draws by itself. Google only needs the public ones
+     * ready-made, and these pick their sidebar by who is signed in, which the
+     * server-side copy (resources/js/ssr.ts) does not know.
+     *
+     * @var array<int, string>
+     */
+    protected $withoutSsr = [
+        'admin',
+        'admin/*',
+        'dashboard',
+        'dashboard/*',
+        'settings',
+        'settings/*',
+    ];
+
+    /**
      * Determines the current asset version.
      *
      * @see https://inertiajs.com/asset-versioning
