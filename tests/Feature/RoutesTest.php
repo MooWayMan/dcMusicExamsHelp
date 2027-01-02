@@ -1,5 +1,14 @@
 <?php
 
+// tests/Feature/RoutesTest.php
+//
+// Sets up its own tables. Without this it read whatever an earlier run had left
+// behind, and failed the first time a public page used a new table (2 Jan 2027).
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
 // ──────────────────────────────────────────
 // Public Routes (No Auth Required)
 // ──────────────────────────────────────────

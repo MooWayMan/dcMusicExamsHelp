@@ -2,35 +2,62 @@
 
 // tests/Feature/SuccessStoriesTest.php
 //
-// The musicians and stories live once, in resources/js/data/successStories.ts.
-// They name real people, so the wording has to stay true without anyone
-// remembering to update it.
+// The public Success Stories page. It names real people, so what it must never
+// do is show someone who has been hidden, or where Paul saw their letters.
 
-test('the success stories page draws from the shared data', function () {
-    $page = guardSources()['resources/js/pages/SuccessStories.vue'];
+use App\Models\SuccessStory;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 
-    expect($page)->toContain('MUSICIAN_GROUPS')
-        ->and($page)->toContain('TRINITY_STORIES')
-        ->and($page)->toContain('have not endorsed it');
+uses(RefreshDatabase::class);
+
+test('the page starts with everyone moved across from the old list', function () {
+    $this->get('/success-stories')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('SuccessStories')
+        ->has('groups', 5)
+        ->where('groups.0.title', 'In the orchestra')
+        ->where('groups.0.musicians.0.name', 'Paul Beniston')
+        ->where('groups.0.musicians.0.letters', 'FTCL')
+        ->where('groups', fn ($groups) => collect($groups)->sum(fn ($group) => count($group['musicians'])) === 32)
+        ->has('stories', 6)
+        ->where('stories.0.youtube_id', 'fUZKNIWwl64')
+        ->where('checked', 'January 2027'));
 });
 
-test('a musician is described in words that do not go out of date', function () {
-    $data = guardSources()['resources/js/data/successStories.ts'];
-    preg_match_all("/^\s+detail: '(.+)',$/m", $data, $details);
+test('someone hidden is not sent to the page at all', function () {
+    SuccessStory::where('name', 'Ian Tracey')->sole()->update(['is_hidden' => true]);
 
-    expect($details[1])->not->toBeEmpty();
-    foreach ($details[1] as $detail) {
-        expect($detail)->not->toMatch('/\b(still|currently|now|nowadays|today|recently|at the moment)\b/i');
-    }
+    $this->get('/success-stories')->assertOk()->assertDontSee('Ian Tracey');
 });
 
-test('every musician and story links to a secure public page', function () {
-    $data = guardSources()['resources/js/data/successStories.ts'];
+test('where the letters were seen is never public', function () {
+    SuccessStory::where('name', 'Ian Tracey')->sole()->update(['proof_url' => 'https://example.com/secret-proof']);
 
-    $names = preg_match_all("/^\s+name: '/m", $data);
-    $links = preg_match_all("/^\s+link: ('https:\/\/|`\\$\{TRINITY_STORIES_URL\}\/)/m", $data);
+    $this->get('/success-stories')->assertOk()->assertSee('Ian Tracey')->assertDontSee('secret-proof');
+});
 
-    expect($names)->toBeGreaterThan(0)->and($links)->toBe($names);
+test('the page gives the oldest check, so it never claims more than is true', function () {
+    SuccessStory::where('name', 'Ian Tracey')->sole()->update(['checked_on' => '2026-06-30']);
+
+    $this->get('/success-stories')->assertInertia(fn ($page) => $page->where('checked', 'June 2026'));
+});
+
+test('a group with nobody in it is left out', function () {
+    SuccessStory::where('section', 'military-bands')->delete();
+
+    $this->get('/success-stories')->assertInertia(fn ($page) => $page
+        ->has('groups', 4)
+        ->where('groups', fn ($groups) => ! collect($groups)->pluck('id')->contains('military-bands')));
+});
+
+test('the wording is made safe before the card draws it as HTML', function () {
+    SuccessStory::where('name', 'Paul Beniston')->sole()->update(['detail' => '<script>alert(1)</script> & more']);
+
+    $this->get('/success-stories')->assertInertia(fn ($page) => $page
+        ->where('groups.0.musicians.0.detail', '&lt;script&gt;alert(1)&lt;/script&gt; &amp; more'));
+});
+
+test('the page says nobody listed has endorsed it', function () {
+    expect(guardSources()['resources/js/pages/SuccessStories.vue'])->toContain('have not endorsed it');
 });
 
 test('YouTube is embedded by VideoModal only, through its no-cookie address', function () {

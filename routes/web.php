@@ -12,6 +12,7 @@ use App\Http\Controllers\SiteStatController;
 use App\Http\Controllers\SyllabusController;
 use App\Http\Controllers\TopTenController;
 use App\Http\Controllers\SubscriberController;
+use App\Http\Controllers\SuccessStoriesController;
 use App\Http\Controllers\ThankYouController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -115,7 +116,7 @@ Route::inertia('/exam-guide/grades-explained', 'ExamGuideGrades')->name('exam-gu
 Route::inertia('/exam-guide/syllabuses', 'ExamGuideSyllabuses')->name('exam-guide.syllabuses');
 Route::inertia('/exam-guide/own-choice-songs', 'ExamGuideOwnChoice')->name('exam-guide.own-choice');
 Route::inertia('/exam-guide/special-needs', 'ExamGuideSpecialNeeds')->name('exam-guide.special-needs');
-Route::inertia('/success-stories', 'SuccessStories')->name('success-stories');
+Route::get('/success-stories', SuccessStoriesController::class)->name('success-stories');
 Route::inertia('/exam-fees', 'ExamFees')->name('exam-fees');
 /**
  * Short redirect targets for print QR codes (exam-day poster, thank-you card).

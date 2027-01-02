@@ -33,6 +33,7 @@ use App\Http\Controllers\Admin\SiteStatsController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\SubscriberController;
 use App\Http\Controllers\Admin\TaskController;
+use App\Http\Controllers\Admin\SuccessStoryController;
 use App\Http\Controllers\Admin\TrinityStaffController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
@@ -246,6 +247,14 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::resource('trinity-team', TrinityStaffController::class)
             ->only(['index', 'store', 'update', 'destroy'])
             ->parameters(['trinity-team' => 'trinityStaff']);
+
+        // Success Stories: who is on the public page, and what it says
+        Route::resource('success-stories', SuccessStoryController::class)
+            ->only(['index', 'store', 'update', 'destroy'])
+            ->parameters(['success-stories' => 'successStory']);
+        Route::patch('success-stories/{successStory}/{action}', [SuccessStoryController::class, 'act'])
+            ->whereIn('action', SuccessStoryController::ACTIONS)
+            ->name('success-stories.act');
 
         // Session Logs — daily hours tracking
         Route::get('session-logs', [SessionLogController::class, 'index'])->name('session-logs.index');

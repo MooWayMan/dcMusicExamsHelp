@@ -1,7 +1,8 @@
 <!-- resources/js/pages/SuccessStories.vue -->
 <script setup lang="ts">
 import { Music, Piano, Drum, Medal, GraduationCap, Star, ExternalLink, Play } from 'lucide-vue-next'
-import { ref } from 'vue'
+import { computed, ref  } from 'vue'
+import type {Component} from 'vue';
 import BookingModal from '@/components/BookingModal.vue'
 import Breadcrumbs from '@/components/layouts/Breadcrumbs.vue'
 import Head from '@/components/layouts/Head.vue'
@@ -14,15 +15,16 @@ import MyTextConstructor from '@/components/reusables/MyTextConstructor.vue'
 import VideoModal from '@/components/VideoModal.vue'
 import { useBookingModal } from '@/composables/useBookingModal'
 import { usePageAnimation } from '@/composables/usePageAnimation'
-import {
-  MUSICIAN_GROUPS,
-  SUCCESS_STORIES_CHECKED,
-  SUCCESS_STORIES_PATH,
-  TRINITY_STORIES,
-  TRINITY_STORIES_URL
-  
-} from '@/data/successStories'
-import type {TrinityStory} from '@/data/successStories';
+import { SUCCESS_STORIES_PATH, TRINITY_STORIES_URL } from '@/data/successStories'
+import type { PublicStory, PublicStoryGroup } from '@/types/successStories'
+
+// Who is listed, and what it says about them, is kept in admin: Success Stories.
+const props = defineProps<{
+  groups: PublicStoryGroup[]
+  stories: PublicStory[]
+  /** When the oldest card was last checked, e.g. "January 2027". */
+  checked: string | null
+}>()
 
 const { animClass } = usePageAnimation()
 const { showBookingModal } = useBookingModal()
@@ -38,33 +40,48 @@ const breadcrumbPages = [
   { name: 'Success Stories', href: SUCCESS_STORIES_PATH, current: true },
 ]
 
-const groupIcons = [Music, Piano, Drum, Medal, GraduationCap]
-const groups = MUSICIAN_GROUPS.map((group, index) => ({
-  ...group,
-  cards: group.musicians.map((musician) => ({
-    icon: groupIcons[index],
-    title: `${musician.name} ${musician.letters}`,
-    subtitle: musician.instrument,
-    detail: musician.detail,
-    link: musician.link,
-    linkText: musician.linkText,
-  })),
-}))
+const groupIcons: Record<string, Component> = {
+  'orchestras': Music,
+  'soloists': Piano,
+  'rock-pop-jazz': Drum,
+  'military-bands': Medal,
+  'teachers-composers': GraduationCap,
+}
 
-const storyCards = TRINITY_STORIES.map((story) => ({
-  icon: Star,
-  title: story.name,
-  subtitle: story.exam,
-  detail: story.detail,
-  link: story.link,
-  linkText: `Read ${story.name}’s story`,
-}))
+const musicianGroups = computed(() =>
+  props.groups.map((group) => ({
+    ...group,
+    // Two or four cards sit better in pairs than as a row of three with gaps.
+    columns: [1, 2, 4].includes(group.musicians.length) ? (2 as const) : (3 as const),
+    cards: group.musicians.map((musician) => ({
+      icon: groupIcons[group.id] ?? Music,
+      title: `${musician.name} ${musician.letters}`,
+      subtitle: musician.subtitle,
+      detail: musician.detail,
+      link: musician.link,
+      linkText: musician.link_text || 'Visit their website',
+    })),
+  })),
+)
+
+const storyCards = computed(() =>
+  props.stories.map((story) => ({
+    icon: Star,
+    title: story.name,
+    subtitle: story.subtitle,
+    detail: story.detail,
+    link: story.link,
+    linkText: story.link_text || `Read ${story.name}’s story`,
+  })),
+)
 
 /* ── Stories with a video: a Watch button inside the card opens the popup ── */
-const videoStories = TRINITY_STORIES.flatMap((story) =>
-  story.youtubeId ? [{ story, youtubeId: story.youtubeId, slot: `body-${story.name}` }] : [],
+const videoStories = computed(() =>
+  props.stories.flatMap((story) =>
+    story.youtube_id ? [{ story, youtubeId: story.youtube_id, slot: `body-${story.name}` }] : [],
+  ),
 )
-const playing = ref<{ story: TrinityStory; youtubeId: string } | null>(null)
+const playing = ref<{ story: PublicStory; youtubeId: string } | null>(null)
 </script>
 
 <template>
@@ -104,9 +121,9 @@ const playing = ref<{ story: TrinityStory; youtubeId: string } | null>(null)
     </section>
 
     <!-- MUSICIANS -->
-    <MyPhotoSection image="blue_BG_7.jpg" width="5xl">
+    <MyPhotoSection v-if="musicianGroups.length" image="blue_BG_7.jpg" width="5xl">
       <div class="space-y-12 lg:space-y-16">
-        <div v-for="group in groups" :id="group.id" :key="group.id" class="scroll-mt-36">
+        <div v-for="group in musicianGroups" :id="group.id" :key="group.id" class="scroll-mt-36">
           <div :class="animClass('fade-up', 1)">
             <MyTextConstructor variant="subheading" fontFamily="display" alignment="center" spacing="tight" textColor="text-white">
               <template #myTitle>{{ group.title }}</template>
@@ -121,7 +138,7 @@ const playing = ref<{ story: TrinityStory; youtubeId: string } | null>(null)
         <div class="mx-auto max-w-3xl text-base">
           <MyTextConstructor alignment="center" bodyVariant="inherit" textColor="text-white/80">
             These musicians are not connected with musicExams.help and have not endorsed it. Everything here comes from
-            public pages, checked in {{ SUCCESS_STORIES_CHECKED }}. If you are listed and would like something changed
+            public pages<template v-if="checked">, checked in {{ checked }}</template>. If you are listed and would like something changed
             or removed, <a href="/contact?from=success-stories" class="font-semibold text-white underline">let me know</a>.
           </MyTextConstructor>
         </div>
@@ -129,18 +146,18 @@ const playing = ref<{ story: TrinityStory; youtubeId: string } | null>(null)
     </MyPhotoSection>
 
     <!-- TRINITY'S SUCCESS STORIES -->
-    <section id="trinity-stories" class="scroll-mt-32 bg-black">
+    <section v-if="storyCards.length" id="trinity-stories" class="scroll-mt-32 bg-black">
       <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
         <div :class="animClass('fade-up', 1)">
           <MyTextConstructor variant="subheading" fontFamily="display" alignment="center" spacing="tight" textColor="text-white">
-            <template #myTitle>Stories from Trinity candidates</template>
+            <template #myTitle>Stories from candidates and teachers</template>
           </MyTextConstructor>
         </div>
 
         <div :class="animClass('fade-up', 2)" class="mx-auto mt-4 max-w-2xl">
           <MyTextConstructor variant="muted" alignment="center" textColor="text-white/80">
             <template #myPara>
-              You don’t have to want a career in music. Trinity has collected stories from candidates and teachers all
+              From first grades to diplomas, and from children to teachers. Trinity has collected stories from people all
               over the world, and here are a few of them.
             </template>
           </MyTextConstructor>
@@ -219,7 +236,7 @@ const playing = ref<{ story: TrinityStory; youtubeId: string } | null>(null)
       v-if="playing"
       open
       :title="`${playing.story.name}’s story`"
-      :subtitle="`${playing.story.exam}. Video by Trinity College London.`"
+      :subtitle="`${playing.story.subtitle}. Video by Trinity College London.`"
       :youtube-id="playing.youtubeId"
       :link="playing.story.link"
       link-text="Read the Full Story"

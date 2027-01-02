@@ -28,6 +28,7 @@ import {
     Upload,
     Receipt,
     FileText,
+    Star,
     Tags,
     ClipboardCheck,
     TicketCheck,
@@ -125,6 +126,11 @@ const adminPeopleNavItems: NavItem[] = [
         title: 'Trinity Team',
         href: '/admin/trinity-team',
         icon: BookUser,
+    },
+    {
+        title: 'Success Stories',
+        href: '/admin/success-stories',
+        icon: Star,
     },
 ];
 
