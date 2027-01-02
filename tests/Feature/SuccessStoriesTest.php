@@ -17,7 +17,7 @@ test('the page starts with everyone moved across from the old list', function ()
         ->where('groups.0.title', 'In the orchestra')
         ->where('groups.0.musicians.0.name', 'Paul Beniston')
         ->where('groups.0.musicians.0.letters', 'FTCL')
-        ->where('groups', fn ($groups) => collect($groups)->sum(fn ($group) => count($group['musicians'])) === 35)
+        ->where('groups', fn ($groups) => collect($groups)->sum(fn ($group) => count($group['musicians'])) === 56)
         ->has('stories', 6)
         ->where('stories.0.youtube_id', 'fUZKNIWwl64')
         ->where('checked', 'January 2027'));
@@ -118,7 +118,7 @@ test('a musician’s recordings reach the page, and only ones from the real serv
 
     // Every name in the list matched somebody, and each says what you will hear.
     $heard = SuccessStory::whereNotNull('recording')->get();
-    expect($heard)->toHaveCount(24)
+    expect($heard)->toHaveCount(30)
         ->and($heard->filter(fn ($story) => ! $story->youtube_id && ! $story->spotify_url && ! $story->apple_url)->all())->toBe([]);
 });
 
@@ -130,4 +130,21 @@ test('YouTube is offered last, and a service without a link has no button', func
 
     $popup = guardSources()['resources/js/components/ListenPopup.vue'];
     expect(strpos($popup, 'in links'))->toBeLessThan(strpos($popup, 'hasVideo"'));
+});
+
+test('every card is ready to show: once each, secure links, and wording that will stay true', function () {
+    $musicians = SuccessStory::where('section', '!=', SuccessStory::TRINITY_STORIES)->get();
+
+    expect($musicians->pluck('name')->duplicates()->all())->toBe([]);
+
+    foreach ($musicians as $musician) {
+        expect(SuccessStory::LETTERS)->toContain($musician->letters)
+            ->and($musician->proof_url)->not->toBeEmpty()
+            ->and($musician->detail)->not->toMatch('/\b(still|currently|now|today|recently)\b/i');
+
+        // Paul's one exception: Ian Tracey's own site has no secure version.
+        if ($musician->name !== 'Ian Tracey') {
+            expect($musician->link)->toStartWith('https://');
+        }
+    }
 });

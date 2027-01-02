@@ -222,7 +222,8 @@ const videoWords = computed(() => {
           <MyTextConstructor alignment="center" bodyVariant="inherit" textColor="text-white/80">
             These musicians are not connected with musicExams.help and have not endorsed it. Everything here comes from
             public pages<template v-if="checked">, checked in {{ checked }}</template>. If you are listed and would like something changed
-            or removed, <a href="/contact?from=success-stories" class="font-semibold text-white underline">let me know</a>.
+            or removed, or you are a musician with a Trinity diploma and would like to be added,
+            <a href="/contact?from=success-stories" class="font-semibold text-white underline">let me know</a>.
           </MyTextConstructor>
         </div>
       </div>

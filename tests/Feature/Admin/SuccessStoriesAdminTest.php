@@ -54,7 +54,7 @@ test('only an admin can see or change the success stories', function () {
 test('the admin page shows everyone, with their proof', function () {
     $this->actingAs(successStoriesAdmin())->get('/admin/success-stories')->assertOk()->assertInertia(fn ($page) => $page
         ->component('admin/SuccessStories/Index')
-        ->has('stories', 41)
+        ->has('stories', 62)
         ->has('sections', 6)
         ->where('stories', fn ($stories) => collect($stories)->firstWhere('name', 'Ian Tracey')['proof_url'] === 'https://www.liturgicalmusicians.org/patron.html'
             && collect($stories)->firstWhere('name', 'Joseph')['youtube'] === 'https://youtu.be/fUZKNIWwl64'));
